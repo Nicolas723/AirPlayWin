@@ -65,6 +65,8 @@ public partial class MainWindow : Window
         ReceiverNameText.Text = HintName1.Text = HintName2.Text = settings.ReceiverName;
         NameBox.Text = settings.ReceiverName;
         ActivityList.ItemsSource = _activity;
+        MascotLayer.SizeChanged += (_, e) => Puppy.SetArea(e.NewSize.Width);
+        ApplyPetSetting();
         ShowOnMirrorToggle.IsChecked = settings.ShowOnMirror;
         StartMinimizedToggle.IsChecked = settings.StartMinimized;
         VolumeBar.Value = settings.Volume;   // applied to the receiver in OnLoaded
@@ -77,7 +79,7 @@ public partial class MainWindow : Window
             bool isNew = _client?.DeviceId != c.DeviceId;
             _client = c;
             SetStatus($"Conectado: {c.Name}", "#3B82F6");
-            if (isNew) LogActivity("\uE8EA", c.Name, "se conectó", live: true);
+            if (isNew) { LogActivity("\uE8EA", c.Name, "se conectó", live: true); Puppy.React(Controls.MascotEvent.Connected); }
         });
         _receiver.ClientDisconnected += () => Ui(OnDisconnected);
         _receiver.MirrorStarted += m => Ui(() => OnMirrorStarted(m));
@@ -218,6 +220,7 @@ public partial class MainWindow : Window
     private void OnFileReceived(string name, long size)
     {
         LogActivity("\uE896", "Archivo recibido", $"{name} · {FormatSize(size)}");
+        Puppy.React(Controls.MascotEvent.FileReceived);
         RefreshRecentFiles();
         SetStatus($"Archivo recibido: {name}", "#22C55E");
         ((App)Application.Current).NotifyFileReceived(name, FormatSize(size), _share!.Folder);
@@ -397,6 +400,7 @@ public partial class MainWindow : Window
         if (!_trackPlaying)
         {
             AppLog.Write($"playing (pos={pos:F1})");
+            Puppy.React(Controls.MascotEvent.MusicStarted);
             _trackPlaying = true;
             _trackPosAt = now;
             UpdatePlayPauseIcon();
@@ -411,6 +415,7 @@ public partial class MainWindow : Window
             _trackPos = CurrentTrackPos();   // freeze where the audio stopped
             _trackPlaying = false;
             AppLog.Write($"paused (pos={_trackPos:F1})");
+            Puppy.React(Controls.MascotEvent.MusicStopped);
             UpdatePlayPauseIcon();
         }
         RenderProgress();
@@ -513,7 +518,8 @@ public partial class MainWindow : Window
 
     private void OnDisconnected()
     {
-        if (_client is not null) LogActivity("\uE8EA", _client.Name, "se desconectó");
+        if (_client is not null) { LogActivity("\uE8EA", _client.Name, "se desconectó"); Puppy.React(Controls.MascotEvent.Disconnected); }
+        Puppy.React(Controls.MascotEvent.MusicStopped);
         _lastTrackLogged = null;
         _client = null;
         _audioOnly = false;
@@ -529,6 +535,7 @@ public partial class MainWindow : Window
     private void ShowPanel(bool video)
     {
         Video.Visibility = video ? Visibility.Visible : Visibility.Collapsed;
+        UpdateMascotVisibility();
         AudioPanel.Visibility = !video && _audioOnly && _client is not null ? Visibility.Visible : Visibility.Collapsed;
         IdlePanel.Visibility = !video && AudioPanel.Visibility != Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -604,6 +611,28 @@ public partial class MainWindow : Window
                             SystemParameters.WindowResizeBorderThickness.Bottom + 1.5)
             : new Thickness(0);
     }
+
+    // ---------- mascot ----------
+
+    private void PetToggle_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.PetEnabled = !_settings.PetEnabled;
+        _settings.Save();
+        ApplyPetSetting();
+    }
+
+    private void ApplyPetSetting()
+    {
+        bool on = _settings.PetEnabled;
+        PetToggleButton.Opacity = on ? 1 : 0.45;
+        PetToggleButton.ToolTip = on ? "Ocultar la mascota" : "Mostrar la mascota";
+        // reserve a "floor" strip for the puppy below the dashboard
+        IdlePanel.Margin = new Thickness(20, 4, 20, on ? 92 : 20);
+        UpdateMascotVisibility();
+    }
+
+    private void UpdateMascotVisibility() =>
+        MascotLayer.Visibility = _settings.PetEnabled && Video.Visibility != Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
 
     private void SettingsToggle_Click(object sender, RoutedEventArgs e)
     {

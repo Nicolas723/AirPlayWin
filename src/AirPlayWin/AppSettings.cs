@@ -10,6 +10,8 @@ public sealed class AppSettings
     /// <summary>Bring the window to front when an iPhone starts mirroring.</summary>
     public bool ShowOnMirror { get; set; } = true;
     public bool StartMinimized { get; set; } = false;
+    /// <summary>Puppy mascot at the bottom of the window.</summary>
+    public bool PetEnabled { get; set; } = true;
     /// <summary>Receiver output volume slider (0..1).</summary>
     public double Volume { get; set; } = 1.0;
     /// <summary>File sharing web server (QR for Safari on the iPhone).</summary>
