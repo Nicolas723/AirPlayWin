@@ -2,40 +2,195 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:AirPlayWin.Controls"
-        Title="AirPlayWin" Width="960" Height="640" MinWidth="480" MinHeight="360"
-        Background="#0E0F12" WindowStartupLocation="CenterScreen"
+        Title="AirPlayWin" Width="1080" Height="720" MinWidth="860" MinHeight="600"
+        Background="#0B0C10" WindowStartupLocation="CenterScreen"
         PreviewKeyDown="Window_PreviewKeyDown">
     <Window.Resources>
-        <SolidColorBrush x:Key="Fg" Color="#F2F3F5"/>
-        <SolidColorBrush x:Key="Muted" Color="#9AA0AA"/>
-        <SolidColorBrush x:Key="Accent" Color="#3B82F6"/>
-        <SolidColorBrush x:Key="Panel" Color="#17191E"/>
+        <!-- ===== design tokens ===== -->
+        <SolidColorBrush x:Key="Fg" Color="#F1F3F7"/>
+        <SolidColorBrush x:Key="Muted" Color="#9AA3B2"/>
+        <SolidColorBrush x:Key="Subtle" Color="#6B7280"/>
+        <SolidColorBrush x:Key="Surface" Color="#15171D"/>
+        <SolidColorBrush x:Key="Surface2" Color="#1F222B"/>
+        <SolidColorBrush x:Key="Surface3" Color="#2A2E39"/>
+        <SolidColorBrush x:Key="Stroke" Color="#14FFFFFF"/>
+        <SolidColorBrush x:Key="Accent" Color="#818CF8"/>
+        <SolidColorBrush x:Key="Ok" Color="#4ADE80"/>
+        <LinearGradientBrush x:Key="AccentGrad" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#2563EB" Offset="0"/>
+            <GradientStop Color="#7C3AED" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="AccentGradHover" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#3B74F0" Offset="0"/>
+            <GradientStop Color="#8B4DF0" Offset="1"/>
+        </LinearGradientBrush>
+        <DropShadowEffect x:Key="CardShadow" BlurRadius="28" ShadowDepth="8" Direction="270" Opacity="0.35" Color="Black"/>
+        <DropShadowEffect x:Key="GlowShadow" BlurRadius="24" ShadowDepth="6" Direction="270" Opacity="0.45" Color="#5B4BE0"/>
+
         <Style TargetType="TextBlock">
             <Setter Property="Foreground" Value="{StaticResource Fg}"/>
-            <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI"/>
+            <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI"/>
+            <Setter Property="FontSize" Value="14"/>
         </Style>
-        <Style x:Key="FlatButton" TargetType="Button">
+        <Style x:Key="Icon" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+        </Style>
+
+        <!-- keyboard focus ring for all custom buttons -->
+        <Style x:Key="FocusRing">
+            <Setter Property="Control.Template">
+                <Setter.Value>
+                    <ControlTemplate>
+                        <Border Margin="-3" CornerRadius="11" BorderThickness="2" BorderBrush="{StaticResource Accent}"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ===== buttons ===== -->
+        <Style x:Key="BaseButton" TargetType="Button">
             <Setter Property="Foreground" Value="{StaticResource Fg}"/>
-            <Setter Property="Background" Value="#262A31"/>
+            <Setter Property="Background" Value="{StaticResource Surface2}"/>
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="14,6"/>
+            <Setter Property="Padding" Value="16,9"/>
+            <Setter Property="MinHeight" Value="38"/>
+            <Setter Property="FontSize" Value="13.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                        <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="9" Padding="{TemplateBinding Padding}"
+                                BorderBrush="{StaticResource Stroke}" BorderThickness="1">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="b" Property="Background" Value="#323741"/>
+                                <Setter TargetName="b" Property="Background" Value="{StaticResource Surface3}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="b" Property="Opacity" Value="0.8"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="b" Property="Opacity" Value="0.4"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
-        <!-- thin seek bar: grows and shows a knob on hover -->
+        <Style x:Key="FlatButton" TargetType="Button" BasedOn="{StaticResource BaseButton}"/>
+        <Style x:Key="AccentButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="b" Background="{StaticResource AccentGrad}" CornerRadius="9" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="{StaticResource AccentGradHover}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="b" Property="Opacity" Value="0.85"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="b" Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="GhostIconButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
+            <Setter Property="Width" Value="34"/>
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="b" Background="Transparent" CornerRadius="8">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="{StaticResource Surface3}"/>
+                                <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="b" Property="Opacity" Value="0.7"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="RoundButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+            <Setter Property="Background" Value="#26FFFFFF"/>
+            <Setter Property="Width" Value="48"/>
+            <Setter Property="Height" Value="48"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Ellipse x:Name="ring" Stroke="{StaticResource Accent}" StrokeThickness="2" Margin="-4" Opacity="0"/>
+                            <Ellipse x:Name="bg" Fill="{TemplateBinding Background}"/>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bg" Property="Opacity" Value="0.8"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bg" Property="Opacity" Value="0.6"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="ring" Property="Opacity" Value="1"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ===== text box ===== -->
+        <Style x:Key="Field" TargetType="TextBox">
+            <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+            <Setter Property="CaretBrush" Value="{StaticResource Fg}"/>
+            <Setter Property="SelectionBrush" Value="{StaticResource Accent}"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="b" Background="#0E1015" CornerRadius="9" BorderThickness="1" BorderBrush="{StaticResource Surface3}">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="BorderBrush" Value="#3A3F4C"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ===== thin slider (volume) ===== -->
         <Style x:Key="SeekSliderRepeat" TargetType="RepeatButton">
             <Setter Property="Focusable" Value="False"/>
             <Setter Property="Template">
@@ -47,20 +202,19 @@
             </Setter>
         </Style>
         <Style x:Key="SeekSlider" TargetType="Slider">
-            <Setter Property="Height" Value="18"/>
+            <Setter Property="Height" Value="20"/>
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Focusable" Value="False"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Slider">
                         <Grid Background="Transparent">
-                            <Border x:Name="TrackBg" Height="4" CornerRadius="2" Background="#262A31" VerticalAlignment="Center"/>
+                            <Border Height="4" CornerRadius="2" Background="#33FFFFFF" VerticalAlignment="Center"/>
                             <Track x:Name="PART_Track">
                                 <Track.DecreaseRepeatButton>
                                     <RepeatButton Command="Slider.DecreaseLarge" Style="{StaticResource SeekSliderRepeat}">
                                         <RepeatButton.Template>
                                             <ControlTemplate TargetType="RepeatButton">
-                                                <Border x:Name="Fill" Height="4" CornerRadius="2" Background="#F2F3F5" VerticalAlignment="Center"/>
+                                                <Border Height="4" CornerRadius="2" Background="{StaticResource Fg}" VerticalAlignment="Center"/>
                                             </ControlTemplate>
                                         </RepeatButton.Template>
                                     </RepeatButton>
@@ -69,10 +223,10 @@
                                     <RepeatButton Command="Slider.IncreaseLarge" Style="{StaticResource SeekSliderRepeat}"/>
                                 </Track.IncreaseRepeatButton>
                                 <Track.Thumb>
-                                    <Thumb x:Name="Knob" Width="12" Height="12" Opacity="0">
+                                    <Thumb x:Name="Knob" Width="14" Height="14" Opacity="0">
                                         <Thumb.Template>
                                             <ControlTemplate TargetType="Thumb">
-                                                <Ellipse Fill="#F2F3F5"/>
+                                                <Ellipse Fill="White"/>
                                             </ControlTemplate>
                                         </Thumb.Template>
                                     </Thumb>
@@ -83,157 +237,319 @@
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Knob" Property="Opacity" Value="1"/>
                             </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style x:Key="RoundButton" TargetType="Button">
-            <Setter Property="Foreground" Value="{StaticResource Fg}"/>
-            <Setter Property="Background" Value="#262A31"/>
-            <Setter Property="Width" Value="44"/>
-            <Setter Property="Height" Value="44"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Grid>
-                            <Ellipse x:Name="bg" Fill="{TemplateBinding Background}"/>
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Grid>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bg" Property="Opacity" Value="0.8"/>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="bg" Property="Opacity" Value="0.6"/>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Knob" Property="Opacity" Value="1"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- card -->
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource Surface}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Stroke}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="16"/>
+            <Setter Property="Effect" Value="{StaticResource CardShadow}"/>
+        </Style>
+
+        <!-- breathing "ready" dot -->
+        <Storyboard x:Key="Breathe" RepeatBehavior="Forever" AutoReverse="True">
+            <DoubleAnimation Storyboard.TargetName="PulseRing" Storyboard.TargetProperty="Opacity" From="0.55" To="0" Duration="0:0:1.4"/>
+            <DoubleAnimation Storyboard.TargetName="PulseScale" Storyboard.TargetProperty="ScaleX" From="1" To="2.2" Duration="0:0:1.4"/>
+            <DoubleAnimation Storyboard.TargetName="PulseScale" Storyboard.TargetProperty="ScaleY" From="1" To="2.2" Duration="0:0:1.4"/>
+        </Storyboard>
     </Window.Resources>
 
+    <Window.Triggers>
+        <EventTrigger RoutedEvent="Window.Loaded">
+            <BeginStoryboard Storyboard="{StaticResource Breathe}"/>
+        </EventTrigger>
+    </Window.Triggers>
+
     <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
+        <!-- ambient glow -->
+        <Rectangle IsHitTestVisible="False">
+            <Rectangle.Fill>
+                <RadialGradientBrush Center="0.5,-0.05" GradientOrigin="0.5,-0.05" RadiusX="0.75" RadiusY="0.7">
+                    <GradientStop Color="#3A4F46E5" Offset="0"/>
+                    <GradientStop Color="#124F46E5" Offset="0.5"/>
+                    <GradientStop Color="#00000000" Offset="1"/>
+                </RadialGradientBrush>
+            </Rectangle.Fill>
+        </Rectangle>
 
-        <!-- top bar (hidden in full screen) -->
-        <Border x:Name="TopBar" Grid.Row="0" Background="{StaticResource Panel}" Padding="14,8">
-            <DockPanel LastChildFill="True">
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                    <Button x:Name="FullscreenButton" Style="{StaticResource FlatButton}" Content="Pantalla completa (F11)"
-                            Click="FullscreenButton_Click" Visibility="Collapsed"/>
-                </StackPanel>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- ===== top bar (hidden in full screen) ===== -->
+            <Grid x:Name="TopBar" Grid.Row="0" Margin="24,16,24,4">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Ellipse x:Name="StatusDot" Width="9" Height="9" Fill="#6B7280" Margin="0,0,9,0"/>
-                    <TextBlock x:Name="StatusText" Text="Iniciando…" FontSize="13"/>
+                    <Border Width="30" Height="30" CornerRadius="8" Background="{StaticResource AccentGrad}">
+                        <TextBlock Style="{StaticResource Icon}" Text="&#xE7F4;" FontSize="15" Foreground="White"/>
+                    </Border>
+                    <TextBlock Text="AirPlayWin" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,0"/>
                 </StackPanel>
-            </DockPanel>
-        </Border>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource Stroke}" BorderThickness="1"
+                            CornerRadius="999" Padding="12,6">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="#6B7280" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock x:Name="StatusText" Text="Iniciando…" FontSize="12.5" Foreground="{StaticResource Muted}"
+                                       VerticalAlignment="Center" MaxWidth="420" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </Border>
+                    <Button x:Name="FullscreenButton" Style="{StaticResource FlatButton}" Margin="10,0,0,0" Visibility="Collapsed"
+                            Click="FullscreenButton_Click" ToolTip="Pantalla completa (F11 · Esc para salir)">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE740;" FontSize="13" Margin="0,0,8,0"/>
+                            <TextBlock Text="Pantalla completa" FontSize="13" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
 
-        <!-- mirrored video (native HWND) -->
-        <controls:VideoHost x:Name="Video" Grid.Row="1" Visibility="Collapsed"/>
+            <!-- ===== mirrored video (native HWND) ===== -->
+            <controls:VideoHost x:Name="Video" Grid.Row="1" Visibility="Collapsed"/>
 
-        <!-- idle / waiting panel -->
-        <Grid x:Name="IdlePanel" Grid.Row="1">
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="560">
-                <TextBlock Text="&#xE7F4;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="56"
-                           HorizontalAlignment="Center" Foreground="{StaticResource Accent}"/>
-                <TextBlock x:Name="ReceiverNameText" Text="AirPlay-PC" FontSize="30" FontWeight="SemiBold"
-                           HorizontalAlignment="Center" Margin="0,14,0,4"/>
-                <TextBlock x:Name="IdleHint" Text="Listo para recibir" Foreground="{StaticResource Muted}" FontSize="15"
-                           HorizontalAlignment="Center"/>
-                <Border Background="{StaticResource Panel}" CornerRadius="10" Padding="20,16" Margin="0,28,0,0">
+            <!-- ===== idle: receiver (left) + file sharing (right) ===== -->
+            <Grid x:Name="IdlePanel" Grid.Row="1" Margin="40,8,32,32">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="36"/>
+                    <ColumnDefinition Width="350"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" VerticalAlignment="Center" MaxWidth="500">
+                    <!-- hero -->
+                    <Border Width="88" Height="88" CornerRadius="24" Background="{StaticResource AccentGrad}"
+                            HorizontalAlignment="Left" Effect="{StaticResource GlowShadow}">
+                        <TextBlock Style="{StaticResource Icon}" Text="&#xE7F4;" FontSize="40" Foreground="White"/>
+                    </Border>
+                    <TextBlock x:Name="ReceiverNameText" Text="AirPlay-PC" FontSize="38" FontWeight="Bold"
+                               FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,22,0,6" TextTrimming="CharacterEllipsis"/>
+                    <StackPanel Orientation="Horizontal">
+                        <Grid Width="10" Height="10" VerticalAlignment="Center" Margin="1,0,10,0">
+                            <Ellipse x:Name="PulseRing" Fill="{StaticResource Ok}" RenderTransformOrigin="0.5,0.5">
+                                <Ellipse.RenderTransform>
+                                    <ScaleTransform x:Name="PulseScale"/>
+                                </Ellipse.RenderTransform>
+                            </Ellipse>
+                            <Ellipse Fill="{StaticResource Ok}"/>
+                        </Grid>
+                        <TextBlock x:Name="IdleHint" Text="Listo para recibir" Foreground="{StaticResource Muted}" FontSize="15"/>
+                    </StackPanel>
+
+                    <!-- how to connect -->
+                    <Border Style="{StaticResource Card}" Padding="20,18" Margin="0,30,0,0">
+                        <StackPanel>
+                            <TextBlock Text="CÓMO CONECTAR" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource Subtle}" Margin="0,0,0,14"/>
+                            <DockPanel Margin="0,0,0,14">
+                                <Border DockPanel.Dock="Left" Width="40" Height="40" CornerRadius="10" Background="#1F2563EB" Margin="0,0,14,0">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xEC15;" FontSize="18" Foreground="#60A5FA"/>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Duplicar pantalla" FontWeight="SemiBold"/>
+                                    <TextBlock Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap">
+                                        <Run Text="Centro de control → Duplicar pantalla → "/><Run x:Name="HintName1" Text="AirPlay-PC" Foreground="{StaticResource Fg}"/>
+                                    </TextBlock>
+                                </StackPanel>
+                            </DockPanel>
+                            <DockPanel>
+                                <Border DockPanel.Dock="Left" Width="40" Height="40" CornerRadius="10" Background="#1FDB2777" Margin="0,0,14,0">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE8D6;" FontSize="18" Foreground="#F472B6"/>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Música y audio" FontWeight="SemiBold"/>
+                                    <TextBlock Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap">
+                                        <Run Text="Icono AirPlay en la app de música → "/><Run x:Name="HintName2" Text="AirPlay-PC" Foreground="{StaticResource Fg}"/>
+                                    </TextBlock>
+                                </StackPanel>
+                            </DockPanel>
+                            <TextBlock Text="El iPhone y este PC deben estar en la misma red Wi-Fi." Foreground="{StaticResource Subtle}"
+                                       FontSize="12" Margin="0,16,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- receiver name -->
+                    <Border Style="{StaticResource Card}" Padding="20,16" Margin="0,14,0,0">
+                        <StackPanel>
+                            <Label Target="{Binding ElementName=NameBox}" Padding="0" Margin="0,0,0,8">
+                                <TextBlock Text="Nombre del receptor" FontWeight="SemiBold" FontSize="13"/>
+                            </Label>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Content="Guardar y reiniciar"
+                                        Click="SaveNameButton_Click" Margin="10,0,0,0"/>
+                                <TextBox x:Name="NameBox" Style="{StaticResource Field}" MaxLength="40"
+                                         AutomationProperties.Name="Nombre del receptor"/>
+                            </DockPanel>
+                            <TextBlock Text="Es el nombre que verás en el iPhone." Foreground="{StaticResource Subtle}" FontSize="12" Margin="0,8,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- ===== file sharing card (drop target) ===== -->
+                <Border x:Name="ShareCard" Grid.Column="2" Style="{StaticResource Card}" Padding="22,20" VerticalAlignment="Center"
+                        AllowDrop="True" Drop="ShareCard_Drop" DragOver="ShareCard_DragOver" DragLeave="ShareCard_DragLeave"
+                        BorderThickness="1.5">
                     <StackPanel>
-                        <TextBlock Text="Desde tu iPhone o iPad (misma Wi-Fi):" FontWeight="SemiBold" Margin="0,0,0,8"/>
-                        <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Muted}" LineHeight="22">
-                            <Run Text="• Pantalla: Centro de control → Duplicar pantalla → "/><Run x:Name="HintName1" Text="AirPlay-PC" Foreground="{StaticResource Fg}"/>
-                            <LineBreak/>
-                            <Run Text="• Audio: icono AirPlay en la app de música → "/><Run x:Name="HintName2" Text="AirPlay-PC" Foreground="{StaticResource Fg}"/>
-                        </TextBlock>
+                        <DockPanel>
+                            <Border DockPanel.Dock="Left" Width="36" Height="36" CornerRadius="10" Background="#1F7C3AED" Margin="0,0,12,0">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE8B7;" FontSize="16" Foreground="#A78BFA"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Compartir archivos" FontSize="16" FontWeight="SemiBold"/>
+                                <TextBlock Text="Escanea con la cámara del iPhone" FontSize="12.5" Foreground="{StaticResource Muted}"/>
+                            </StackPanel>
+                        </DockPanel>
+
+                        <Border Background="White" CornerRadius="14" Padding="12" HorizontalAlignment="Center" Margin="0,18,0,0">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="30" ShadowDepth="0" Opacity="0.35" Color="#6366F1"/>
+                            </Border.Effect>
+                            <Image x:Name="QrImage" Width="176" Height="176" RenderOptions.BitmapScalingMode="NearestNeighbor"
+                                   AutomationProperties.Name="Código QR para abrir la página de archivos"/>
+                        </Border>
+
+                        <Border Background="{StaticResource Surface2}" CornerRadius="9" Margin="0,14,0,0" Padding="12,2,4,2">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource GhostIconButton}" Click="CopyShareUrl_Click"
+                                        ToolTip="Copiar enlace" AutomationProperties.Name="Copiar enlace">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE8C8;" FontSize="14"/>
+                                </Button>
+                                <TextBlock x:Name="ShareUrlText" Text="Iniciando…" Foreground="{StaticResource Muted}" FontSize="12.5"
+                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontFamily="Cascadia Mono, Consolas"/>
+                            </DockPanel>
+                        </Border>
+
+                        <TextBlock Text="RECIENTES" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource Subtle}" Margin="0,18,0,8"/>
+                        <ItemsControl x:Name="RecentFiles">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,4">
+                                        <Border DockPanel.Dock="Left" Width="28" Height="28" CornerRadius="7" Background="{StaticResource Surface2}" Margin="0,0,10,0">
+                                            <TextBlock Style="{StaticResource Icon}" Text="&#xE8A5;" FontSize="13" Foreground="{StaticResource Muted}"/>
+                                        </Border>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" Foreground="{StaticResource Subtle}" FontSize="12"
+                                                   VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                        <TextBlock Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Foreground="{StaticResource Fg}"/>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock x:Name="NoFilesText" Text="Aún no hay archivos" Foreground="{StaticResource Subtle}" FontSize="13" Margin="0,2,0,0"/>
+
+                        <Grid Margin="0,18,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Button Grid.Column="0" Style="{StaticResource FlatButton}" Click="OpenShareFolder_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE838;" FontSize="13" Margin="0,0,8,0"/>
+                                    <TextBlock Text="Abrir carpeta" FontSize="13" FontWeight="SemiBold"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="2" Style="{StaticResource AccentButton}" Click="AddShareFiles_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE710;" FontSize="13" Margin="0,0,8,0" Foreground="White"/>
+                                    <TextBlock Text="Añadir" FontSize="13" FontWeight="SemiBold" Foreground="White"/>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                        <TextBlock x:Name="DropHint" Text="o arrastra archivos aquí para pasarlos al iPhone" Foreground="{StaticResource Subtle}"
+                                   FontSize="12" HorizontalAlignment="Center" Margin="0,10,0,0"/>
                     </StackPanel>
                 </Border>
-                <!-- settings -->
-                <Border Background="{StaticResource Panel}" CornerRadius="10" Padding="20,14" Margin="0,12,0,0">
-                    <DockPanel>
-                        <Button DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Content="Guardar y reiniciar"
-                                Click="SaveNameButton_Click" Margin="10,0,0,0"/>
-                        <TextBlock DockPanel.Dock="Left" Text="Nombre:" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                        <TextBox x:Name="NameBox" VerticalContentAlignment="Center" Padding="6,4" MaxLength="40"
-                                 Background="#0E0F12" Foreground="#F2F3F5" BorderBrush="#323741" CaretBrush="#F2F3F5"/>
-                    </DockPanel>
-                </Border>
-            </StackPanel>
-        </Grid>
+            </Grid>
 
-        <!-- audio-only panel -->
-        <Grid x:Name="AudioPanel" Grid.Row="1" Visibility="Collapsed">
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="600">
-                <!-- cover art (falls back to a music icon) -->
-                <Border Width="240" Height="240" CornerRadius="12" Background="{StaticResource Panel}" HorizontalAlignment="Center"
-                        ClipToBounds="True">
-                    <Border.Effect>
-                        <DropShadowEffect BlurRadius="30" ShadowDepth="6" Opacity="0.5" Color="Black"/>
-                    </Border.Effect>
-                    <Grid>
-                        <TextBlock x:Name="CoverFallback" Text="&#xE8D6;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="72"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource Accent}"/>
-                        <Border CornerRadius="12">
-                            <Border.Background>
-                                <ImageBrush x:Name="CoverBrush" Stretch="UniformToFill"/>
-                            </Border.Background>
-                        </Border>
+            <!-- ===== audio-only panel ===== -->
+            <Grid x:Name="AudioPanel" Grid.Row="1" Visibility="Collapsed" ClipToBounds="True">
+                <!-- blurred cover backdrop -->
+                <Image x:Name="CoverBackdrop" Stretch="UniformToFill" Opacity="0.35" Margin="-80">
+                    <Image.Effect>
+                        <BlurEffect Radius="90" KernelType="Gaussian" RenderingBias="Performance"/>
+                    </Image.Effect>
+                </Image>
+                <Rectangle IsHitTestVisible="False">
+                    <Rectangle.Fill>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#550B0C10" Offset="0"/>
+                            <GradientStop Color="#EE0B0C10" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Rectangle.Fill>
+                </Rectangle>
+
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="400">
+                    <Border Width="260" Height="260" CornerRadius="18" Background="{StaticResource Surface2}" HorizontalAlignment="Center">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="50" ShadowDepth="14" Direction="270" Opacity="0.6" Color="Black"/>
+                        </Border.Effect>
+                        <Grid>
+                            <TextBlock x:Name="CoverFallback" Style="{StaticResource Icon}" Text="&#xE8D6;" FontSize="80" Foreground="{StaticResource Accent}"/>
+                            <Border CornerRadius="18">
+                                <Border.Background>
+                                    <ImageBrush x:Name="CoverBrush" Stretch="UniformToFill"/>
+                                </Border.Background>
+                            </Border>
+                        </Grid>
+                    </Border>
+                    <TextBlock x:Name="TrackTitle" Text="Reproduciendo audio" FontSize="26" FontWeight="Bold"
+                               FontFamily="Segoe UI Variable Display, Segoe UI"
+                               HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,28,0,4"/>
+                    <TextBlock x:Name="TrackArtist" Text="" FontSize="16" Foreground="{StaticResource Fg}" Opacity="0.75"
+                               HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="TrackAlbum" Text="" FontSize="13.5" Foreground="{StaticResource Muted}"
+                               HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,2,0,0"/>
+
+                    <!-- progress (read-only: iOS rejects seek requests) -->
+                    <Grid x:Name="ProgressRow" Margin="0,24,0,0" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <ProgressBar x:Name="TrackProgress" Grid.Row="0" Height="4" Minimum="0" Maximum="1" Value="0"
+                                     Foreground="{StaticResource Fg}" Background="#33FFFFFF" BorderThickness="0"/>
+                        <TextBlock x:Name="PositionText" Grid.Row="1" Text="0:00" FontSize="12" Foreground="{StaticResource Muted}"
+                                   HorizontalAlignment="Left" Margin="0,6,0,0"/>
+                        <TextBlock x:Name="DurationText" Grid.Row="1" Text="0:00" FontSize="12" Foreground="{StaticResource Muted}"
+                                   HorizontalAlignment="Right" Margin="0,6,0,0"/>
                     </Grid>
-                </Border>
-                <TextBlock x:Name="TrackTitle" Text="Reproduciendo audio" FontSize="26" FontWeight="SemiBold"
-                           HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,16,0,4"/>
-                <TextBlock x:Name="TrackArtist" Text="" FontSize="16" Foreground="{StaticResource Muted}"
-                           HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
-                <TextBlock x:Name="TrackAlbum" Text="" FontSize="14" Foreground="{StaticResource Muted}"
-                           HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                <!-- track progress -->
-                <Grid x:Name="ProgressRow" Width="360" Margin="0,22,0,0" Visibility="Collapsed">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="44"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="44"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="PositionText" Grid.Column="0" Text="0:00" FontSize="12" Foreground="{StaticResource Muted}"
-                               VerticalAlignment="Center"/>
-                    <!-- read-only: iOS rejects seek requests from AirPlay receivers -->
-                    <ProgressBar x:Name="TrackProgress" Grid.Column="1" Height="4" Minimum="0" Maximum="1" Value="0"
-                                 Foreground="{StaticResource Fg}" Background="#262A31" BorderThickness="0" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="DurationText" Grid.Column="2" Text="0:00" FontSize="12" Foreground="{StaticResource Muted}"
-                               VerticalAlignment="Center" TextAlignment="Right"/>
-                </Grid>
-                <!-- remote control (DACP) -->
-                <StackPanel x:Name="RemoteButtons" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,16,0,0"
-                            IsEnabled="False" Opacity="0.4">
-                    <Button Style="{StaticResource RoundButton}" Click="PrevButton_Click" ToolTip="Anterior">
-                        <TextBlock Text="&#xE892;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="18"/>
-                    </Button>
-                    <Button Style="{StaticResource RoundButton}" Click="PlayPauseButton_Click" ToolTip="Reproducir / pausar"
-                            Width="56" Height="56" Margin="18,0" Background="#F2F3F5">
-                        <TextBlock x:Name="PlayPauseIcon" Text="&#xE769;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                   FontSize="22" Foreground="#0E0F12"/>
-                    </Button>
-                    <Button Style="{StaticResource RoundButton}" Click="NextButton_Click" ToolTip="Siguiente">
-                        <TextBlock Text="&#xE893;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="18"/>
-                    </Button>
+
+                    <!-- remote control (DACP) -->
+                    <StackPanel x:Name="RemoteButtons" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0"
+                                IsEnabled="False" Opacity="0.4">
+                        <Button Style="{StaticResource RoundButton}" Click="PrevButton_Click" ToolTip="Anterior"
+                                AutomationProperties.Name="Anterior" Background="Transparent">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE892;" FontSize="20"/>
+                        </Button>
+                        <Button Style="{StaticResource RoundButton}" Click="PlayPauseButton_Click" ToolTip="Reproducir / pausar"
+                                AutomationProperties.Name="Reproducir o pausar" Width="64" Height="64" Margin="22,0" Background="White">
+                            <TextBlock x:Name="PlayPauseIcon" Style="{StaticResource Icon}" Text="&#xE769;" FontSize="24" Foreground="#0B0C10"/>
+                        </Button>
+                        <Button Style="{StaticResource RoundButton}" Click="NextButton_Click" ToolTip="Siguiente"
+                                AutomationProperties.Name="Siguiente" Background="Transparent">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE893;" FontSize="20"/>
+                        </Button>
+                    </StackPanel>
+
+                    <!-- receiver volume -->
+                    <DockPanel Margin="40,22,40,0">
+                        <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" Text="&#xE993;" FontSize="14" Foreground="{StaticResource Muted}" Margin="0,0,12,0"/>
+                        <TextBlock DockPanel.Dock="Right" Style="{StaticResource Icon}" Text="&#xE995;" FontSize="14" Foreground="{StaticResource Muted}" Margin="12,0,0,0"/>
+                        <Slider x:Name="VolumeBar" Minimum="0" Maximum="1" Value="1" SmallChange="0.05" LargeChange="0.1"
+                                Style="{StaticResource SeekSlider}" IsMoveToPointEnabled="True" VerticalAlignment="Center"
+                                ToolTip="Volumen en este PC" AutomationProperties.Name="Volumen en este PC"
+                                ValueChanged="VolumeBar_ValueChanged"/>
+                    </DockPanel>
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,22,0,0">
-                    <TextBlock Text="&#xE767;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16"
-                               Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <Slider x:Name="VolumeBar" Width="180" Minimum="0" Maximum="1" Value="1"
-                            Style="{StaticResource SeekSlider}" IsMoveToPointEnabled="True" VerticalAlignment="Center"
-                            ToolTip="Volumen AirPlay del iPhone"
-                            ValueChanged="VolumeBar_ValueChanged"/>
-                </StackPanel>
-            </StackPanel>
+            </Grid>
         </Grid>
     </Grid>
 </Window>

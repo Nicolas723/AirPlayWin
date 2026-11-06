@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using AirPlayWin.FileShare;
 using AirPlayWin.Native;
 
 namespace AirPlayWin;
@@ -33,11 +34,15 @@ public partial class MainWindow : Window
     /// <summary>When false, closing the window hides it to the tray instead of exiting.</summary>
     public bool AllowClose { get; set; }
 
-    public MainWindow(AirPlayReceiver receiver, AppSettings settings)
+    private readonly FileShareServer? _share;
+    private FileSystemWatcher? _shareWatcher;
+
+    public MainWindow(AirPlayReceiver receiver, AppSettings settings, FileShareServer? share)
     {
         InitializeComponent();
         _receiver = receiver;
         _settings = settings;
+        _share = share;
 
         ReceiverNameText.Text = HintName1.Text = HintName2.Text = settings.ReceiverName;
         NameBox.Text = settings.ReceiverName;
@@ -94,6 +99,152 @@ public partial class MainWindow : Window
             SetStatus("Error al iniciar el receptor", "#EF4444");
             MessageBox.Show(this, "No se pudo iniciar el receptor AirPlay:\n\n" + ex.Message, "AirPlayWin",
                             MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        ShowShareStartup();
+    }
+
+    // ---------- file sharing ----------
+
+    private bool _shareStarted;
+
+    private async void ShowShareStartup()
+    {
+        if (_shareStarted) return;
+        _shareStarted = true;
+        if (_share is null)
+        {
+            ShareCard.Visibility = Visibility.Collapsed;
+            return;
+        }
+        try
+        {
+            await _share.StartAsync(_settings.FileSharingPort);
+            string url = _share.Url ?? "";
+            int q = url.IndexOf("/?", StringComparison.Ordinal);
+            ShareUrlText.Text = q > 0 ? url[..q] : "Sin red local";
+            ShareUrlText.ToolTip = url;
+            QrImage.Source = MakeQr(url);
+            _share.FileReceived += (name, size) => Ui(() => OnFileReceived(name, size));
+            _shareWatcher = new FileSystemWatcher(_share.Folder) { EnableRaisingEvents = true };
+            _shareWatcher.Created += (_, _) => Ui(RefreshRecentFiles);
+            _shareWatcher.Deleted += (_, _) => Ui(RefreshRecentFiles);
+            _shareWatcher.Renamed += (_, _) => Ui(RefreshRecentFiles);
+            RefreshRecentFiles();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Write("file share failed: " + ex);
+            ShareUrlText.Text = "No se pudo iniciar: " + ex.Message;
+        }
+    }
+
+    private static System.Windows.Media.Imaging.BitmapImage? MakeQr(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return null;
+        using var gen = new QRCoder.QRCodeGenerator();
+        using var data = gen.CreateQrCode(text, QRCoder.QRCodeGenerator.ECCLevel.M);
+        byte[] png = new QRCoder.PngByteQRCode(data).GetGraphic(8);
+        var bmp = new System.Windows.Media.Imaging.BitmapImage();
+        bmp.BeginInit();
+        bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+        bmp.StreamSource = new MemoryStream(png);
+        bmp.EndInit();
+        bmp.Freeze();
+        return bmp;
+    }
+
+    private sealed record RecentFile(string Name, string SizeText);
+
+    private void RefreshRecentFiles()
+    {
+        if (_share is null) return;
+        try
+        {
+            var items = _share.ListFiles().Take(5).Select(f => new RecentFile(f.Name, FormatSize(f.Size))).ToList();
+            RecentFiles.ItemsSource = items;
+            NoFilesText.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+        catch (IOException) { /* folder busy: the next change refreshes it */ }
+    }
+
+    private static string FormatSize(long b)
+    {
+        string[] u = ["B", "KB", "MB", "GB"];
+        double v = b; int i = 0;
+        while (v >= 1024 && i < u.Length - 1) { v /= 1024; i++; }
+        return i == 0 ? $"{b} B" : $"{v:0.#} {u[i]}";
+    }
+
+    private void OnFileReceived(string name, long size)
+    {
+        RefreshRecentFiles();
+        SetStatus($"Archivo recibido: {name}", "#22C55E");
+        ((App)Application.Current).NotifyFileReceived(name, FormatSize(size), _share!.Folder);
+    }
+
+    private void OpenShareFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (_share is not null)
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"\"{_share.Folder}\"") { UseShellExecute = true });
+    }
+
+    private void AddShareFiles_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog { Multiselect = true, Title = "Archivos para el iPhone" };
+        if (dlg.ShowDialog(this) == true) AddToShare(dlg.FileNames);
+    }
+
+    private void ShareCard_DragOver(object sender, DragEventArgs e)
+    {
+        bool files = e.Data.GetDataPresent(DataFormats.FileDrop);
+        e.Effects = files ? DragDropEffects.Copy : DragDropEffects.None;
+        SetDropHighlight(files);
+        e.Handled = true;
+    }
+
+    private void ShareCard_DragLeave(object sender, DragEventArgs e) => SetDropHighlight(false);
+
+    private void SetDropHighlight(bool on)
+    {
+        ShareCard.BorderBrush = (Brush)FindResource(on ? "Accent" : "Stroke");
+        DropHint.Text = on ? "Suelta para compartir con el iPhone" : "o arrastra archivos aquí para pasarlos al iPhone";
+        DropHint.Foreground = (Brush)FindResource(on ? "Accent" : "Subtle");
+    }
+
+    private void CopyShareUrl_Click(object sender, RoutedEventArgs e)
+    {
+        if (_share?.Url is not { } url) return;
+        try
+        {
+            Clipboard.SetText(url);
+            SetStatus("Enlace copiado al portapapeles", "#22C55E");
+        }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            SetStatus("No se pudo copiar el enlace", "#F59E0B");   // clipboard busy
+        }
+    }
+
+    private void ShareCard_Drop(object sender, DragEventArgs e)
+    {
+        SetDropHighlight(false);
+        if (e.Data.GetData(DataFormats.FileDrop) is string[] paths) AddToShare(paths);
+    }
+
+    private void AddToShare(IEnumerable<string> paths)
+    {
+        if (_share is null) return;
+        try
+        {
+            var added = _share.AddFiles(paths);
+            RefreshRecentFiles();
+            if (added.Count > 0)
+                SetStatus(added.Count == 1 ? $"Listo para el iPhone: {added[0]}" : $"{added.Count} archivos listos para el iPhone", "#22C55E");
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "No se pudieron copiar los archivos:" + Environment.NewLine + ex.Message, "AirPlayWin",
+                            MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -158,6 +309,7 @@ public partial class MainWindow : Window
             }
         }
         CoverBrush.ImageSource = bmp;
+        CoverBackdrop.Source = bmp;
         CoverFallback.Visibility = bmp is null ? Visibility.Visible : Visibility.Collapsed;
     }
 

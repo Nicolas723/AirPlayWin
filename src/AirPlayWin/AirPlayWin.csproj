@@ -24,6 +24,13 @@
     <Using Include="System.IO" />
   </ItemGroup>
 
+  <!-- file sharing: embedded Kestrel web server + QR code -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="QRCoder" Version="1.6.0" />
+    <EmbeddedResource Include="FileShare\index.html" LogicalName="AirPlayWin.FileShare.index.html" />
+  </ItemGroup>
+
   <!-- native receiver core, built from native/airplay_core (see README) -->
   <ItemGroup>
     <None Include="..\..\build\native\airplay_core.dll" Link="airplay_core.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\build\native\airplay_core.dll')" />

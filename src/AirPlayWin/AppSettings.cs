@@ -12,6 +12,14 @@ public sealed class AppSettings
     public bool StartMinimized { get; set; } = false;
     /// <summary>Receiver output volume slider (0..1).</summary>
     public double Volume { get; set; } = 1.0;
+    /// <summary>File sharing web server (QR for Safari on the iPhone).</summary>
+    public bool FileSharingEnabled { get; set; } = true;
+    public int FileSharingPort { get; set; } = 8090;
+    /// <summary>Shared folder; empty = Downloads\AirPlayWin.</summary>
+    public string ShareFolder { get; set; } = "";
+
+    public string ResolveShareFolder() =>
+        string.IsNullOrWhiteSpace(ShareFolder) ? Path.Combine(KnownFolders.Downloads, "AirPlayWin") : ShareFolder;
 
     public static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "AirPlayWin");
     public static string LogFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AirPlayWin", "logs");
