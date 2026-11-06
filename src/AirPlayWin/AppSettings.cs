@@ -14,8 +14,6 @@ public sealed class AppSettings
     public bool PetEnabled { get; set; } = true;
     /// <summary>Resize the window to the iPhone's aspect ratio while mirroring.</summary>
     public bool AutoFitWindow { get; set; } = true;
-    /// <summary>AirPlay video (HLS): YouTube app videos are played by the PC at full quality.</summary>
-    public bool EnableHls { get; set; } = true;
     /// <summary>Require a one-time PIN for new devices (remembered afterwards).</summary>
     public bool RequirePin { get; set; } = false;
     /// <summary>WinRT audio render device id ("" = Windows default).</summary>

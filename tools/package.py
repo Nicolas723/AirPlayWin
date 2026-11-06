@@ -28,12 +28,10 @@ PLUGINS = [
     "audioconvert", "audioresample", "volume", "level", "audioparsers",
     "videoconvertscale", "videofilter", "videoparsersbad", "d3d11", "libav",
     "wasapi", "wasapi2", "isomp4", "mediafoundation",   # mediafoundation: re-encode for recording
-    # AirPlay video (HLS / YouTube)
-    "hls", "adaptivedemux2", "soup", "mpegtsdemux", "id3demux",
 ]
-# loaded at runtime with g_module_open (not visible in import tables)
-EXTRA_BIN = ["libsoup-3.0-0.dll"]
-GIO_MODULES = ["libgioopenssl.dll"]   # TLS for https HLS segments
+# AirPlay video (HLS) is not enabled, so its plugins (hls, adaptivedemux2, soup, ...) are not bundled.
+EXTRA_BIN = []
+GIO_MODULES = []
 
 
 def run(cmd, **kw):

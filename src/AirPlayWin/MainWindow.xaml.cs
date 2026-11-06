@@ -149,7 +149,6 @@ public partial class MainWindow : Window
             {
                 Name = _settings.ReceiverName,
                 VideoDecoder = _settings.VideoDecoder,
-                EnableHls = _settings.EnableHls,
                 RequirePin = _settings.RequirePin,
                 PinRegisterFile = AppSettings.PairingRegisterPath,
                 AudioSink = AudioDevices.SinkFor(_settings.AudioDeviceId),
@@ -710,7 +709,6 @@ public partial class MainWindow : Window
     {
         var parts = new List<string>();
         if (StartupManager.IsEnabled()) parts.Add("Inicia con Windows");
-        if (_settings.EnableHls) parts.Add("Vídeo HQ");
         if (_settings.RequirePin) parts.Add("PIN");
         if (_settings.AudioDeviceId.Length > 0) parts.Add("Salida de audio personalizada");
         SettingsSummary.Text = parts.Count > 0 ? string.Join(" · ", parts) : "Inicio, vídeo, audio y seguridad";

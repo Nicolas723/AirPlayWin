@@ -171,7 +171,6 @@ public sealed class ReceiverOptions
     public string Name { get; init; } = "AirPlay-PC";
     /// <summary>GStreamer H.264 decoder. d3d11h264dec = GPU (DXVA); avdec_h264 = CPU fallback.</summary>
     public string VideoDecoder { get; init; } = "d3d11h264dec";
-    public bool EnableHls { get; init; }
     public bool RequirePin { get; init; }
     public string PinRegisterFile { get; init; } = "";
     /// <summary>GStreamer audio sink launch fragment ("" = autoaudiosink).</summary>
@@ -189,13 +188,8 @@ public sealed class ReceiverOptions
             // all-GPU path: avoids CPU copies that caused late frames (see docs)
             a.AddRange(["-vd", VideoDecoder, "-vc", "d3d11convert", "-vs", "d3d11videosink"]);
         }
-        if (EnableHls)
-        {
-            // keep only H.264 variants (GPU-decoded): adaptive switches to VP9/AV1/HEVC variants
-            // mid-video froze the picture while the separate audio rendition kept playing
-            a.Add("-hls");
-            a.AddRange(["-custom", "AVC:1080;HEVC:0,0;VP9:0,0;AV1:0,0"]);
-        }
+        // AirPlay video (HLS, "-hls") is intentionally not enabled: YouTube playback was unreliable
+        // (seeks, mid-video starts). Without it iOS falls back to screen mirroring for video.
         if (RequirePin)
         {
             a.Add("-pin");

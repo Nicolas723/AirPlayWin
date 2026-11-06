@@ -22,7 +22,6 @@ public partial class SettingsWindow : Window
         CheckUpdates.IsChecked = settings.CheckUpdates;
         ShowOnMirror.IsChecked = settings.ShowOnMirror;
         AutoFit.IsChecked = settings.AutoFitWindow;
-        EnableHls.IsChecked = settings.EnableHls;
         RequirePin.IsChecked = settings.RequirePin;
         VersionText.Text = $"AirPlayWin {UpdateChecker.CurrentVersion.ToString(3)}";
         UpdatePairedInfo();
@@ -64,15 +63,13 @@ public partial class SettingsWindow : Window
     private void Save_Click(object sender, RoutedEventArgs e)
     {
         string audio = (AudioOutput.SelectedItem as AudioDevice)?.Id ?? "";
-        RestartRequired |= _settings.EnableHls != (EnableHls.IsChecked == true)
-                        || _settings.RequirePin != (RequirePin.IsChecked == true)
+        RestartRequired |= _settings.RequirePin != (RequirePin.IsChecked == true)
                         || _settings.AudioDeviceId != audio;
 
         _settings.StartMinimized = StartMinimized.IsChecked == true;
         _settings.CheckUpdates = CheckUpdates.IsChecked == true;
         _settings.ShowOnMirror = ShowOnMirror.IsChecked == true;
         _settings.AutoFitWindow = AutoFit.IsChecked == true;
-        _settings.EnableHls = EnableHls.IsChecked == true;
         _settings.RequirePin = RequirePin.IsChecked == true;
         _settings.AudioDeviceId = audio;
         _settings.Save();
