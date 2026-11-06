@@ -84,7 +84,8 @@ APC_API int  apc_copy_coverart(void *buf, int buflen);
 APC_API void apc_set_local_volume(double gain);
 
 /* Record the current mirror session to "<path_base_utf8>.1.H264[.AAC].mp4".
- * Returns 0 = ok, -1 = already recording, -2 = nothing to record (no mirror stream), -3 = not running. */
+ * Returns 0 = ok, -1 = already recording, -2 = nothing to record (no mirror stream), -3 = not running,
+ * -4 = the recording pipeline could not be created (see the core log). */
 APC_API int  apc_record_start(const char *path_base_utf8);
 
 /* Stop recording (finalizes the file). No-op if not recording. */

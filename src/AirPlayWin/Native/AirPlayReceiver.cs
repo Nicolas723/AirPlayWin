@@ -189,7 +189,13 @@ public sealed class ReceiverOptions
             // all-GPU path: avoids CPU copies that caused late frames (see docs)
             a.AddRange(["-vd", VideoDecoder, "-vc", "d3d11convert", "-vs", "d3d11videosink"]);
         }
-        if (EnableHls) a.Add("-hls");
+        if (EnableHls)
+        {
+            // keep only H.264 variants (GPU-decoded): adaptive switches to VP9/AV1/HEVC variants
+            // mid-video froze the picture while the separate audio rendition kept playing
+            a.Add("-hls");
+            a.AddRange(["-custom", "AVC:1080;HEVC:0,0;VP9:0,0;AV1:0,0"]);
+        }
         if (RequirePin)
         {
             a.Add("-pin");

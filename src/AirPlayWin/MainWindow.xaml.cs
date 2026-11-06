@@ -753,8 +753,9 @@ public partial class MainWindow : Window
         Directory.CreateDirectory(AppSettings.RecordingsFolder);
         string pathBase = Path.Combine(AppSettings.RecordingsFolder, $"AirPlay {DateTime.Now:yyyy-MM-dd HH.mm.ss}");
         int rc = _receiver.StartRecording(pathBase);
+        AppLog.Write($"record start '{pathBase}' -> {rc}");
         if (rc == -2) SetStatus("No hay nada que grabar: empieza a duplicar la pantalla", "#F59E0B");
-        else if (rc != 0) SetStatus("No se pudo iniciar la grabación", "#EF4444");
+        else if (rc != 0) SetStatus($"No se pudo iniciar la grabación ({rc})", "#EF4444");
     }
 
     private void OnRecordingChanged(bool on, string pathBase)

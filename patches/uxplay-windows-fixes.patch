@@ -66,6 +66,68 @@ index df31661..28dec9c 100644
  void audio_renderer_destroy();
  unsigned int audio_renderer_listen(void *loop, int id);
  #ifdef __cplusplus
+diff --git a/renderers/mux_renderer.c b/renderers/mux_renderer.c
+index 82fcc02..02c8850 100644
+--- a/renderers/mux_renderer.c
++++ b/renderers/mux_renderer.c
+@@ -152,8 +152,9 @@ void mux_renderer_start(void) {
+     g_string_append(launch,
+                     "mp4mux name=mux fragment-duration=2000 "
+                     "fragment-mode=first-moov-then-finalise "
+-                    "! filesink name=filesink location=");
+-    g_string_append(launch, filename->str);
++                    "! filesink name=filesink");
++    /* AirPlay_Windows: the location is set as a property below instead of being pasted into the
++     * launch string, where spaces (and Windows backslashes inside quotes) break gst_parse_launch. */
+ 
+     logger_log(logger, LOGGER_DEBUG, "created Mux pipeline: %s", launch->str);
+ 
+@@ -163,9 +164,20 @@ void mux_renderer_start(void) {
+     if (error) {
+         logger_log(logger, LOGGER_ERR, "Mux pipeline error: %s", error->message);
+         g_clear_error(&error);
+-        g_free(filename);
++        g_string_free(filename, TRUE);        /* AirPlay_Windows: was g_free() on a GString */
++        if (renderer->pipeline) {             /* a partial pipeline may have been returned */
++            gst_object_unref(renderer->pipeline);
++            renderer->pipeline = NULL;
++        }
+         return;
+     }
++    {
++        GstElement *sink = gst_bin_get_by_name(GST_BIN(renderer->pipeline), "filesink");
++        if (sink) {
++            g_object_set(sink, "location", filename->str, NULL);   /* UTF-8 path, spaces OK */
++            gst_object_unref(sink);
++        }
++    }
+ 
+     if (!no_video && !audio_is_alac) {
+         renderer->video_appsrc = gst_bin_get_by_name(GST_BIN(renderer->pipeline), "video_src");
+@@ -295,6 +307,11 @@ void mux_renderer_push_audio(unsigned char *data, int data_len, uint64_t ntp_tim
+ }
+ 
+ /* called by conn_destroy callback in uxplay.cpp, and when video resets */
++/* AirPlay_Windows: true while a recording pipeline exists */
++bool mux_renderer_is_running(void) {
++    return renderer && renderer->pipeline;
++}
++
+ void mux_renderer_stop(void) {
+     if (!renderer || !renderer->pipeline) return;
+ 
+diff --git a/renderers/mux_renderer.h b/renderers/mux_renderer.h
+index 97a1642..50a21b8 100644
+--- a/renderers/mux_renderer.h
++++ b/renderers/mux_renderer.h
+@@ -35,6 +35,7 @@ void mux_renderer_choose_video_codec(bool is_h265);
+ void mux_renderer_push_video(unsigned char *data, int data_len, uint64_t ntp_time);
+ void mux_renderer_push_audio(unsigned char *data, int data_len, uint64_t ntp_time);
+ void mux_renderer_stop(void);
++bool mux_renderer_is_running(void);   /* AirPlay_Windows */
+ void mux_renderer_destroy(void);
+ 
+ #ifdef __cplusplus
 diff --git a/renderers/video_renderer.c b/renderers/video_renderer.c
 index 4b3ec82..b6966be 100644
 --- a/renderers/video_renderer.c
@@ -156,7 +218,7 @@ index 4b3ec82..b6966be 100644
      g_assert(!hls_video);
      if (video_is_jpeg) {
 diff --git a/uxplay.cpp b/uxplay.cpp
-index 5ad4e39..e65843a 100644
+index 5ad4e39..468d244 100644
 --- a/uxplay.cpp
 +++ b/uxplay.cpp
 @@ -32,6 +32,17 @@
@@ -296,7 +358,7 @@ index 5ad4e39..e65843a 100644
      }
      if (!use_video) {
          return 0;
-@@ -2675,10 +2722,49 @@ extern "C" int video_set_codec_and_size(void *cls, video_codec_t codec, unsigned
+@@ -2675,10 +2722,54 @@ extern "C" int video_set_codec_and_size(void *cls, video_codec_t codec, unsigned
      geom.y_offset = (int) y_offset;
      geom.width = (int) width;
      geom.height = (int) height;
@@ -326,6 +388,11 @@ index 5ad4e39..e65843a 100644
 +    mux_to_file = true;
 +    apc_rec_need_header = true;
 +    mux_renderer_choose_video_codec(apc_last_h265);   /* creates the pipeline + file */
++    if (!mux_renderer_is_running()) {
++        mux_to_file = false;                           /* pipeline could not be created */
++        apc_rec_need_header = false;
++        return -4;
++    }
 +    std::string ev = "1\t" + apc_rec_base;
 +    APC_EMIT(APC_EV_RECORDING, ev.c_str());
 +    return 0;
@@ -346,7 +413,7 @@ index 5ad4e39..e65843a 100644
      int margin = 10;
      int spacing = 3;
      char *image = create_pin_display(pin, margin, spacing);
-@@ -2703,6 +2789,11 @@ extern "C" const char *passwd(void *cls, int *len){
+@@ -2703,6 +2794,11 @@ extern "C" const char *passwd(void *cls, int *len){
  }
  
  extern "C" void export_dacp(void *cls, const char *active_remote, const char *dacp_id) {
@@ -358,7 +425,7 @@ index 5ad4e39..e65843a 100644
        if (dacpfile.length()) {
          FILE *fp = fopen(dacpfile.c_str(), "w");
          if (fp) {
-@@ -2725,6 +2816,7 @@ extern "C" void conn_destroy (void *cls) {
+@@ -2725,6 +2821,7 @@ extern "C" void conn_destroy (void *cls) {
      open_connections--;
      LOGD("Open connections: %i", open_connections);
      if (open_connections == 0) {
@@ -366,7 +433,7 @@ index 5ad4e39..e65843a 100644
          remote_clock_offset = 0;
          if (use_audio) {
              audio_renderer_stop();
-@@ -2732,9 +2824,14 @@ extern "C" void conn_destroy (void *cls) {
+@@ -2732,9 +2829,14 @@ extern "C" void conn_destroy (void *cls) {
          if (dacpfile.length()) {
              remove (dacpfile.c_str());
          }
@@ -381,7 +448,7 @@ index 5ad4e39..e65843a 100644
      }
  }
  
-@@ -2782,14 +2879,21 @@ extern "C" void report_client_request(void *cls, char *deviceid, char * model, c
+@@ -2782,14 +2884,21 @@ extern "C" void report_client_request(void *cls, char *deviceid, char * model, c
      if (*admit && use_video) {
          video_renderer_set_device_model(model, name);
      }
@@ -405,7 +472,7 @@ index 5ad4e39..e65843a 100644
      }
      if (use_audio) {
          if (!remote_clock_offset) {
-@@ -2817,14 +2921,67 @@ extern "C" void audio_process (void *cls, raop_ntp_t *ntp, audio_decode_struct *
+@@ -2817,14 +2926,67 @@ extern "C" void audio_process (void *cls, raop_ntp_t *ntp, audio_decode_struct *
          }
          audio_renderer_render_buffer(data->data, &(data->data_len), &(data->seqnum), &(data->ntp_time_remote));
      }
@@ -475,7 +542,7 @@ index 5ad4e39..e65843a 100644
      }
      if (use_video) {
          if (!remote_clock_offset) {
-@@ -2871,6 +3028,7 @@ extern "C" void audio_flush (void *cls) {
+@@ -2871,6 +3033,7 @@ extern "C" void audio_flush (void *cls) {
      if (use_audio) {
          audio_renderer_flush();
      }
@@ -483,7 +550,7 @@ index 5ad4e39..e65843a 100644
  }
  
  extern "C" void video_flush (void *cls) {
-@@ -2909,6 +3067,11 @@ extern "C" void audio_set_volume (void *cls, float volume) {
+@@ -2909,6 +3072,11 @@ extern "C" void audio_set_volume (void *cls, float volume) {
          frac = (frac > 1.0) ? 1.0 : frac;
      }
      current_volume = (double) volume;
@@ -495,7 +562,7 @@ index 5ad4e39..e65843a 100644
      /* frac is length of volume slider as fraction of max length */
      /* also (steps/16) where steps is number of discrete steps above mute (16 = full volume) */
      if (frac == 0.0) {
-@@ -2956,9 +3119,17 @@ extern "C" void audio_get_format (void *cls, unsigned char *ct, unsigned short *
+@@ -2956,9 +3124,17 @@ extern "C" void audio_get_format (void *cls, unsigned char *ct, unsigned short *
      if (use_audio) {
        audio_renderer_start(ct);
      }
@@ -515,7 +582,7 @@ index 5ad4e39..e65843a 100644
      }
  
      if (coverart_filename.length()) {
-@@ -2970,6 +3141,9 @@ extern "C" void audio_get_format (void *cls, unsigned char *ct, unsigned short *
+@@ -2970,6 +3146,9 @@ extern "C" void audio_get_format (void *cls, unsigned char *ct, unsigned short *
  }
  
  extern "C" void audio_set_coverart(void *cls, const void *buffer, int buflen) {
@@ -525,7 +592,7 @@ index 5ad4e39..e65843a 100644
      if (buffer && coverart_filename.length()) {
          write_coverart(coverart_filename.c_str(), buffer, buflen);
          LOGI("coverart size %d written to %s", buflen,  coverart_filename.c_str());
-@@ -2992,6 +3166,14 @@ extern "C" void audio_set_progress(void *cls, uint32_t *start, uint32_t *curr, u
+@@ -2992,6 +3171,14 @@ extern "C" void audio_set_progress(void *cls, uint32_t *start, uint32_t *curr, u
      rtptime = *curr;
      rtptime_end = *end;
      display_progress(rtptime_start, rtptime, rtptime_end);
@@ -540,7 +607,7 @@ index 5ad4e39..e65843a 100644
  }
  
  extern "C" void audio_set_metadata(void *cls, const void *buffer, int buflen) {
-@@ -3031,6 +3213,10 @@ extern "C" void audio_set_metadata(void *cls, const void *buffer, int buflen) {
+@@ -3031,6 +3218,10 @@ extern "C" void audio_set_metadata(void *cls, const void *buffer, int buflen) {
          buflen -= datalen;
      }
      LOGI("%s", metadata_text.c_str());
@@ -551,7 +618,7 @@ index 5ad4e39..e65843a 100644
      if (metadata_filename.length()) {
          write_metadata(metadata_filename.c_str(), metadata_text.c_str());
      }
-@@ -3095,6 +3281,7 @@ extern "C" void on_video_play(void *cls, const char* location, const float start
+@@ -3095,6 +3286,7 @@ extern "C" void on_video_play(void *cls, const char* location, const float start
      relaunch_video = true;
      preserve_connections = true;
      LOGI("********************on_video_play: location = %s*** start position %f ********************", url.c_str(), start_position);
@@ -559,7 +626,7 @@ index 5ad4e39..e65843a 100644
      video_reset(cls, RESET_TYPE_ON_VIDEO_PLAY);
  }
  
-@@ -3475,6 +3662,18 @@ int main (int argc, char *argv[]) {
+@@ -3475,6 +3667,18 @@ int main (int argc, char *argv[]) {
                  std::replace(lang_system.begin(), lang_system.end(), '_', '-');
              }
          }
@@ -578,7 +645,7 @@ index 5ad4e39..e65843a 100644
          g_assert(!lang_system.empty());
      }
  
-@@ -3795,9 +3994,13 @@ int main (int argc, char *argv[]) {
+@@ -3795,9 +3999,13 @@ int main (int argc, char *argv[]) {
              raop_start_httpd(raop, &port);
              raop_set_port(raop, port);
          }
@@ -592,7 +659,7 @@ index 5ad4e39..e65843a 100644
          goto reconnect;
      } else {
          LOGI("Stopping RAOP Server...");
-@@ -3805,6 +4008,7 @@ int main (int argc, char *argv[]) {
+@@ -3805,6 +4013,7 @@ int main (int argc, char *argv[]) {
          stop_dnssd();
      }
      cleanup();
@@ -600,7 +667,7 @@ index 5ad4e39..e65843a 100644
  }
   
  static void cleanup() {
-@@ -3845,5 +4049,8 @@ static void cleanup() {
+@@ -3845,5 +4054,8 @@ static void cleanup() {
          dbus_connection_unref(dbus_connection);
      }
  #endif
