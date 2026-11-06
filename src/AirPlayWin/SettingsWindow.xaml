@@ -1,0 +1,121 @@
+<Window x:Class="AirPlayWin.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Ajustes · AirPlayWin" Width="560" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" Background="#0A0A0A" ShowInTaskbar="False" Icon="Assets/app.ico">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="44" ResizeBorderThickness="0" GlassFrameThickness="0" CornerRadius="8" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+
+    <Border BorderBrush="{StaticResource Stroke}" BorderThickness="1">
+        <StackPanel>
+            <!-- title bar -->
+            <Grid Height="44">
+                <TextBlock Text="Ajustes" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Margin="18,0,0,0"/>
+                <Button Style="{StaticResource CloseCaptionButton}" HorizontalAlignment="Right" Height="44" Click="Cancel_Click"
+                        AutomationProperties.Name="Cerrar">
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE8BB;" FontSize="10"/>
+                </Button>
+            </Grid>
+
+            <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="22,4,22,22">
+                <!-- general -->
+                <TextBlock Text="GENERAL" Style="{StaticResource Overline}" Margin="0,0,0,10"/>
+                <Border Style="{StaticResource Card}" Padding="18,6">
+                    <StackPanel>
+                        <CheckBox x:Name="StartWithWindows" Style="{StaticResource Toggle}" Margin="0,10">
+                            <StackPanel>
+                                <TextBlock Text="Iniciar con Windows" FontSize="13.5" FontWeight="SemiBold"/>
+                                <TextBlock Text="El receptor queda disponible en la bandeja al encender el PC" FontSize="12" Foreground="{StaticResource Subtle}"/>
+                            </StackPanel>
+                        </CheckBox>
+                        <Rectangle Height="1" Fill="{StaticResource Stroke}"/>
+                        <CheckBox x:Name="StartMinimized" Style="{StaticResource Toggle}" Margin="0,10">
+                            <StackPanel>
+                                <TextBlock Text="Iniciar minimizado" FontSize="13.5" FontWeight="SemiBold"/>
+                                <TextBlock Text="Arranca oculto en la bandeja del sistema" FontSize="12" Foreground="{StaticResource Subtle}"/>
+                            </StackPanel>
+                        </CheckBox>
+                        <Rectangle Height="1" Fill="{StaticResource Stroke}"/>
+                        <CheckBox x:Name="CheckUpdates" Style="{StaticResource Toggle}" Margin="0,10">
+                            <StackPanel>
+                                <TextBlock Text="Buscar actualizaciones" FontSize="13.5" FontWeight="SemiBold"/>
+                                <TextBlock Text="Avisa cuando haya una versión nueva" FontSize="12" Foreground="{StaticResource Subtle}"/>
+                            </StackPanel>
+                        </CheckBox>
+                    </StackPanel>
+                </Border>
+
+                <!-- mirroring -->
+                <TextBlock Text="DUPLICAR PANTALLA Y VÍDEO" Style="{StaticResource Overline}" Margin="0,20,0,10"/>
+                <Border Style="{StaticResource Card}" Padding="18,6">
+                    <StackPanel>
+                        <CheckBox x:Name="ShowOnMirror" Style="{StaticResource Toggle}" Margin="0,10">
+                            <StackPanel>
+                                <TextBlock Text="Mostrar al duplicar" FontSize="13.5" FontWeight="SemiBold"/>
+                                <TextBlock Text="Trae la ventana al frente cuando empieza la duplicación" FontSize="12" Foreground="{StaticResource Subtle}"/>
+                            </StackPanel>
+                        </CheckBox>
+                        <Rectangle Height="1" Fill="{StaticResource Stroke}"/>
+                        <CheckBox x:Name="AutoFit" Style="{StaticResource Toggle}" Margin="0,10">
+                            <StackPanel>
+                                <TextBlock Text="Ajustar la ventana al iPhone" FontSize="13.5" FontWeight="SemiBold"/>
+                                <TextBlock Text="Adapta la forma de la ventana a la pantalla del dispositivo" FontSize="12" Foreground="{StaticResource Subtle}"/>
+                            </StackPanel>
+                        </CheckBox>
+                        <Rectangle Height="1" Fill="{StaticResource Stroke}"/>
+                        <CheckBox x:Name="EnableHls" Style="{StaticResource Toggle}" Margin="0,10">
+                            <StackPanel>
+                                <TextBlock Text="Vídeos en calidad completa (YouTube)" FontSize="13.5" FontWeight="SemiBold"/>
+                                <TextBlock Text="El PC reproduce el vídeo directamente en vez de duplicar · requiere reiniciar" FontSize="12" Foreground="{StaticResource Subtle}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </CheckBox>
+                    </StackPanel>
+                </Border>
+
+                <!-- audio -->
+                <TextBlock Text="AUDIO" Style="{StaticResource Overline}" Margin="0,20,0,10"/>
+                <Border Style="{StaticResource Card}" Padding="18,14">
+                    <StackPanel>
+                        <TextBlock Text="Salida de audio" FontSize="13.5" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                        <ComboBox x:Name="AudioOutput" AutomationProperties.Name="Salida de audio"/>
+                        <TextBlock Text="Altavoces, auriculares o tarjeta de sonido · requiere reiniciar" FontSize="12" Foreground="{StaticResource Subtle}" Margin="0,8,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- security -->
+                <TextBlock Text="SEGURIDAD" Style="{StaticResource Overline}" Margin="0,20,0,10"/>
+                <Border Style="{StaticResource Card}" Padding="18,6">
+                    <StackPanel>
+                        <CheckBox x:Name="RequirePin" Style="{StaticResource Toggle}" Margin="0,10">
+                            <StackPanel>
+                                <TextBlock Text="Pedir PIN a dispositivos nuevos" FontSize="13.5" FontWeight="SemiBold"/>
+                                <TextBlock Text="La primera vez que un iPhone se conecta debe escribir el código que muestra el PC · requiere reiniciar"
+                                           FontSize="12" Foreground="{StaticResource Subtle}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </CheckBox>
+                        <Rectangle Height="1" Fill="{StaticResource Stroke}"/>
+                        <DockPanel Margin="0,10">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Content="Olvidar" Click="ForgetDevices_Click"/>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Dispositivos emparejados" FontSize="13.5" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="PairedInfo" Text="" FontSize="12" Foreground="{StaticResource Subtle}"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- actions -->
+                <DockPanel Margin="0,22,0,0">
+                    <TextBlock x:Name="VersionText" DockPanel.Dock="Left" Foreground="{StaticResource Subtle}" FontSize="12" VerticalAlignment="Center"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Style="{StaticResource FlatButton}" Content="Cancelar" Click="Cancel_Click" Margin="0,0,10,0" IsCancel="True"/>
+                        <Button Style="{StaticResource PrimaryButton}" Content="Guardar" Click="Save_Click" IsDefault="True"/>
+                    </StackPanel>
+                </DockPanel>
+            </StackPanel>
+            </ScrollViewer>
+        </StackPanel>
+    </Border>
+</Window>

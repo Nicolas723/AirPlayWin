@@ -5,6 +5,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using AirPlayWin.FileShare;
 using AirPlayWin.Native;
+using AirPlayWin.Services;
 
 namespace AirPlayWin;
 
@@ -23,6 +24,14 @@ public partial class MainWindow : Window
     private static readonly TimeSpan PauseAfterSilence = TimeSpan.FromMilliseconds(800);
 
     private DacpRemote? _remote;
+    private readonly MediaControls? _media;
+    private DateTime _lastSmtcTimeline;
+    private bool _recording;
+    private DateTime _recordingSince;
+    private string? _recordingBase;
+    private readonly System.Windows.Threading.DispatcherTimer _recordTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    private Rect? _preFitBounds;
+    private System.Windows.Threading.DispatcherTimer? _pinTimer;
 
     // ---------- activity log ----------
     public sealed record ActivityItem(string Time, string Glyph, Brush GlyphBrush, string Title, string Detail);
@@ -67,8 +76,7 @@ public partial class MainWindow : Window
         ActivityList.ItemsSource = _activity;
         MascotLayer.SizeChanged += (_, e) => Puppy.SetArea(e.NewSize.Width);
         ApplyPetSetting();
-        ShowOnMirrorToggle.IsChecked = settings.ShowOnMirror;
-        StartMinimizedToggle.IsChecked = settings.StartMinimized;
+        UpdateSettingsSummary();
         VolumeBar.Value = settings.Volume;   // applied to the receiver in OnLoaded
         Title = $"AirPlayWin — {settings.ReceiverName}";
 
@@ -92,6 +100,20 @@ public partial class MainWindow : Window
         _receiver.AudioFlushed += () => Ui(OnAudioFlushed);
         _receiver.AudioActivity += (p, ct) => Ui(() => OnAudioActivity(p, ct));
         _receiver.DacpAvailable += (id, ar) => Ui(() => OnDacpAvailable(id, ar));
+        _receiver.PinRequested += pin => Ui(() => ShowPin(pin));
+        _receiver.RecordingChanged += (on, path) => Ui(() => OnRecordingChanged(on, path));
+        _receiver.VideoPlayStarted += url => Ui(() => OnVideoPlayStarted(url));
+        _receiver.VideoPlayStopped += () => Ui(OnMirrorStopped);
+        _recordTimer.Tick += (_, _) => RecordTime.Text = "REC " + FormatTime((DateTime.UtcNow - _recordingSince).TotalSeconds);
+        try
+        {
+            _media = new MediaControls();
+            _media.ButtonPressed += b => Ui(() => OnMediaKey(b));
+        }
+        catch (Exception ex)
+        {
+            AppLog.Write("SMTC unavailable: " + ex.Message);
+        }
 
         _progressTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         _progressTimer.Tick += (_, _) => OnProgressTick();
@@ -123,7 +145,15 @@ public partial class MainWindow : Window
 
         try
         {
-            var opts = new ReceiverOptions { Name = _settings.ReceiverName, VideoDecoder = _settings.VideoDecoder };
+            var opts = new ReceiverOptions
+            {
+                Name = _settings.ReceiverName,
+                VideoDecoder = _settings.VideoDecoder,
+                EnableHls = _settings.EnableHls,
+                RequirePin = _settings.RequirePin,
+                PinRegisterFile = AppSettings.PairingRegisterPath,
+                AudioSink = AudioDevices.SinkFor(_settings.AudioDeviceId),
+            };
             _receiver.Start(opts, hwnd, Path.Combine(AppSettings.LogFolder, "core.log"));
         }
         catch (Exception ex)
@@ -133,6 +163,7 @@ public partial class MainWindow : Window
                             MessageBoxButton.OK, MessageBoxImage.Error);
         }
         ShowShareStartup();
+        CheckForUpdates();
     }
 
     // ---------- file sharing ----------
@@ -157,6 +188,12 @@ public partial class MainWindow : Window
             ShareUrlText.ToolTip = url;
             QrImage.Source = MakeQr(url);
             _share.FileReceived += (name, size) => Ui(() => OnFileReceived(name, size));
+            _share.GetPcClipboard = () => Dispatcher.InvokeAsync(() =>
+            {
+                try { return Clipboard.ContainsText() ? Clipboard.GetText() : null; }
+                catch (System.Runtime.InteropServices.ExternalException) { return null; }
+            }).Task;
+            _share.ClipboardReceived += text => Ui(() => OnClipboardFromPhone(text));
             _shareWatcher = new FileSystemWatcher(_share.Folder) { EnableRaisingEvents = true };
             _shareWatcher.Created += (_, _) => Ui(RefreshRecentFiles);
             _shareWatcher.Deleted += (_, _) => Ui(RefreshRecentFiles);
@@ -224,6 +261,22 @@ public partial class MainWindow : Window
         RefreshRecentFiles();
         SetStatus($"Archivo recibido: {name}", "#22C55E");
         ((App)Application.Current).NotifyFileReceived(name, FormatSize(size), _share!.Folder);
+    }
+
+    private void OnClipboardFromPhone(string text)
+    {
+        try
+        {
+            Clipboard.SetText(text);
+            string preview = text.Replace('\n', ' ').Trim();
+            if (preview.Length > 48) preview = preview[..48] + "…";
+            LogActivity("\uE77F", "Texto del iPhone copiado", preview);
+            SetStatus("Texto del iPhone copiado al portapapeles", "#22C55E");
+        }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            SetStatus("No se pudo usar el portapapeles", "#F59E0B");
+        }
     }
 
     private void OpenShareFolder_Click(object sender, RoutedEventArgs e)
@@ -297,6 +350,9 @@ public partial class MainWindow : Window
 
     private void OnMirrorStarted(MirrorInfo m)
     {
+        HidePin();
+        SetMirrorTools(true, canRecord: true);
+        FitWindowTo(m.Width, m.Height);
         LogActivity("\uEC15", "Duplicando pantalla", $"{_client?.Name ?? "iPhone"} · {m.Width}×{m.Height}", live: true);
         _mirroring = true;
         ShowPanel(video: true);
@@ -307,6 +363,9 @@ public partial class MainWindow : Window
 
     private void OnMirrorStopped()
     {
+        SetMirrorTools(false, canRecord: false);
+        if (Topmost) TopmostButton_Click(this, new RoutedEventArgs());
+        RestoreWindowFit();
         if (_mirroring) LogActivity("\uE71A", "Duplicación finalizada");
         _mirroring = false;
         if (_fullscreen) ToggleFullscreen();
@@ -330,6 +389,7 @@ public partial class MainWindow : Window
 
     private void OnMetadata(TrackInfo t)
     {
+        _media?.SetTrack(t.Title, t.Artist, t.Album);
         string key = $"{t.Title}|{t.Artist}";
         if (!string.IsNullOrWhiteSpace(t.Title) && key != _lastTrackLogged)
         {
@@ -361,6 +421,7 @@ public partial class MainWindow : Window
                 bmp = null;   // unsupported/corrupt image: keep the fallback icon
             }
         }
+        _media?.SetCover(bmp is null ? null : img);
         CoverBrush.ImageSource = bmp;
         CoverBackdrop.Source = bmp;
         CoverFallback.Visibility = bmp is null ? Visibility.Visible : Visibility.Collapsed;
@@ -400,6 +461,7 @@ public partial class MainWindow : Window
         if (!_trackPlaying)
         {
             AppLog.Write($"playing (pos={pos:F1})");
+            _media?.SetPlaying(true);
             Puppy.React(Controls.MascotEvent.MusicStarted);
             _trackPlaying = true;
             _trackPosAt = now;
@@ -410,11 +472,17 @@ public partial class MainWindow : Window
 
     private void OnProgressTick()
     {
+        if (_media is not null && _trackDur > 0 && DateTime.UtcNow - _lastSmtcTimeline > TimeSpan.FromSeconds(1))
+        {
+            _lastSmtcTimeline = DateTime.UtcNow;
+            _media.SetTimeline(CurrentTrackPos(), _trackDur);
+        }
         if (_trackPlaying && DateTime.UtcNow - _lastActivity > PauseAfterSilence)
         {
             _trackPos = CurrentTrackPos();   // freeze where the audio stopped
             _trackPlaying = false;
             AppLog.Write($"paused (pos={_trackPos:F1})");
+            _media?.SetPlaying(false);
             Puppy.React(Controls.MascotEvent.MusicStopped);
             UpdatePlayPauseIcon();
         }
@@ -525,6 +593,8 @@ public partial class MainWindow : Window
         _audioOnly = false;
         _remote = null;
         SetRemoteEnabled(false);
+        _media?.Clear();
+        HidePin();
         ResetTrack();
         if (!_mirroring) ShowPanel(video: false);
         SetStatus("Esperando conexión", "#22C55E");
@@ -634,11 +704,213 @@ public partial class MainWindow : Window
     private void UpdateMascotVisibility() =>
         MascotLayer.Visibility = _settings.PetEnabled && Video.Visibility != Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
 
-    private void SettingsToggle_Click(object sender, RoutedEventArgs e)
+    private void SettingsToggle_Click(object sender, RoutedEventArgs e) { }   // legacy (hidden toggles)
+
+    private void UpdateSettingsSummary()
     {
-        _settings.ShowOnMirror = ShowOnMirrorToggle.IsChecked == true;
-        _settings.StartMinimized = StartMinimizedToggle.IsChecked == true;
-        _settings.Save();
+        var parts = new List<string>();
+        if (StartupManager.IsEnabled()) parts.Add("Inicia con Windows");
+        if (_settings.EnableHls) parts.Add("Vídeo HQ");
+        if (_settings.RequirePin) parts.Add("PIN");
+        if (_settings.AudioDeviceId.Length > 0) parts.Add("Salida de audio personalizada");
+        SettingsSummary.Text = parts.Count > 0 ? string.Join(" · ", parts) : "Inicio, vídeo, audio y seguridad";
+    }
+
+    private void OpenSettings_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new SettingsWindow(_settings) { Owner = this };
+        if (dlg.ShowDialog() != true) return;
+        UpdateSettingsSummary();
+        if (dlg.RestartRequired &&
+            MessageBox.Show(this, "Algunos cambios se aplican al reiniciar el receptor. ¿Reiniciar ahora?", "AirPlayWin",
+                            MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+        {
+            ((App)Application.Current).Restart();
+        }
+    }
+
+    // ---------- media keys / Windows media flyout ----------
+
+    private async void OnMediaKey(MediaControls.Button b)
+    {
+        if (_remote is null) return;
+        bool ok = b switch
+        {
+            MediaControls.Button.PlayPause => await _remote.PlayPauseAsync(),
+            MediaControls.Button.Next => await _remote.NextAsync(),
+            _ => await _remote.PreviousAsync(),
+        };
+        if (!ok) RemoteFailed();
+    }
+
+    // ---------- recording / screenshots / always on top ----------
+
+    private void RecordButton_Click(object sender, RoutedEventArgs e) => ToggleRecording();
+
+    private void ToggleRecording()
+    {
+        if (_recording) { _receiver.StopRecording(); return; }
+        Directory.CreateDirectory(AppSettings.RecordingsFolder);
+        string pathBase = Path.Combine(AppSettings.RecordingsFolder, $"AirPlay {DateTime.Now:yyyy-MM-dd HH.mm.ss}");
+        int rc = _receiver.StartRecording(pathBase);
+        if (rc == -2) SetStatus("No hay nada que grabar: empieza a duplicar la pantalla", "#F59E0B");
+        else if (rc != 0) SetStatus("No se pudo iniciar la grabación", "#EF4444");
+    }
+
+    private void OnRecordingChanged(bool on, string pathBase)
+    {
+        _recording = on;
+        RecordDot.Opacity = on ? 1 : 0;
+        RecordTime.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        RecordButton.ToolTip = on ? "Detener grabación (Ctrl+R)" : "Grabar (Ctrl+R)";
+        if (on)
+        {
+            _recordingBase = pathBase;
+            _recordingSince = DateTime.UtcNow;
+            RecordTime.Text = "REC 0:00";
+            _recordTimer.Start();
+            LogActivity("\uE7C8", "Grabando", "", live: true);
+            SetStatus("Grabando la pantalla", "#EF4444");
+            return;
+        }
+        _recordTimer.Stop();
+        string? file = FindRecording(pathBase);
+        if (file is not null)
+        {
+            LogActivity("\uE7C8", "Grabación guardada", Path.GetFileName(file));
+            SetStatus("Grabación guardada en Vídeos\\AirPlayWin", "#22C55E");
+            ((App)Application.Current).NotifySaved("Grabación guardada", Path.GetFileName(file), AppSettings.RecordingsFolder);
+        }
+    }
+
+    private static string? FindRecording(string pathBase)
+    {
+        try
+        {
+            string dir = Path.GetDirectoryName(pathBase)!, prefix = Path.GetFileName(pathBase);
+            return new DirectoryInfo(dir).EnumerateFiles(prefix + "*.mp4").OrderByDescending(f => f.LastWriteTimeUtc).FirstOrDefault()?.FullName;
+        }
+        catch (IOException) { return null; }
+    }
+
+    private void ScreenshotButton_Click(object sender, RoutedEventArgs e) => TakeScreenshot();
+
+    private void TakeScreenshot()
+    {
+        if (Video.Visibility != Visibility.Visible) return;
+        try
+        {
+            // copy the video area from the screen (works for the GPU-rendered child window)
+            var dpi = VisualTreeHelper.GetDpi(Video);
+            Point tl = Video.PointToScreen(new Point(0, 0));
+            int w = (int)(Video.ActualWidth * dpi.DpiScaleX), h = (int)(Video.ActualHeight * dpi.DpiScaleY);
+            using var bmp = new System.Drawing.Bitmap(w, h);
+            using (var g = System.Drawing.Graphics.FromImage(bmp))
+                g.CopyFromScreen((int)tl.X, (int)tl.Y, 0, 0, new System.Drawing.Size(w, h));
+            Directory.CreateDirectory(AppSettings.ScreenshotsFolder);
+            string file = Path.Combine(AppSettings.ScreenshotsFolder, $"AirPlay {DateTime.Now:yyyy-MM-dd HH.mm.ss}.png");
+            bmp.Save(file, System.Drawing.Imaging.ImageFormat.Png);
+            LogActivity("\uE722", "Captura guardada", Path.GetFileName(file));
+            SetStatus("Captura guardada en Imágenes\\AirPlayWin", "#22C55E");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Write("screenshot failed: " + ex);
+            SetStatus("No se pudo guardar la captura", "#EF4444");
+        }
+    }
+
+    private void TopmostButton_Click(object sender, RoutedEventArgs e)
+    {
+        Topmost = !Topmost;
+        TopmostIcon.Text = Topmost ? "\uE77A" : "\uE718";
+        TopmostButton.ToolTip = Topmost ? "Dejar de mantener encima" : "Mantener siempre encima";
+        TopmostButton.Foreground = Topmost ? (Brush)FindResource("Accent") : (Brush)FindResource("Muted");
+    }
+
+    private void SetMirrorTools(bool visible, bool canRecord)
+    {
+        ScreenshotButton.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        RecordButton.Visibility = visible && canRecord ? Visibility.Visible : Visibility.Collapsed;
+        TopmostButton.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>Shapes the window like the iPhone screen (portrait / landscape) while mirroring.</summary>
+    private void FitWindowTo(double contentW, double contentH)
+    {
+        if (!_settings.AutoFitWindow || WindowState != WindowState.Normal || _fullscreen || contentW <= 0 || contentH <= 0) return;
+        _preFitBounds ??= new Rect(Left, Top, Width, Height);
+        double videoH = Math.Max(300, ActualHeight - TopBar.ActualHeight);
+        double targetW = Math.Round(videoH * contentW / contentH);
+        var work = SystemParameters.WorkArea;
+        if (targetW > work.Width) { targetW = work.Width; videoH = targetW * contentH / contentW; }
+        MinWidth = 320;
+        double cx = Left + Width / 2;
+        Width = targetW;
+        Height = videoH + TopBar.ActualHeight;
+        Left = Math.Clamp(cx - Width / 2, work.Left, work.Right - Width);
+        Top = Math.Clamp(Top, work.Top, work.Bottom - Height);
+    }
+
+    private void RestoreWindowFit()
+    {
+        MinWidth = 920;
+        if (_preFitBounds is not { } r || WindowState != WindowState.Normal) { _preFitBounds = null; return; }
+        Left = r.X; Top = r.Y; Width = r.Width; Height = r.Height;
+        _preFitBounds = null;
+    }
+
+    // ---------- PIN ----------
+
+    private void ShowPin(string pin)
+    {
+        PinText.Text = pin;
+        PinOverlay.Visibility = Visibility.Visible;
+        BringToFront();
+        LogActivity("\uE72E", "PIN solicitado", pin, live: true);
+        _pinTimer?.Stop();
+        _pinTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(90) };
+        _pinTimer.Tick += (_, _) => { _pinTimer!.Stop(); HidePin(); };
+        _pinTimer.Start();
+    }
+
+    private void HidePin() => PinOverlay.Visibility = Visibility.Collapsed;
+    private void HidePin_Click(object sender, RoutedEventArgs e) => HidePin();
+
+    // ---------- AirPlay video (HLS) ----------
+
+    private void OnVideoPlayStarted(string url)
+    {
+        HidePin();
+        _mirroring = true;
+        ShowPanel(video: true);
+        FullscreenButton.Visibility = Visibility.Visible;
+        SetMirrorTools(true, canRecord: false);
+        SetStatus($"Reproduciendo vídeo{(_client is null ? "" : " de " + _client.Name)}", "#3B82F6");
+        LogActivity("\uE714", "Reproduciendo vídeo", "calidad completa", live: true);
+        FitWindowTo(16, 9);
+        if (_settings.ShowOnMirror) BringToFront();
+    }
+
+    // ---------- updates ----------
+
+    private string? _updateUrl;
+
+    private async void CheckForUpdates()
+    {
+        if (!_settings.CheckUpdates) return;
+        var u = await UpdateChecker.CheckAsync();
+        if (u is null) return;
+        _updateUrl = u.Url;
+        UpdateText.Text = $"Versión {u.Version} disponible";
+        UpdateButton.Visibility = Visibility.Visible;
+        LogActivity("\uE896", "Actualización disponible", u.Version, live: true);
+    }
+
+    private void UpdateButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_updateUrl is not null)
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(_updateUrl) { UseShellExecute = true });
     }
 
     private void FullscreenButton_Click(object sender, RoutedEventArgs e) => ToggleFullscreen();
@@ -646,6 +918,8 @@ public partial class MainWindow : Window
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.F11 && _mirroring) { ToggleFullscreen(); e.Handled = true; }
+        else if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control && _mirroring) { TakeScreenshot(); e.Handled = true; }
+        else if (e.Key == Key.R && Keyboard.Modifiers == ModifierKeys.Control && RecordButton.Visibility == Visibility.Visible) { ToggleRecording(); e.Handled = true; }
         else if (e.Key == Key.Escape && _fullscreen) { ToggleFullscreen(); e.Handled = true; }
     }
 

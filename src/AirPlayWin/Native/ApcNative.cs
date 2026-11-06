@@ -7,7 +7,7 @@ internal static partial class ApcNative
 {
     private const string Dll = "airplay_core.dll";
 
-    public const int ExpectedVersion = 3;
+    public const int ExpectedVersion = 4;
 
     public enum EventType
     {
@@ -25,6 +25,10 @@ internal static partial class ApcNative
         AudioFlush = 12,
         Dacp = 13,
         AudioActivity = 14,
+        Pin = 15,
+        Recording = 16,
+        VideoPlay = 17,
+        VideoStop = 18,
     }
 
     [LibraryImport(Dll, EntryPoint = "apc_copy_coverart")]
@@ -53,6 +57,12 @@ internal static partial class ApcNative
 
     [LibraryImport(Dll, EntryPoint = "apc_set_local_volume")]
     public static partial void SetLocalVolume(double gain);
+
+    [LibraryImport(Dll, EntryPoint = "apc_record_start", StringMarshalling = StringMarshalling.Utf8)]
+    public static partial int RecordStart(string pathBase);
+
+    [LibraryImport(Dll, EntryPoint = "apc_record_stop")]
+    public static partial void RecordStop();
 
     [LibraryImport(Dll, EntryPoint = "apc_is_running")]
     public static partial int IsRunning();

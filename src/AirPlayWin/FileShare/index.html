@@ -139,6 +139,13 @@
          border-radius: 12px; border: 0; background: var(--primary); color: var(--primary-fg); font-weight: 600; cursor: pointer; }
   .btn:hover { opacity: .88; }
 
+  .clip { width: 100%; resize: vertical; min-height: 84px; border-radius: 12px; border: 1px solid var(--line); background: var(--subtle);
+          color: var(--fg); font: inherit; padding: 12px; }
+  .clip:focus { outline: none; box-shadow: var(--focus); }
+  .clip-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .clip-actions .btn { width: 100%; }
+  .btn.secondary { background: var(--subtle); color: var(--fg); }
+  .hint { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
   footer { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--muted); font-size: 12px; margin-top: 8px; text-align: center; }
 
   .toast { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translate(-50%, 140%);
@@ -180,6 +187,17 @@
     </button>
     <div class="summary" id="summary" hidden><span id="summaryText"></span><span id="summarySize"></span></div>
     <div class="list" id="queue" aria-live="polite"></div>
+  </section>
+
+  <section class="card" aria-labelledby="clipTitle">
+    <div class="card-head"><h2 id="clipTitle">Portapapeles</h2></div>
+    <label class="sr-only" for="clipText">Texto para compartir</label>
+    <textarea id="clipText" class="clip" rows="3" placeholder="Escribe o pega un texto o enlace…"></textarea>
+    <div class="clip-actions">
+      <button class="btn secondary" id="clipFromPc" type="button">${svg('<path d="M12 4v12M6 11l6 6 6-6M5 20h14"/>', 18)}Traer del PC</button>
+      <button class="btn" id="clipToPc" type="button">${svg('<path d="M12 20V8M6 13l6-6 6 6M5 4h14"/>', 18)}Enviar al PC</button>
+    </div>
+    <p class="hint" id="clipHint">Lo que envíes se copia al portapapeles del PC.</p>
   </section>
 
   <section class="card" aria-labelledby="pcTitle">
@@ -379,6 +397,31 @@ function render(files) {
   filesEl.innerHTML = html;
 }
 $('#refreshBtn').onclick = () => refresh(true);
+
+// ---------- shared clipboard ----------
+document.querySelectorAll('.clip-actions .btn').forEach(b => b.innerHTML = b.innerHTML.replace(/\$\{svg\('([^']*)', 18\)\}/, (_, p) => svg(p, 18)));
+$('#clipToPc').onclick = async () => {
+  const text = $('#clipText').value;
+  if (!text.trim()) { $('#clipText').focus(); return; }
+  try {
+    const r = await fetch('/api/clip', { method: 'POST', body: text, headers: { 'Content-Type': 'text/plain;charset=utf-8' } });
+    if (!r.ok) throw 0;
+    toast('Copiado en el portapapeles del PC');
+  } catch { toast('No se pudo enviar'); }
+};
+$('#clipFromPc').onclick = async () => {
+  try {
+    const r = await fetch('/api/clip', { cache: 'no-store' });
+    const { text } = await r.json();
+    if (!text) { $('#clipHint').textContent = 'El portapapeles del PC está vacío (o no contiene texto).'; return; }
+    const ta = $('#clipText');
+    ta.value = text;
+    let copied = false;
+    try { await navigator.clipboard.writeText(text); copied = true; } catch {}
+    if (!copied) { ta.focus(); ta.select(); }
+    $('#clipHint').textContent = copied ? 'Copiado en el iPhone.' : 'Texto seleccionado: mantén pulsado y elige «Copiar».';
+  } catch { toast('No se pudo leer el portapapeles del PC'); }
+};
 
 loadInfo();
 refresh(true);

@@ -44,7 +44,11 @@ enum apc_event_type {
     APC_EV_PROGRESS            = 11, /* "<position s>\t<duration s>"                        */
     APC_EV_AUDIO_FLUSH         = 12, /* ""   playback paused, seeking or changing track     */
     APC_EV_DACP                = 13, /* "<dacp id>\t<active-remote>"  remote-control credentials */
-    APC_EV_AUDIO_ACTIVITY      = 14  /* "<position s|-1>\t<ct>"  audio packets flowing (max 4/s) */
+    APC_EV_AUDIO_ACTIVITY      = 14, /* "<position s|-1>\t<ct>"  audio packets flowing (max 4/s) */
+    APC_EV_PIN                 = 15, /* "<4-digit pin>"  show it so the user can type it on the iPhone */
+    APC_EV_RECORDING           = 16, /* "<1|0>\t<path base>"  recording started / stopped   */
+    APC_EV_VIDEO_PLAY          = 17, /* "<url>"  AirPlay video (HLS, e.g. YouTube) started      */
+    APC_EV_VIDEO_STOP          = 18  /* ""       AirPlay video ended                             */
 };
 
 typedef void (*apc_event_cb)(int type, const char *data, void *user);
@@ -78,6 +82,13 @@ APC_API int  apc_copy_coverart(void *buf, int buflen);
 /* Receiver-side output volume, 0.0 .. 1.0 linear gain (applied on top of the sender's volume).
  * Can be called any time, also before apc_start(). */
 APC_API void apc_set_local_volume(double gain);
+
+/* Record the current mirror session to "<path_base_utf8>.1.H264[.AAC].mp4".
+ * Returns 0 = ok, -1 = already recording, -2 = nothing to record (no mirror stream), -3 = not running. */
+APC_API int  apc_record_start(const char *path_base_utf8);
+
+/* Stop recording (finalizes the file). No-op if not recording. */
+APC_API void apc_record_stop(void);
 
 /* 1 while the receiver thread is running. */
 APC_API int  apc_is_running(void);

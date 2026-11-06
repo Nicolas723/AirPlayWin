@@ -12,6 +12,19 @@ public sealed class AppSettings
     public bool StartMinimized { get; set; } = false;
     /// <summary>Puppy mascot at the bottom of the window.</summary>
     public bool PetEnabled { get; set; } = true;
+    /// <summary>Resize the window to the iPhone's aspect ratio while mirroring.</summary>
+    public bool AutoFitWindow { get; set; } = true;
+    /// <summary>AirPlay video (HLS): YouTube app videos are played by the PC at full quality.</summary>
+    public bool EnableHls { get; set; } = true;
+    /// <summary>Require a one-time PIN for new devices (remembered afterwards).</summary>
+    public bool RequirePin { get; set; } = false;
+    /// <summary>WinRT audio render device id ("" = Windows default).</summary>
+    public string AudioDeviceId { get; set; } = "";
+    public bool CheckUpdates { get; set; } = true;
+
+    public static string PairingRegisterPath => Path.Combine(Folder, "paired-devices.register");
+    public static string RecordingsFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "AirPlayWin");
+    public static string ScreenshotsFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "AirPlayWin");
     /// <summary>Receiver output volume slider (0..1).</summary>
     public double Volume { get; set; } = 1.0;
     /// <summary>File sharing web server (QR for Safari on the iPhone).</summary>

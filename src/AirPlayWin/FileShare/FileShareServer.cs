@@ -37,6 +37,11 @@ public sealed class FileShareServer : IAsyncDisposable
     /// <summary>Raised (on a server thread) when a file upload completes: (file name, size).</summary>
     public event Action<string, long>? FileReceived;
 
+    /// <summary>Reads the PC clipboard text (set by the UI; must marshal to the UI thread).</summary>
+    public Func<Task<string?>>? GetPcClipboard { get; set; }
+    /// <summary>Raised (on a server thread) when the iPhone sends text for the PC clipboard.</summary>
+    public event Action<string>? ClipboardReceived;
+
     public FileShareServer(string folder, string displayName)
     {
         Folder = folder;
@@ -115,6 +120,21 @@ public sealed class FileShareServer : IAsyncDisposable
             if (path is null) return Results.NotFound();
             bool inline = ctx.Request.Query.ContainsKey("view");
             return Results.File(path, GetContentType(path), inline ? null : Path.GetFileName(path), enableRangeProcessing: true);
+        });
+
+        app.MapGet("/api/clip", async () =>
+        {
+            string? text = GetPcClipboard is null ? null : await GetPcClipboard();
+            return Results.Json(new { text = text ?? "" });
+        });
+
+        app.MapPost("/api/clip", async (HttpContext ctx) =>
+        {
+            using var reader = new StreamReader(ctx.Request.Body, System.Text.Encoding.UTF8);
+            string text = await reader.ReadToEndAsync();
+            if (text.Length > 100_000) return Results.BadRequest("too long");
+            if (text.Length > 0) ClipboardReceived?.Invoke(text);
+            return Results.Ok();
         });
 
         app.MapPost("/api/upload", async (HttpContext ctx) =>

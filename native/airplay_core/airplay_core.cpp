@@ -23,6 +23,8 @@ int uxplay_main(int argc, char *argv[]);
 
 extern "C" {
 int uxplay_request_stop(void);
+int uxplay_record_start(const char *path_base);
+void uxplay_record_stop(void);
 void video_renderer_set_window_handle(uintptr_t handle);
 void audio_renderer_set_local_gain(double gain);
 }
@@ -72,7 +74,7 @@ extern "C" APC_API int apc_copy_coverart(void *buf, int buflen) {
     return size;
 }
 
-extern "C" APC_API int apc_version(void) { return 3; }
+extern "C" APC_API int apc_version(void) { return 4; }
 
 extern "C" APC_API void apc_set_event_callback(apc_event_cb cb, void *user) {
     std::lock_guard<std::mutex> lock(g_cb_mutex);
@@ -141,6 +143,15 @@ extern "C" APC_API int apc_stop(int timeout_ms) {
 
 extern "C" APC_API void apc_set_local_volume(double gain) {
     audio_renderer_set_local_gain(gain);
+}
+
+extern "C" APC_API int apc_record_start(const char *path_base_utf8) {
+    if (!g_running) return -3;
+    return uxplay_record_start(path_base_utf8);
+}
+
+extern "C" APC_API void apc_record_stop(void) {
+    if (g_running) uxplay_record_stop();
 }
 
 extern "C" APC_API int apc_is_running(void) { return g_running ? 1 : 0; }

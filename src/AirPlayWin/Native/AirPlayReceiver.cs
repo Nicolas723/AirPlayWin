@@ -37,6 +37,17 @@ public sealed class AirPlayReceiver : IDisposable
     public event Action<string, string>? DacpAvailable;
     /// <summary>Audio packets are flowing: (position in seconds or -1, ct). Max 4/s.</summary>
     public event Action<double, int>? AudioActivity;
+    /// <summary>A new device must type this PIN on the iPhone.</summary>
+    public event Action<string>? PinRequested;
+    /// <summary>(recording, path base) — recording started or stopped.</summary>
+    public event Action<bool, string>? RecordingChanged;
+    /// <summary>AirPlay video (HLS) started (url) / stopped.</summary>
+    public event Action<string>? VideoPlayStarted;
+    public event Action? VideoPlayStopped;
+
+    /// <summary>Starts recording the mirror session. 0 = ok, -1 already, -2 nothing to record, -3 not running.</summary>
+    public int StartRecording(string pathBase) => _started ? ApcNative.RecordStart(pathBase) : -3;
+    public void StopRecording() { if (_started) ApcNative.RecordStop(); }
 
     public AirPlayReceiver()
     {
@@ -112,6 +123,10 @@ public sealed class AirPlayReceiver : IDisposable
                         ProgressChanged?.Invoke(pos, dur);
                     break;
                 case ApcNative.EventType.AudioFlush: AudioFlushed?.Invoke(); break;
+                case ApcNative.EventType.Pin: PinRequested?.Invoke(F(0)); break;
+                case ApcNative.EventType.Recording: RecordingChanged?.Invoke(F(0) == "1", F(1)); break;
+                case ApcNative.EventType.VideoPlay: VideoPlayStarted?.Invoke(F(0)); break;
+                case ApcNative.EventType.VideoStop: VideoPlayStopped?.Invoke(); break;
                 case ApcNative.EventType.AudioActivity:
                     if (TryParseInv(F(0), out var apos)) AudioActivity?.Invoke(apos, int.TryParse(F(1), out var act) ? act : 0);
                     break;
@@ -156,6 +171,11 @@ public sealed class ReceiverOptions
     public string Name { get; init; } = "AirPlay-PC";
     /// <summary>GStreamer H.264 decoder. d3d11h264dec = GPU (DXVA); avdec_h264 = CPU fallback.</summary>
     public string VideoDecoder { get; init; } = "d3d11h264dec";
+    public bool EnableHls { get; init; }
+    public bool RequirePin { get; init; }
+    public string PinRegisterFile { get; init; } = "";
+    /// <summary>GStreamer audio sink launch fragment ("" = autoaudiosink).</summary>
+    public string AudioSink { get; init; } = "";
 
     public string[] ToArgs()
     {
@@ -169,6 +189,13 @@ public sealed class ReceiverOptions
             // all-GPU path: avoids CPU copies that caused late frames (see docs)
             a.AddRange(["-vd", VideoDecoder, "-vc", "d3d11convert", "-vs", "d3d11videosink"]);
         }
+        if (EnableHls) a.Add("-hls");
+        if (RequirePin)
+        {
+            a.Add("-pin");
+            if (PinRegisterFile.Length > 0) a.AddRange(["-reg", PinRegisterFile]);
+        }
+        if (AudioSink.Length > 0) a.AddRange(["-as", AudioSink]);
         return a.ToArray();
     }
 }

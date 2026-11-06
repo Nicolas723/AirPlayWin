@@ -48,7 +48,7 @@ public partial class App : Application
         _window = new MainWindow(_receiver, settings, _share);
         CreateTray(settings.ReceiverName);
 
-        if (settings.StartMinimized)
+        if (settings.StartMinimized || e.Args.Contains(Services.StartupManager.AutostartArg))
         {
             // Window must be loaded once so the video HWND exists before the receiver starts.
             _window.WindowState = WindowState.Minimized;
@@ -97,6 +97,13 @@ public partial class App : Application
         if (_tray is null) return;
         _lastReceivedFolder = folder;
         _tray.ShowBalloonTip(3000, "Archivo recibido del iPhone", $"{name} ({size})", Forms.ToolTipIcon.Info);
+    }
+
+    public void NotifySaved(string title, string text, string folder)
+    {
+        if (_tray is null) return;
+        _lastReceivedFolder = folder;
+        _tray.ShowBalloonTip(3000, title, text, Forms.ToolTipIcon.Info);
     }
 
     private void StopShare()
