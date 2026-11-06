@@ -34,9 +34,16 @@ internal static class NativeRuntime
         string pluginDir = Path.GetFullPath(Path.Combine(RuntimeBin, "..", "lib", "gstreamer-1.0"));
         if (RuntimeBin.StartsWith(AppContext.BaseDirectory, StringComparison.OrdinalIgnoreCase) && Directory.Exists(pluginDir))
         {
+            string runtimeRoot = Path.GetFullPath(Path.Combine(RuntimeBin, ".."));
+            // only the bundled plugins (never a system / MSYS2 GStreamer), with their own scanner
             Environment.SetEnvironmentVariable("GST_PLUGIN_SYSTEM_PATH_1_0", pluginDir);
+            Environment.SetEnvironmentVariable("GST_PLUGIN_PATH_1_0", null);
+            Environment.SetEnvironmentVariable("GST_PLUGIN_SCANNER_1_0",
+                Path.Combine(runtimeRoot, "libexec", "gstreamer-1.0", "gst-plugin-scanner.exe"));
             Environment.SetEnvironmentVariable("GST_REGISTRY_1_0",
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AirPlayWin", "gst-registry.bin"));
+            // TLS (OpenSSL GIO module) for https streams in AirPlay video mode
+            Environment.SetEnvironmentVariable("GIO_MODULE_DIR", Path.Combine(runtimeRoot, "lib", "gio", "modules"));
         }
 
         try

@@ -12,3 +12,6 @@ third_party/UxPlay/
 
 # editor local
 .vscode/
+
+# paquetes generados
+dist/
