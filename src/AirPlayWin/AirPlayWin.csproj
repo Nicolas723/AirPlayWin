@@ -15,6 +15,7 @@
     <AssemblyName>AirPlayWin</AssemblyName>
     <Product>AirPlayWin</Product>
     <Version>0.1.0</Version>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
@@ -22,6 +23,11 @@
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
     <Using Include="System.IO" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
+    <None Include="Assets\logo.png" />
   </ItemGroup>
 
   <!-- file sharing: embedded Kestrel web server + QR code -->

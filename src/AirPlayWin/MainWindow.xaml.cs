@@ -24,6 +24,24 @@ public partial class MainWindow : Window
 
     private DacpRemote? _remote;
 
+    // ---------- activity log ----------
+    public sealed record ActivityItem(string Time, string Glyph, Brush GlyphBrush, string Title, string Detail);
+    private readonly System.Collections.ObjectModel.ObservableCollection<ActivityItem> _activity = new();
+    private static readonly Brush ActivityNeutral = Freeze(new SolidColorBrush(Color.FromRgb(0xA3, 0xA3, 0xA3)));
+    private static readonly Brush ActivityLive = Freeze(new SolidColorBrush(Color.FromRgb(0xE5, 0x48, 0x4D)));
+    private static Brush Freeze(Brush b) { b.Freeze(); return b; }
+    private string? _lastTrackLogged;
+
+    /// <summary>Adds an entry (newest first). live = red icon (connection / streaming started).</summary>
+    private void LogActivity(string glyph, string title, string detail = "", bool live = false)
+    {
+        _activity.Insert(0, new ActivityItem(DateTime.Now.ToString("HH:mm"), glyph, live ? ActivityLive : ActivityNeutral,
+                                              title, detail.Length > 0 ? "  " + detail : ""));
+        while (_activity.Count > 100) _activity.RemoveAt(_activity.Count - 1);
+        NoActivityText.Visibility = Visibility.Collapsed;
+        ActivityCount.Text = _activity.Count.ToString();
+    }
+
     private ClientInfo? _client;
     private bool _mirroring;
     private bool _audioOnly;
@@ -46,12 +64,21 @@ public partial class MainWindow : Window
 
         ReceiverNameText.Text = HintName1.Text = HintName2.Text = settings.ReceiverName;
         NameBox.Text = settings.ReceiverName;
+        ActivityList.ItemsSource = _activity;
+        ShowOnMirrorToggle.IsChecked = settings.ShowOnMirror;
+        StartMinimizedToggle.IsChecked = settings.StartMinimized;
         VolumeBar.Value = settings.Volume;   // applied to the receiver in OnLoaded
         Title = $"AirPlayWin — {settings.ReceiverName}";
 
         _receiver.Started += () => Ui(() => SetStatus("Esperando conexión", "#22C55E"));
         _receiver.Stopped += rc => Ui(() => SetStatus($"Receptor detenido ({rc})", "#EF4444"));
-        _receiver.ClientConnected += c => Ui(() => { _client = c; SetStatus($"Conectado: {c.Name}", "#3B82F6"); });
+        _receiver.ClientConnected += c => Ui(() =>
+        {
+            bool isNew = _client?.DeviceId != c.DeviceId;
+            _client = c;
+            SetStatus($"Conectado: {c.Name}", "#3B82F6");
+            if (isNew) LogActivity("\uE8EA", c.Name, "se conectó", live: true);
+        });
         _receiver.ClientDisconnected += () => Ui(OnDisconnected);
         _receiver.MirrorStarted += m => Ui(() => OnMirrorStarted(m));
         _receiver.MirrorStopped += () => Ui(OnMirrorStopped);
@@ -72,8 +99,11 @@ public partial class MainWindow : Window
         SourceInitialized += (_, _) =>
         {
             // dark title bar (Windows 10 2004+ / 11)
+            var hwnd = new WindowInteropHelper(this).Handle;
             int on = 1;
-            DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, ref on, sizeof(int));
+            DwmSetWindowAttribute(hwnd, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, ref on, sizeof(int));
+            int round = 2;   // DWMWCP_ROUND: Windows 11 rounded corners with the custom chrome
+            DwmSetWindowAttribute(hwnd, 33 /* DWMWA_WINDOW_CORNER_PREFERENCE */, ref round, sizeof(int));
         };
     }
 
@@ -153,14 +183,24 @@ public partial class MainWindow : Window
         return bmp;
     }
 
-    private sealed record RecentFile(string Name, string SizeText);
+    private sealed record RecentFile(string Name, string SizeText, string Glyph);
+
+    private static string FileGlyph(string name) => Path.GetExtension(name).ToLowerInvariant() switch
+    {
+        ".jpg" or ".jpeg" or ".png" or ".gif" or ".heic" or ".webp" or ".bmp" => "\uEB9F",   // photo
+        ".mp4" or ".mov" or ".m4v" or ".avi" or ".mkv" => "\uE714",                           // video
+        ".mp3" or ".m4a" or ".wav" or ".flac" or ".aac" => "\uE8D6",                          // audio
+        ".zip" or ".rar" or ".7z" => "\uF012",                                                 // archive
+        ".pdf" or ".doc" or ".docx" or ".txt" or ".xlsx" or ".xls" or ".pptx" => "\uE8A5",   // document
+        _ => "\uE7C3",                                                                          // generic file
+    };
 
     private void RefreshRecentFiles()
     {
         if (_share is null) return;
         try
         {
-            var items = _share.ListFiles().Take(5).Select(f => new RecentFile(f.Name, FormatSize(f.Size))).ToList();
+            var items = _share.ListFiles().Take(50).Select(f => new RecentFile(f.Name, FormatSize(f.Size), FileGlyph(f.Name))).ToList();
             RecentFiles.ItemsSource = items;
             NoFilesText.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         }
@@ -177,6 +217,7 @@ public partial class MainWindow : Window
 
     private void OnFileReceived(string name, long size)
     {
+        LogActivity("\uE896", "Archivo recibido", $"{name} · {FormatSize(size)}");
         RefreshRecentFiles();
         SetStatus($"Archivo recibido: {name}", "#22C55E");
         ((App)Application.Current).NotifyFileReceived(name, FormatSize(size), _share!.Folder);
@@ -238,6 +279,7 @@ public partial class MainWindow : Window
         {
             var added = _share.AddFiles(paths);
             RefreshRecentFiles();
+            foreach (var n in added) LogActivity("\uE898", "Listo para el iPhone", n);
             if (added.Count > 0)
                 SetStatus(added.Count == 1 ? $"Listo para el iPhone: {added[0]}" : $"{added.Count} archivos listos para el iPhone", "#22C55E");
         }
@@ -252,6 +294,7 @@ public partial class MainWindow : Window
 
     private void OnMirrorStarted(MirrorInfo m)
     {
+        LogActivity("\uEC15", "Duplicando pantalla", $"{_client?.Name ?? "iPhone"} · {m.Width}×{m.Height}", live: true);
         _mirroring = true;
         ShowPanel(video: true);
         FullscreenButton.Visibility = Visibility.Visible;
@@ -261,6 +304,7 @@ public partial class MainWindow : Window
 
     private void OnMirrorStopped()
     {
+        if (_mirroring) LogActivity("\uE71A", "Duplicación finalizada");
         _mirroring = false;
         if (_fullscreen) ToggleFullscreen();
         FullscreenButton.Visibility = Visibility.Collapsed;
@@ -283,6 +327,12 @@ public partial class MainWindow : Window
 
     private void OnMetadata(TrackInfo t)
     {
+        string key = $"{t.Title}|{t.Artist}";
+        if (!string.IsNullOrWhiteSpace(t.Title) && key != _lastTrackLogged)
+        {
+            _lastTrackLogged = key;
+            LogActivity("\uE8D6", t.Title, t.Artist);
+        }
         if (!string.IsNullOrWhiteSpace(t.Title)) TrackTitle.Text = t.Title;
         TrackArtist.Text = t.Artist;
         TrackAlbum.Text = t.Album;
@@ -431,7 +481,7 @@ public partial class MainWindow : Window
         RemoteButtons.ToolTip = on ? null : "Buscando el control remoto del iPhone…";
     }
 
-    private void UpdatePlayPauseIcon() => PlayPauseIcon.Text = _trackPlaying ? "" : "";
+    private void UpdatePlayPauseIcon() => PlayPauseIcon.Text = _trackPlaying ? "\uE769" : "\uE768";
 
     private async void PlayPauseButton_Click(object sender, RoutedEventArgs e)
     {
@@ -463,6 +513,8 @@ public partial class MainWindow : Window
 
     private void OnDisconnected()
     {
+        if (_client is not null) LogActivity("\uE8EA", _client.Name, "se desconectó");
+        _lastTrackLogged = null;
         _client = null;
         _audioOnly = false;
         _remote = null;
@@ -481,10 +533,22 @@ public partial class MainWindow : Window
         IdlePanel.Visibility = !video && AudioPanel.Visibility != Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    // Palette is black/white with red as the only accent: the semantic colors used by callers
+    // map to white (idle/ok), red (live: connected/streaming, or attention) and gray.
+    private static readonly Dictionary<string, string> StatusPalette = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["#22C55E"] = "#FAFAFA",   // ok / waiting
+        ["#3B82F6"] = "#E5484D",   // connected / mirroring (live)
+        ["#A855F7"] = "#E5484D",   // audio (live)
+        ["#EF4444"] = "#E5484D",   // error
+        ["#F59E0B"] = "#E5484D",   // warning
+    };
+
     private void SetStatus(string text, string color)
     {
         StatusText.Text = text;
-        StatusDot.Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
+        string mapped = StatusPalette.TryGetValue(color, out var c) ? c : color;
+        StatusDot.Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(mapped));
     }
 
     public void BringToFront()
@@ -503,19 +567,49 @@ public partial class MainWindow : Window
         {
             _prevState = WindowState;
             _prevStyle = WindowStyle;
+            _fullscreen = true;               // before the state change, so StateChanged skips the margin
             WindowStyle = WindowStyle.None;
             WindowState = WindowState.Normal;   // needed so Maximized covers the taskbar
             WindowState = WindowState.Maximized;
             TopBar.Visibility = Visibility.Collapsed;
-            _fullscreen = true;
         }
         else
         {
+            _fullscreen = false;
             WindowStyle = _prevStyle;
             WindowState = _prevState;
             TopBar.Visibility = Visibility.Visible;
-            _fullscreen = false;
         }
+        UpdateChromeForState();
+    }
+
+    // ---------- custom title bar ----------
+
+    private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+    private void MaxRestore_Click(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+    private void CloseWindow_Click(object sender, RoutedEventArgs e) => Close();   // hides to tray (OnClosing)
+
+    private void Window_StateChanged(object? sender, EventArgs e) => UpdateChromeForState();
+
+    private void UpdateChromeForState()
+    {
+        bool max = WindowState == WindowState.Maximized;
+        MaxRestoreIcon.Text = max ? "\uE923" : "\uE922";
+        // with WindowChrome a maximized window overhangs the screen by the resize border: compensate
+        RootGrid.Margin = max && !_fullscreen
+            ? new Thickness(SystemParameters.WindowResizeBorderThickness.Left + 1.5,
+                            SystemParameters.WindowResizeBorderThickness.Top + 1.5,
+                            SystemParameters.WindowResizeBorderThickness.Right + 1.5,
+                            SystemParameters.WindowResizeBorderThickness.Bottom + 1.5)
+            : new Thickness(0);
+    }
+
+    private void SettingsToggle_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.ShowOnMirror = ShowOnMirrorToggle.IsChecked == true;
+        _settings.StartMinimized = StartMinimizedToggle.IsChecked == true;
+        _settings.Save();
     }
 
     private void FullscreenButton_Click(object sender, RoutedEventArgs e) => ToggleFullscreen();
