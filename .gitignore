@@ -1,0 +1,14 @@
+# logs de pruebas
+*.log
+
+# builds
+build/
+build-dbg/
+bin/
+obj/
+
+# dependencia clonada (se gestiona aparte)
+third_party/UxPlay/
+
+# editor local
+.vscode/

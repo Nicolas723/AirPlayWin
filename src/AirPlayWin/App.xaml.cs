@@ -1,0 +1,115 @@
+﻿using System.Diagnostics;
+using System.Windows;
+using AirPlayWin.Native;
+using Forms = System.Windows.Forms;
+
+namespace AirPlayWin;
+
+public partial class App : Application
+{
+    private const string MutexName = "AirPlayWin.SingleInstance";
+    private Mutex? _singleInstance;
+    private AirPlayReceiver? _receiver;
+    private MainWindow? _window;
+    private Forms.NotifyIcon? _tray;
+    private bool _trayHintShown;
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+
+        // Single instance (a restart waits for the previous process to release it).
+        _singleInstance = new Mutex(false, MutexName);
+        bool acquired;
+        try { acquired = _singleInstance.WaitOne(e.Args.Contains("--restarted") ? 8000 : 0); }
+        catch (AbandonedMutexException) { acquired = true; }
+        if (!acquired)
+        {
+            MessageBox.Show("AirPlayWin ya se está ejecutando (mira el icono junto al reloj).", "AirPlayWin",
+                            MessageBoxButton.OK, MessageBoxImage.Information);
+            Shutdown();
+            return;
+        }
+
+        AppLog.Init();
+        if (!NativeRuntime.Setup(out string error))
+        {
+            MessageBox.Show(error, "AirPlayWin", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+            return;
+        }
+
+        var settings = AppSettings.Load();
+        _receiver = new AirPlayReceiver();
+        _window = new MainWindow(_receiver, settings);
+        CreateTray(settings.ReceiverName);
+
+        if (settings.StartMinimized)
+        {
+            // Window must be loaded once so the video HWND exists before the receiver starts.
+            _window.WindowState = WindowState.Minimized;
+            _window.Show();
+            _window.Hide();
+            _window.WindowState = WindowState.Normal;
+        }
+        else
+        {
+            _window.Show();
+        }
+    }
+
+    private void CreateTray(string receiverName)
+    {
+        var menu = new Forms.ContextMenuStrip();
+        menu.Items.Add("Abrir", null, (_, _) => _window?.BringToFront());
+        menu.Items.Add(new Forms.ToolStripSeparator());
+        menu.Items.Add("Salir", null, (_, _) => ExitApp());
+
+        _tray = new Forms.NotifyIcon
+        {
+            Icon = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!) ?? System.Drawing.SystemIcons.Application,
+            Text = $"AirPlayWin — {receiverName}",
+            ContextMenuStrip = menu,
+            Visible = true,
+        };
+        _tray.DoubleClick += (_, _) => _window?.BringToFront();
+    }
+
+    public void NotifyHiddenToTray()
+    {
+        if (_trayHintShown || _tray is null) return;
+        _trayHintShown = true;
+        _tray.ShowBalloonTip(3000, "AirPlayWin sigue activo",
+            "El receptor continúa en segundo plano. Usa el icono de la bandeja para abrirlo o salir.", Forms.ToolTipIcon.Info);
+    }
+
+    public void ExitApp()
+    {
+        if (_window is not null) _window.AllowClose = true;
+        _receiver?.Stop();
+        _tray?.Dispose();
+        _tray = null;
+        _window?.Close();
+        Shutdown();
+    }
+
+    /// <summary>Restart the process (receiver settings can only be applied at start).</summary>
+    public void Restart()
+    {
+        _receiver?.Stop();
+        _tray?.Dispose();
+        _tray = null;
+        _singleInstance?.ReleaseMutex();
+        Process.Start(new ProcessStartInfo(Environment.ProcessPath!, "--restarted") { UseShellExecute = false });
+        if (_window is not null) _window.AllowClose = true;
+        _window?.Close();
+        Shutdown();
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _receiver?.Stop();
+        _tray?.Dispose();
+        base.OnExit(e);
+    }
+}

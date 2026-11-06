@@ -1,0 +1,400 @@
+﻿using System.ComponentModel;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using AirPlayWin.Native;
+
+namespace AirPlayWin;
+
+public partial class MainWindow : Window
+{
+    private readonly AirPlayReceiver _receiver;
+    private readonly AppSettings _settings;
+
+    // track progress: last reported position, extrapolated locally while playing
+    private readonly System.Windows.Threading.DispatcherTimer _progressTimer;
+    private double _trackPos, _trackDur;
+    private DateTime _trackPosAt;
+    private bool _trackPlaying;
+    private DateTime _lastActivity;   // last audio-packet heartbeat
+    private DateTime _lastPacketPos;  // last time the position came from the audio stream itself
+    private static readonly TimeSpan PauseAfterSilence = TimeSpan.FromMilliseconds(800);
+
+    private DacpRemote? _remote;
+
+    private ClientInfo? _client;
+    private bool _mirroring;
+    private bool _audioOnly;
+    private bool _fullscreen;
+    private WindowState _prevState;
+    private WindowStyle _prevStyle;
+
+    /// <summary>When false, closing the window hides it to the tray instead of exiting.</summary>
+    public bool AllowClose { get; set; }
+
+    public MainWindow(AirPlayReceiver receiver, AppSettings settings)
+    {
+        InitializeComponent();
+        _receiver = receiver;
+        _settings = settings;
+
+        ReceiverNameText.Text = HintName1.Text = HintName2.Text = settings.ReceiverName;
+        NameBox.Text = settings.ReceiverName;
+        VolumeBar.Value = settings.Volume;   // applied to the receiver in OnLoaded
+        Title = $"AirPlayWin — {settings.ReceiverName}";
+
+        _receiver.Started += () => Ui(() => SetStatus("Esperando conexión", "#22C55E"));
+        _receiver.Stopped += rc => Ui(() => SetStatus($"Receptor detenido ({rc})", "#EF4444"));
+        _receiver.ClientConnected += c => Ui(() => { _client = c; SetStatus($"Conectado: {c.Name}", "#3B82F6"); });
+        _receiver.ClientDisconnected += () => Ui(OnDisconnected);
+        _receiver.MirrorStarted += m => Ui(() => OnMirrorStarted(m));
+        _receiver.MirrorStopped += () => Ui(OnMirrorStopped);
+        _receiver.AudioStarted += ct => Ui(() => OnAudioStarted(ct));
+        _receiver.MetadataChanged += t => Ui(() => OnMetadata(t));
+        _receiver.VolumeChanged += v => AppLog.Write($"sender volume {v:F2}");
+        _receiver.CoverArtChanged += img => Ui(() => SetCoverArt(img));
+        _receiver.ProgressChanged += (p, d) => Ui(() => OnProgress(p, d));
+        _receiver.AudioFlushed += () => Ui(OnAudioFlushed);
+        _receiver.AudioActivity += (p, ct) => Ui(() => OnAudioActivity(p, ct));
+        _receiver.DacpAvailable += (id, ar) => Ui(() => OnDacpAvailable(id, ar));
+
+        _progressTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        _progressTimer.Tick += (_, _) => OnProgressTick();
+
+        Video.DoubleClicked += () => Ui(ToggleFullscreen);
+        Loaded += OnLoaded;
+        SourceInitialized += (_, _) =>
+        {
+            // dark title bar (Windows 10 2004+ / 11)
+            int on = 1;
+            DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, ref on, sizeof(int));
+        };
+    }
+
+    [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        // The video HWND must exist before the receiver starts: realize it while collapsed.
+        Video.Visibility = Visibility.Visible;
+        Video.UpdateLayout();
+        IntPtr hwnd = Video.VideoHandle;
+        Video.Visibility = Visibility.Collapsed;
+        AirPlayReceiver.SetLocalVolume(_settings.Volume);
+
+        try
+        {
+            var opts = new ReceiverOptions { Name = _settings.ReceiverName, VideoDecoder = _settings.VideoDecoder };
+            _receiver.Start(opts, hwnd, Path.Combine(AppSettings.LogFolder, "core.log"));
+        }
+        catch (Exception ex)
+        {
+            SetStatus("Error al iniciar el receptor", "#EF4444");
+            MessageBox.Show(this, "No se pudo iniciar el receptor AirPlay:\n\n" + ex.Message, "AirPlayWin",
+                            MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    // ---------- receiver events (already on UI thread) ----------
+
+    private void OnMirrorStarted(MirrorInfo m)
+    {
+        _mirroring = true;
+        ShowPanel(video: true);
+        FullscreenButton.Visibility = Visibility.Visible;
+        SetStatus($"Duplicando pantalla{(_client is null ? "" : " de " + _client.Name)}  ·  {m.Width}×{m.Height}", "#3B82F6");
+        if (_settings.ShowOnMirror) BringToFront();
+    }
+
+    private void OnMirrorStopped()
+    {
+        _mirroring = false;
+        if (_fullscreen) ToggleFullscreen();
+        FullscreenButton.Visibility = Visibility.Collapsed;
+        ShowPanel(video: false);
+        SetStatus(_client is null ? "Esperando conexión" : $"Conectado: {_client.Name}", _client is null ? "#22C55E" : "#3B82F6");
+    }
+
+    private void OnAudioStarted(int ct)
+    {
+        _audioOnly = ct == 2 || ct == 4;   // ALAC/AAC = music; AAC-ELD (8) comes with mirroring
+        if (_audioOnly && !_mirroring)
+        {
+            TrackTitle.Text = "Reproduciendo audio";
+            TrackArtist.Text = _client is null ? "" : "desde " + _client.Name;
+            TrackAlbum.Text = "";
+            ShowPanel(video: false);
+            SetStatus($"Audio{(_client is null ? "" : " desde " + _client.Name)}", "#A855F7");
+        }
+    }
+
+    private void OnMetadata(TrackInfo t)
+    {
+        if (!string.IsNullOrWhiteSpace(t.Title)) TrackTitle.Text = t.Title;
+        TrackArtist.Text = t.Artist;
+        TrackAlbum.Text = t.Album;
+    }
+
+    private void SetCoverArt(byte[]? img)
+    {
+        System.Windows.Media.Imaging.BitmapImage? bmp = null;
+        if (img is { Length: > 0 })
+        {
+            try
+            {
+                bmp = new System.Windows.Media.Imaging.BitmapImage();
+                bmp.BeginInit();
+                bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                bmp.DecodePixelWidth = 480;
+                bmp.StreamSource = new MemoryStream(img);
+                bmp.EndInit();
+                bmp.Freeze();
+            }
+            catch
+            {
+                bmp = null;   // unsupported/corrupt image: keep the fallback icon
+            }
+        }
+        CoverBrush.ImageSource = bmp;
+        CoverFallback.Visibility = bmp is null ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    // Play/pause state and position come from the audio stream itself (OnAudioActivity):
+    // packets flowing = playing, silence > 0.8 s = paused, packet RTP time = what you hear.
+    // Progress reports from the iPhone give the duration (and a position before packets flow).
+
+    private void OnProgress(double pos, double dur)
+    {
+        AppLog.Write($"progress pos={pos:F1} dur={dur:F1}");
+        _trackDur = dur;
+        ProgressRow.Visibility = dur > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if ((DateTime.UtcNow - _lastPacketPos).TotalSeconds > 1)
+        {
+            _trackPos = pos;
+            _trackPosAt = DateTime.UtcNow;
+        }
+        _progressTimer.Start();
+        RenderProgress();
+    }
+
+    private void OnAudioFlushed() => AppLog.Write("flush");
+
+    private void OnAudioActivity(double pos, int ct)
+    {
+        if (ct == 8) return;   // mirroring audio: no track UI
+        var now = DateTime.UtcNow;
+        _lastActivity = now;
+        if (pos >= 0)
+        {
+            _trackPos = pos;
+            _trackPosAt = now;
+            _lastPacketPos = now;
+        }
+        if (!_trackPlaying)
+        {
+            AppLog.Write($"playing (pos={pos:F1})");
+            _trackPlaying = true;
+            _trackPosAt = now;
+            UpdatePlayPauseIcon();
+        }
+        _progressTimer.Start();
+    }
+
+    private void OnProgressTick()
+    {
+        if (_trackPlaying && DateTime.UtcNow - _lastActivity > PauseAfterSilence)
+        {
+            _trackPos = CurrentTrackPos();   // freeze where the audio stopped
+            _trackPlaying = false;
+            AppLog.Write($"paused (pos={_trackPos:F1})");
+            UpdatePlayPauseIcon();
+        }
+        RenderProgress();
+    }
+
+    private double CurrentTrackPos()
+    {
+        double p = _trackPos + (_trackPlaying ? (DateTime.UtcNow - _trackPosAt).TotalSeconds : 0);
+        return Math.Clamp(p, 0, _trackDur > 0 ? _trackDur : p);
+    }
+
+    private void RenderProgress()
+    {
+        DurationText.Text = FormatTime(_trackDur);
+        double p = CurrentTrackPos();
+        TrackProgress.Value = _trackDur > 0 ? p / _trackDur : 0;
+        PositionText.Text = FormatTime(p);
+    }
+
+    // ---------- volume (sender's AirPlay volume via DACP) ----------
+
+    // Receiver-side volume: iOS ignores DACP volume requests and does not report its own volume
+    // to this receiver, so the slider drives the PC playback gain directly (saved in settings).
+    private System.Windows.Threading.DispatcherTimer? _volumeSave;
+
+    private void VolumeBar_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (!IsLoaded) return;
+        AirPlayReceiver.SetLocalVolume(e.NewValue);
+        _settings.Volume = e.NewValue;
+        // persist once the user stops moving it
+        _volumeSave ??= new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _volumeSave.Tick -= VolumeSave_Tick;
+        _volumeSave.Tick += VolumeSave_Tick;
+        _volumeSave.Stop();
+        _volumeSave.Start();
+    }
+
+    private void VolumeSave_Tick(object? sender, EventArgs e)
+    {
+        _volumeSave!.Stop();
+        _settings.Save();
+        AppLog.Write($"volume set to {_settings.Volume:F2}");
+    }
+
+    private static string FormatTime(double s)
+    {
+        var t = TimeSpan.FromSeconds(Math.Max(0, s));
+        return t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : $"{(int)t.TotalMinutes}:{t.Seconds:00}";
+    }
+
+    // ---------- remote control (DACP) ----------
+
+    private async void OnDacpAvailable(string dacpId, string activeRemote)
+    {
+        var remote = new DacpRemote(dacpId, activeRemote);
+        _remote = remote;
+        SetRemoteEnabled(false);
+        bool ok = await remote.ResolveAsync();
+        if (_remote != remote) return;   // superseded by a newer connection
+        SetRemoteEnabled(ok);
+    }
+
+    private void SetRemoteEnabled(bool on)
+    {
+        RemoteButtons.IsEnabled = on;
+        RemoteButtons.Opacity = on ? 1 : 0.4;
+        RemoteButtons.ToolTip = on ? null : "Buscando el control remoto del iPhone…";
+    }
+
+    private void UpdatePlayPauseIcon() => PlayPauseIcon.Text = _trackPlaying ? "" : "";
+
+    private async void PlayPauseButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_remote is null) return;
+        // state follows the audio stream (packets stop/resume) within ~0.8 s
+        if (!await _remote.PlayPauseAsync()) RemoteFailed();
+    }
+
+    private async void NextButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_remote is not null && !await _remote.NextAsync()) RemoteFailed();
+    }
+
+    private async void PrevButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_remote is not null && !await _remote.PreviousAsync()) RemoteFailed();
+    }
+
+    private void RemoteFailed() => SetStatus("El iPhone no respondió al control remoto", "#F59E0B");
+
+    private void ResetTrack()
+    {
+        _progressTimer.Stop();
+        _trackPlaying = false;
+        _trackPos = _trackDur = 0;
+        ProgressRow.Visibility = Visibility.Collapsed;
+        SetCoverArt(null);
+    }
+
+    private void OnDisconnected()
+    {
+        _client = null;
+        _audioOnly = false;
+        _remote = null;
+        SetRemoteEnabled(false);
+        ResetTrack();
+        if (!_mirroring) ShowPanel(video: false);
+        SetStatus("Esperando conexión", "#22C55E");
+    }
+
+    // ---------- UI helpers ----------
+
+    private void ShowPanel(bool video)
+    {
+        Video.Visibility = video ? Visibility.Visible : Visibility.Collapsed;
+        AudioPanel.Visibility = !video && _audioOnly && _client is not null ? Visibility.Visible : Visibility.Collapsed;
+        IdlePanel.Visibility = !video && AudioPanel.Visibility != Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void SetStatus(string text, string color)
+    {
+        StatusText.Text = text;
+        StatusDot.Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
+    }
+
+    public void BringToFront()
+    {
+        Show();
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Activate();
+        Topmost = true;   // reliable foreground without stealing permanently
+        Topmost = false;
+        Focus();
+    }
+
+    private void ToggleFullscreen()
+    {
+        if (!_fullscreen)
+        {
+            _prevState = WindowState;
+            _prevStyle = WindowStyle;
+            WindowStyle = WindowStyle.None;
+            WindowState = WindowState.Normal;   // needed so Maximized covers the taskbar
+            WindowState = WindowState.Maximized;
+            TopBar.Visibility = Visibility.Collapsed;
+            _fullscreen = true;
+        }
+        else
+        {
+            WindowStyle = _prevStyle;
+            WindowState = _prevState;
+            TopBar.Visibility = Visibility.Visible;
+            _fullscreen = false;
+        }
+    }
+
+    private void FullscreenButton_Click(object sender, RoutedEventArgs e) => ToggleFullscreen();
+
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.F11 && _mirroring) { ToggleFullscreen(); e.Handled = true; }
+        else if (e.Key == Key.Escape && _fullscreen) { ToggleFullscreen(); e.Handled = true; }
+    }
+
+    private void SaveNameButton_Click(object sender, RoutedEventArgs e)
+    {
+        string name = NameBox.Text.Trim();
+        if (name.Length == 0 || name == _settings.ReceiverName) return;
+        _settings.ReceiverName = name;
+        _settings.Save();
+        ((App)Application.Current).Restart();
+    }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        if (!AllowClose)
+        {
+            e.Cancel = true;   // keep receiving in the background (tray)
+            if (_fullscreen) ToggleFullscreen();
+            Hide();
+            ((App)Application.Current).NotifyHiddenToTray();
+            return;
+        }
+        base.OnClosing(e);
+    }
+
+    private void Ui(Action a) => Dispatcher.BeginInvoke(a);
+}
