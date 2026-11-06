@@ -27,7 +27,7 @@ PLUGINS = [
     "coreelements", "app", "typefindfunctions", "playback", "autodetect",
     "audioconvert", "audioresample", "volume", "level", "audioparsers",
     "videoconvertscale", "videofilter", "videoparsersbad", "d3d11", "libav",
-    "wasapi", "wasapi2", "isomp4",
+    "wasapi", "wasapi2", "isomp4", "mediafoundation",   # mediafoundation: re-encode for recording
     # AirPlay video (HLS / YouTube)
     "hls", "adaptivedemux2", "soup", "mpegtsdemux", "id3demux",
 ]
