@@ -2,7 +2,7 @@
 ;   ISCC /DAppVersion=x.y.z /DSourceDir=<dist\AirPlayWin> /DOutputDir=<dist> installer\AirPlayWin.iss
 
 #ifndef AppVersion
-  #define AppVersion "0.1.0"
+  #define AppVersion "1.0.0"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\dist\AirPlayWin"
@@ -16,7 +16,10 @@ AppId={{A2171AAE-9B6F-4FEF-B9F4-5A7561BE8604}
 AppName=AirPlayWin
 AppVersion={#AppVersion}
 AppVerName=AirPlayWin {#AppVersion}
-AppPublisher=AirPlayWin
+AppPublisher=Nicolas Baron Ortiz
+AppPublisherURL=https://github.com/Nicolas723/AirPlayWin
+AppSupportURL=https://github.com/Nicolas723/AirPlayWin/issues
+AppUpdatesURL=https://github.com/Nicolas723/AirPlayWin/releases
 AppComments=Receptor AirPlay para Windows: duplicar pantalla, música y archivos desde el iPhone
 DefaultDirName={autopf}\AirPlayWin
 DefaultGroupName=AirPlayWin

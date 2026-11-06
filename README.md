@@ -1,103 +1,136 @@
-<p align="center"><img src="docs/logo.png" width="96" alt="AirPlayWin"></p>
+<p align="center"><img src="docs/logo.png" width="104" alt="AirPlayWin logo"></p>
 
 <h1 align="center">AirPlayWin</h1>
 
-<p align="center">Receptor AirPlay gratuito y de código abierto para Windows.<br>
-Duplica la pantalla del iPhone o iPad, escucha su música y comparte archivos con el PC.</p>
-
-<p align="center"><img src="docs/screenshots/main.png" width="820" alt="Ventana principal de AirPlayWin"></p>
-
-## Funciones
-
-| | |
-|---|---|
-| **Duplicar pantalla** | Decodificación por GPU (Direct3D 11), pantalla completa (F11), ventana que se adapta a la forma del iPhone y modo "siempre encima" |
-| **Grabar y capturar** | Grabación a MP4 (Ctrl+R) en `Vídeos\AirPlayWin` y capturas PNG (Ctrl+S) en `Imágenes\AirPlayWin` |
-| **Fotos y vídeos de la galería** | Se muestran al enviarlos desde la app Fotos (mediante duplicación de pantalla) |
-| **Música** | Carátula, título, artista, progreso; botones ⏮ ⏯ ⏭ que controlan el iPhone; volumen del PC |
-| **Teclas multimedia** | La canción aparece en el panel multimedia de Windows y las teclas ⏯ ⏭ ⏮ del teclado controlan el iPhone |
-| **Compartir archivos** | Escanea el QR con el iPhone: sube fotos/vídeos/archivos al PC y descarga lo que arrastres a la ventana |
-| **Portapapeles compartido** | Pasa textos y enlaces entre iPhone y PC desde la misma página |
-| **Seguridad** | PIN opcional para dispositivos nuevos (se recuerda), enlace de archivos con clave única por sesión |
-| **Comodidad** | Bandeja del sistema, iniciar con Windows, elegir salida de audio, actividad reciente, mascota 🐶 |
-
 <p align="center">
-  <img src="docs/screenshots/web-dark.png" width="260" alt="Página de archivos en el iPhone (oscuro)">
-  <img src="docs/screenshots/web-light.png" width="260" alt="Página de archivos en el iPhone (claro)">
-  <img src="docs/screenshots/settings.png" width="300" alt="Ajustes">
+  <b>Free and open-source AirPlay receiver for Windows.</b><br>
+  Mirror your iPhone or iPad screen, play its music on your PC speakers and share files — no subscriptions, no time limits.
 </p>
 
-## Instalación
+<p align="center">
+  <a href="https://github.com/Nicolas723/AirPlayWin/releases/latest"><img src="https://img.shields.io/github/v/release/Nicolas723/AirPlayWin?label=download&color=e5484d" alt="Latest release"></a>
+  <a href="https://github.com/Nicolas723/AirPlayWin/releases"><img src="https://img.shields.io/github/downloads/Nicolas723/AirPlayWin/total?color=0a0a0a" alt="Downloads"></a>
+  <img src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0a0a0a" alt="Windows 10 | 11">
+  <img src="https://img.shields.io/badge/.NET-10-512bd4" alt=".NET 10">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Nicolas723/AirPlayWin?color=0a0a0a" alt="License GPL-3.0"></a>
+</p>
 
-1. Descarga `AirPlayWin-x.y.z-setup.exe` de *Releases* y ejecútalo. El instalador incluye todo lo necesario
-   (no hace falta instalar .NET ni GStreamer) y crea la regla del Firewall de Windows.
-   También hay una versión **portable** (`.zip`): descomprímela y abre `AirPlayWin.exe`.
-2. El iPhone/iPad y el PC deben estar en **la misma red Wi-Fi**.
-3. En el iPhone: *Centro de control → Duplicar pantalla → AirPlay-PC* (o el icono AirPlay en cualquier app de música).
+<p align="center"><b>English</b> · <a href="README.es.md">Español</a></p>
 
-> Si usas la versión portable y Windows pregunta por el acceso a la red, pulsa **Permitir**.
-> Si lo cerraste por error, cambia la regla "AirPlayWin" a *Permitir* en *Firewall de Windows Defender → Reglas de entrada*.
+<p align="center"><img src="docs/screenshots/main.png" width="860" alt="AirPlayWin main window"></p>
 
-Requisitos: Windows 10 2004 (19041) o posterior, x64. Recomendado: GPU con decodificación H.264 por hardware.
+## ✨ Features
 
-## Limitaciones conocidas
+- **Screen mirroring** — GPU-accelerated (Direct3D 11) with low latency, full screen (F11), a window that adapts to the iPhone's shape and an *always on top* mode.
+- **Record & screenshot** — save the mirrored screen as MP4 (`Ctrl+R`) or PNG (`Ctrl+S`), into `Videos\AirPlayWin` and `Pictures\AirPlayWin`.
+- **Music** — cover art, title, artist and progress; ⏮ ⏯ ⏭ buttons that control the iPhone; PC-side volume.
+- **Media keys** — the track shows up in the Windows media flyout and the keyboard's media keys control the iPhone.
+- **File sharing** — scan a QR code with the iPhone camera to send photos, videos or any file to the PC, and download whatever you drop into the app.
+- **Shared clipboard** — send text and links between iPhone and PC from the same web page.
+- **Gallery** — photos and videos from the Photos app are shown on the PC (via mirroring).
+- **Privacy & security** — everything stays on your local network; optional one-time PIN for new devices; per-session key for the file page.
+- **Quality of life** — system tray, start with Windows, audio output selection, recent activity, and a little puppy mascot 🐶 (can be turned off).
 
-- **Retraso de audio en modo música (~1–2 s)**: lo impone iOS (envía el audio por adelantado); un HomePod o Apple TV se comportan igual.
-  Al duplicar pantalla, el audio va sincronizado con el vídeo.
-- **No se puede adelantar/retroceder la canción desde el PC**: iOS rechaza la orden de salto desde receptores AirPlay.
-- **El volumen del PC es local**: iOS no expone su volumen a este tipo de receptor.
-- **Sin modo "vídeo AirPlay" (HLS)**: los vídeos se ven por duplicación de pantalla. Las apps con DRM
-  (Netflix, Crunchyroll, Disney+…) no pueden enviar su vídeo a receptores que no sean de Apple.
-- La mascota se oculta durante la duplicación (la ventana de vídeo es nativa y no admite capas WPF encima).
+<p align="center">
+  <img src="docs/screenshots/web-dark.png" width="250" alt="File sharing page on the iPhone (dark)">
+  &nbsp;
+  <img src="docs/screenshots/web-light.png" width="250" alt="File sharing page on the iPhone (light)">
+  &nbsp;
+  <img src="docs/screenshots/settings.png" width="290" alt="Settings">
+</p>
 
-## Compilar desde el código
+## 📥 Download & install
 
-Requisitos: [MSYS2](https://www.msys2.org/) en `C:\msys64`, [.NET 10 SDK](https://dotnet.microsoft.com/), Python 3 y, para el instalador, [Inno Setup 6](https://jrsoftware.org/isinfo.php).
+1. Download **`AirPlayWin-x.y.z-setup.exe`** from the [latest release](https://github.com/Nicolas723/AirPlayWin/releases/latest) and run it.
+   Everything is bundled (no .NET or GStreamer install needed) and the Windows Firewall rule is created for you.
+   Prefer no installer? Grab the **portable `.zip`**, extract it and run `AirPlayWin.exe`.
+2. Connect the iPhone/iPad and the PC to **the same Wi-Fi network**.
+3. On the iPhone:
+   - **Screen:** Control Center → *Screen Mirroring* → **AirPlay-PC**
+   - **Music:** tap the AirPlay icon in any music app → **AirPlay-PC**
+   - **Files:** open AirPlayWin and scan the QR code with the camera
+
+**Requirements:** Windows 10 version 2004 (build 19041) or later, x64. A GPU with H.264 hardware decoding is recommended.
+
+<details>
+<summary><b>Troubleshooting</b></summary>
+
+- **The PC shows up on the iPhone but it never connects** — Windows Firewall is blocking the app (common with the portable version if the network prompt was dismissed).
+  Open *Windows Defender Firewall → Inbound rules*, find **AirPlayWin** and set it to *Allow*, or reinstall with the setup.
+- **The PC doesn't show up at all** — make sure both devices are on the same network and that the network isn't isolating clients (guest networks often do).
+- **Black video window** — update your GPU driver. On PCs with several GPUs/virtual displays, the app already uses a Direct3D 11 path that avoids most issues.
+- **Logs** — `%LOCALAPPDATA%\AirPlayWin\logs\` (`core.log` for the receiver, `app.log` for the app).
+</details>
+
+## ⚠️ Known limitations
+
+- **Music has ~1–2 s of delay** when you press play/pause: iOS sends audio ahead of time (a HomePod or Apple TV behaves the same). Mirrored video and its audio stay in sync.
+- **Seeking a song from the PC isn't possible** — iOS rejects seek requests from AirPlay receivers. Volume is PC-side because iOS doesn't expose its own.
+- **No AirPlay "video mode"** — videos are shown through mirroring. Apps with DRM (Netflix, Disney+, Crunchyroll…) only send their video to Apple-certified receivers.
+
+## 🛠️ Engineering highlights
+
+AirPlayWin is a native C/C++ AirPlay core embedded in a modern C# / WPF desktop app. Some of the problems solved along the way:
+
+- **Native core as a DLL** — [UxPlay](https://github.com/FDH2/UxPlay) (AirPlay 2 protocol, FairPlay handshake, pairing, mDNS) compiled into `airplay_core.dll` with a small C API and an event stream consumed through P/Invoke.
+- **Zero-copy GPU video** — all-Direct3D 11 decode → convert → present path. The CPU `videoconvert/videoscale` stage caused late frames, and auto-selected D3D12 rendered a black window on multi-GPU machines.
+- **Upstream bug fixes** (kept as a patch in [`patches/`](patches/)) — a race between the mirror thread and the renderer reset (SIGSEGV), an empty audio *flush* that kept playing ~1.7 s after pause, `exit()` inside the library killing the host, metadata only stored with cover-art rendering, a `GString` freed with `g_free`…
+- **Clean recordings mid-session** — AirPlay sends almost no keyframes, so muxing the raw stream produced garbage. Recording tees the decoded picture into a hardware H.264 encoder (Media Foundation, on the GPU) and forces an IDR at each start.
+- **Remote control without an API** — play/pause/next via DACP: the iPhone's control service is found with a hand-written mDNS SRV query and driven over HTTP; play state is inferred from the audio packet flow.
+- **Windows integration** — System Media Transport Controls (media flyout + keys), custom `WindowChrome` title bar, tray, per-user autostart.
+- **Embedded web app** — Kestrel server with a per-session key, streaming uploads, path-traversal-safe downloads, shared clipboard and a responsive light/dark page.
+- **Self-contained packaging** — a script resolves the transitive DLL closure of the GStreamer plugins actually used (~180 MB instead of a full GStreamer install) and builds an Inno Setup installer with the firewall rule.
+
+```
+iPhone ──AirPlay──► airplay_core.dll   C/C++ · UxPlay (patched) · GStreamer (D3D11, WASAPI, MP4, Media Foundation)
+                         │  C API + events (apc_*)
+                         ▼
+                    AirPlayWin.exe     C# · WPF · .NET 10 · Kestrel · WinRT (SMTC) · DACP client
+```
+
+## 🧑‍💻 Build from source
+
+Requirements: [MSYS2](https://www.msys2.org/) at `C:\msys64`, [.NET 10 SDK](https://dotnet.microsoft.com/), Python 3 and (for the installer) [Inno Setup 6](https://jrsoftware.org/isinfo.php).
 
 ```bash
-# 1. paquetes de MSYS2 (terminal UCRT64)
+# 1. MSYS2 packages (UCRT64 shell)
 pacman -S --needed mingw-w64-ucrt-x86_64-{toolchain,cmake,ninja,pkgconf,openssl,libplist,ffmpeg} \
   mingw-w64-ucrt-x86_64-gstreamer mingw-w64-ucrt-x86_64-gst-plugins-{base,good,bad} mingw-w64-ucrt-x86_64-gst-libav
 
-# 2. UxPlay + parches de este proyecto
+# 2. UxPlay + this project's patches
 git clone https://github.com/FDH2/UxPlay.git third_party/UxPlay
 git -C third_party/UxPlay checkout $(cat patches/UXPLAY_BASE_COMMIT)
 git -C third_party/UxPlay apply ../../patches/uxplay-windows-fixes.patch
 
-# 3. núcleo nativo (airplay_core.dll)
+# 3. native core
 cmake -S native/airplay_core -B build/native -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
 ninja -C build/native
 
-# 4. app (usa el GStreamer de C:\msys64 en desarrollo)
+# 4. run the app (uses the GStreamer from C:\msys64 during development)
 dotnet run --project src/AirPlayWin
 
-# 5. paquete portable + instalador autocontenidos → dist/
+# 5. self-contained portable zip + installer → dist/
 python tools/package.py --installer
 ```
 
-## Arquitectura
+| Folder | Contents |
+|---|---|
+| [`native/airplay_core/`](native/airplay_core/) | Native DLL and its public API ([`airplay_core.h`](native/airplay_core/airplay_core.h)) |
+| [`patches/`](patches/) | Fixes and hooks applied to UxPlay |
+| [`src/AirPlayWin/`](src/AirPlayWin/) | WPF application |
+| [`tools/`](tools/) · [`installer/`](installer/) | Icon generator, packaging script, Inno Setup script |
 
-```
-iPhone ──AirPlay──►  airplay_core.dll  (C/C++: UxPlay 1.74 parcheado — RTSP, FairPlay, emparejamiento,
-                        │                 mDNS, descifrado; GStreamer: D3D11 vídeo, WASAPI audio, MP4)
-                        │  API C + eventos (apc_*)
-                        ▼
-                     AirPlayWin.exe     (C# / WPF .NET 10: interfaz, bandeja, ajustes, DACP, SMTC,
-                                         servidor web Kestrel para archivos/portapapeles, mascota)
-```
+## 🤝 Contributing
 
-- `native/airplay_core/` — DLL y API pública (`airplay_core.h`).
-- `patches/uxplay-windows-fixes.patch` — correcciones a UxPlay: carrera al reiniciar el vídeo, ruta D3D11 sin copias a CPU,
-  vaciado de audio en pausa, metadatos, grabación por recodificación, sin `exit()` dentro de la DLL, eventos.
-- `src/AirPlayWin/` — aplicación WPF. `tools/` — icono y empaquetado. `installer/` — script de Inno Setup.
+Bug reports and pull requests are welcome. When reporting a problem, please attach the logs from `%LOCALAPPDATA%\AirPlayWin\logs\` and your iOS version.
 
-Las actualizaciones se comprueban contra GitHub Releases: rellena `UpdateChecker.Repository` (`"usuario/repositorio"`)
-en `src/AirPlayWin/Services/UpdateChecker.cs` al publicar.
+## 📄 License & credits
 
-## Créditos y licencia
+AirPlayWin is licensed under **GPL-3.0** (see [LICENSE](LICENSE)) because it builds on [UxPlay](https://github.com/FDH2/UxPlay) (GPL-3.0), itself based on RPiPlay, shairplay and playfair.
+The release bundles libraries from [MSYS2](https://packages.msys2.org/) (GStreamer, GLib, FFmpeg, OpenSSL, libplist…) under their own licenses.
 
-AirPlayWin se distribuye bajo **GPL-3.0** (ver [LICENSE](LICENSE)), porque incorpora
-[UxPlay](https://github.com/FDH2/UxPlay) (GPL-3.0), basado a su vez en RPiPlay, shairplay y playfair.
-El paquete incluye bibliotecas de [MSYS2](https://packages.msys2.org/) (GStreamer, GLib, FFmpeg, OpenSSL, libplist…) bajo sus propias licencias.
+AirPlay, iPhone and iPad are trademarks of Apple Inc. This project is not affiliated with or endorsed by Apple.
 
-AirPlay, iPhone e iPad son marcas de Apple Inc. Este proyecto no está afiliado ni respaldado por Apple.
+## 👤 Author
+
+Made by **Nicolas Baron Ortiz** — [@Nicolas723](https://github.com/Nicolas723). If AirPlayWin is useful to you, a ⭐ on the repo helps a lot!

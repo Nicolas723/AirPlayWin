@@ -13,7 +13,7 @@ public sealed record UpdateInfo(string Version, string Url);
 public static class UpdateChecker
 {
     /// <summary>GitHub repository "owner/name" that hosts the releases (fill in when publishing).</summary>
-    public const string Repository = "";
+    public const string Repository = "Nicolas723/AirPlayWin";
 
     public static Version CurrentVersion =>
         Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 0, 0);

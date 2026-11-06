@@ -132,7 +132,7 @@ def bundle_runtime():
 
 
 def add_docs():
-    for f in ("LICENSE", "README.md"):
+    for f in ("LICENSE", "README.md", "README.es.md"):
         if (ROOT / f).exists():
             shutil.copy2(ROOT / f, APP / f)
     (APP / "runtime/README.txt").write_text(
