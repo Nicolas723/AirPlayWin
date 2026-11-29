@@ -112,6 +112,18 @@ The **Audio del PC** card controls the PC's sound from the iPhone:
 
 Changes apply instantly, even while music is playing. If you plug in new headphones, tap ↻ to refresh the list.
 
+### Control the PC: mouse and keyboard
+
+**Controlar el PC → Ratón y teclado** turns the iPhone into a touchpad:
+- **One finger**: move the pointer · **tap**: click · **two-finger tap**: right click.
+- **Two-finger drag**: scroll.
+- **Double-tap and hold**: drag (select text, move windows).
+- **Keyboard**: opens the iPhone keyboard and types on the PC (accents, ñ and emoji included). Quick keys below: Esc, Tab, arrows, Win, Copy, Paste, Undo, Alt+Tab, Desktop and Close window.
+
+It can be turned off in **Settings → Security → Allow controlling the PC from the iPhone**. Only paired devices can use it.
+
+> Windows blocks input into windows running as administrator (e.g. Task Manager) unless AirPlayWin runs as administrator too.
+
 <a id="shortcut"></a>
 ## iOS Shortcut: send from the Share sheet
 

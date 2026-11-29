@@ -207,6 +207,30 @@
            max-width: calc(100vw - 32px); visibility: hidden; z-index: 30; }
   .toast.show { transform: translate(-50%, 0); visibility: visible; }
 
+  /* ---------- remote control ---------- */
+  .ctl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ctl-grid .btn { width: 100%; margin-top: 0; min-height: 56px; }
+  .remote { position: fixed; inset: 0; z-index: 25; background: var(--bg); display: flex; flex-direction: column;
+            padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  .remote-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .remote-head h3 { flex: 1; margin: 0; font-size: 17px; }
+  .remote-head .dot { margin-right: 2px; }
+  .pad { flex: 1; min-height: 160px; border-radius: 20px; border: 1px solid var(--card-border); background: var(--card); touch-action: none;
+         display: grid; place-items: center; color: var(--muted); font-size: 13px; text-align: center; user-select: none; -webkit-user-select: none;
+         -webkit-touch-callout: none; padding: 16px; position: relative; overflow: hidden; }
+  .pad.active { border-color: color-mix(in srgb, var(--fg) 30%, transparent); }
+  .pad .help { max-width: 26ch; line-height: 1.6; pointer-events: none; }
+  .pad.dragging { border-color: var(--red); }
+  .mbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .mbtns button { min-height: 52px; border-radius: 14px; border: 1px solid var(--card-border); background: var(--card); font-weight: 600; touch-action: manipulation; }
+  .mbtns button:active, .keys button:active { background: var(--subtle); transform: scale(.97); }
+  .keys { display: flex; gap: 6px; overflow-x: auto; margin-top: 8px; padding-bottom: 2px; scrollbar-width: none; }
+  .keys::-webkit-scrollbar { display: none; }
+  .keys button { flex: none; min-width: 48px; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--card-border);
+                 background: var(--card); font-weight: 600; font-size: 14px; touch-action: manipulation; }
+  .keys button.kb { background: var(--primary); color: var(--primary-fg); border-color: transparent; }
+  .kbd-sink { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; resize: none; font-size: 16px; }
+
   /* ---------- PC media remote ---------- */
   .np { display: flex; gap: 14px; align-items: center; }
   .np-art { width: 72px; height: 72px; border-radius: 12px; flex: none; background: var(--subtle) center / cover no-repeat;
@@ -323,6 +347,13 @@
         <button class="btn" id="clipToPc" type="button"></button>
       </div>
       <p class="hint" id="clipHint">Lo que envíes se copia al portapapeles del PC.</p>
+    </section>
+
+    <section class="card" id="controlCard" aria-labelledby="controlTitle" hidden>
+      <div class="card-head"><h2 id="controlTitle">Controlar el PC</h2></div>
+      <div class="ctl-grid" id="ctlGrid">
+        <button class="btn secondary" id="openRemote" type="button"></button>
+      </div>
     </section>
 
     <section class="card" id="mediaCard" aria-labelledby="mediaTitle" hidden>
@@ -449,6 +480,26 @@
       <button class="btn" type="button" id="scClose">Listo</button>
     </div>
   </div>
+</div>
+
+<!-- touchpad + keyboard -->
+<div class="remote" id="remote" hidden>
+  <div class="remote-head">
+    <span class="dot off" id="remoteDot"></span>
+    <h3 id="remoteTitle">Touchpad</h3>
+    <button class="icon-btn" id="remoteClose" type="button" aria-label="Cerrar">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="pad" id="pad"><div class="help">Desliza un dedo para mover el ratón.<br>Toca para hacer clic · dos dedos: clic derecho.<br>Arrastra con dos dedos para desplazarte.<br>Toca dos veces y mantén para arrastrar.</div></div>
+  <div class="mbtns">
+    <button type="button" id="btnLeft">Clic</button>
+    <button type="button" id="btnRight">Clic derecho</button>
+  </div>
+  <div class="keys" id="keys">
+    <button type="button" class="kb" id="kbBtn">Teclado</button>
+  </div>
+  <textarea class="kbd-sink" id="kbdSink" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Escribir en el PC"></textarea>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -611,6 +662,7 @@ function select(pc, quiet) {
   refresh(true);
   audio = null; $('#audioCard').hidden = true; loadAudio();
   media = null; mediaArt = ''; $('#mediaCard').hidden = true; loadMedia();
+  $('#controlCard').hidden = true; loadControl();
   if (!quiet) toast('Enviando a ' + pc.name);
 }
 
@@ -820,6 +872,140 @@ $('#clipFromPc').onclick = async () => {
     $('#clipHint').textContent = copied ? 'Copiado en el iPhone.' : 'Texto seleccionado: mantén pulsado y elige «Copiar».';
   } catch { toast('No se pudo leer el portapapeles del PC'); }
 };
+
+// ---------- remote control: touchpad + keyboard ----------
+let ws = null, wsWanted = false, wsPc = null, pendMove = null, moveRaf = 0;
+async function loadControl() {
+  const pc = current;
+  let allowed = false;
+  try { allowed = !!(await (await fetchT(pc.url + '/api/info', {}, 3000)).json()).control; } catch {}
+  if (pc !== current) return;
+  $('#controlCard').hidden = !allowed;
+}
+function wsSend(msg) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); }
+function connectRemote() {
+  if (!wsWanted || !current?.token) return;
+  wsPc = current;
+  const url = current.url.replace(/^http/, 'ws') + '/api/input?t=' + encodeURIComponent(current.token);
+  try { ws = new WebSocket(url); } catch { ws = null; return; }
+  ws.onopen = () => { $('#remoteDot').classList.remove('off'); };
+  ws.onclose = () => {
+    $('#remoteDot').classList.add('off');
+    ws = null;
+    if (wsWanted) setTimeout(connectRemote, 1200);
+  };
+  ws.onerror = () => {};
+}
+function openRemote() {
+  if (!current?.token) return;
+  $('#remoteTitle').textContent = 'Touchpad · ' + current.name;
+  $('#remote').hidden = false;
+  document.body.style.overflow = 'hidden';
+  wsWanted = true;
+  if (!ws || wsPc !== current) { if (ws) ws.close(); connectRemote(); }
+}
+function closeRemote() {
+  $('#remote').hidden = true;
+  document.body.style.overflow = '';
+  wsWanted = false;
+  $('#kbdSink').blur();
+  if (ws) ws.close();
+}
+$('#openRemote').innerHTML = svg('<rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/>', 20) + 'Ratón y teclado';
+$('#openRemote').onclick = openRemote;
+$('#remoteClose').onclick = closeRemote;
+
+// pointer movement: coalesced to one message per animation frame, with acceleration
+function queueMove(dx, dy) {
+  const speed = Math.hypot(dx, dy);
+  const gain = 1.4 + Math.min(speed, 40) * 0.09;   // slow = precise, fast = covers the screen
+  if (!pendMove) pendMove = { dx: 0, dy: 0 };
+  pendMove.dx += dx * gain; pendMove.dy += dy * gain;
+  if (!moveRaf) moveRaf = requestAnimationFrame(() => {
+    moveRaf = 0;
+    const m = pendMove; pendMove = null;
+    if (m && (Math.abs(m.dx) >= .5 || Math.abs(m.dy) >= .5)) wsSend({ t: 'move', dx: Math.round(m.dx), dy: Math.round(m.dy) });
+  });
+}
+const pad = $('#pad');
+let tStart = 0, tMoved = 0, tMax = 0, last = null, lastTap = 0, dragging = false, scrollRest = 0;
+const center = touches => { let x = 0, y = 0; for (const t of touches) { x += t.clientX; y += t.clientY; } return { x: x / touches.length, y: y / touches.length }; };
+pad.addEventListener('touchstart', e => {
+  e.preventDefault();
+  if (e.touches.length === 1) {
+    tStart = Date.now(); tMoved = 0; tMax = 1;
+    if (tStart - lastTap < 300) { dragging = true; pad.classList.add('dragging'); wsSend({ t: 'down', b: 'left' }); }
+  }
+  tMax = Math.max(tMax, e.touches.length);
+  last = center(e.touches);
+  pad.classList.add('active');
+}, { passive: false });
+pad.addEventListener('touchmove', e => {
+  e.preventDefault();
+  const c = center(e.touches);
+  const dx = c.x - last.x, dy = c.y - last.y;
+  last = c;
+  tMoved += Math.abs(dx) + Math.abs(dy);
+  if (e.touches.length >= 2) {
+    scrollRest += -dy / 28;                     // finger up = scroll down, like an iPhone
+    const n = Math.trunc(scrollRest * 4) / 4;
+    if (n) { scrollRest -= n; wsSend({ t: 'scroll', dy: n }); }
+  } else queueMove(dx, dy);
+}, { passive: false });
+pad.addEventListener('touchend', e => {
+  e.preventDefault();
+  if (e.touches.length) { last = center(e.touches); return; }
+  pad.classList.remove('active');
+  const quick = Date.now() - tStart < 250 && tMoved < 10;
+  if (dragging) { dragging = false; pad.classList.remove('dragging'); wsSend({ t: 'up', b: 'left' }); lastTap = 0; return; }
+  if (quick) {
+    if (tMax >= 2) { wsSend({ t: 'click', b: 'right' }); lastTap = 0; }
+    else { wsSend({ t: 'click', b: 'left' }); lastTap = Date.now(); }
+  }
+}, { passive: false });
+pad.addEventListener('touchcancel', () => {
+  pad.classList.remove('active');
+  if (dragging) { dragging = false; pad.classList.remove('dragging'); wsSend({ t: 'up', b: 'left' }); }
+});
+// desktop browsers: mouse drag on the pad also works (handy for testing)
+let mDown = null;
+pad.addEventListener('mousedown', e => { mDown = { x: e.clientX, y: e.clientY, t: Date.now(), moved: 0 }; });
+window.addEventListener('mousemove', e => { if (!mDown) return; const dx = e.clientX - mDown.x, dy = e.clientY - mDown.y; mDown.x = e.clientX; mDown.y = e.clientY; mDown.moved += Math.abs(dx) + Math.abs(dy); queueMove(dx, dy); });
+window.addEventListener('mouseup', () => { if (mDown && mDown.moved < 6 && Date.now() - mDown.t < 300) wsSend({ t: 'click', b: 'left' }); mDown = null; });
+$('#btnLeft').onclick = () => wsSend({ t: 'click', b: 'left' });
+$('#btnRight').onclick = () => wsSend({ t: 'click', b: 'right' });
+
+// keyboard: a hidden textarea receives the iPhone keyboard; a one-space baseline detects backspace
+const KEYS = [
+  ['Esc', { k: 'esc' }], ['Tab', { k: 'tab' }], ['⌫', { k: 'backspace' }], ['Intro', { k: 'enter' }],
+  ['←', { k: 'left' }], ['↑', { k: 'up' }], ['↓', { k: 'down' }], ['→', { k: 'right' }],
+  ['Win', { k: 'win' }], ['Copiar', { k: 'c', m: ['ctrl'] }], ['Pegar', { k: 'v', m: ['ctrl'] }],
+  ['Deshacer', { k: 'z', m: ['ctrl'] }], ['Todo', { k: 'a', m: ['ctrl'] }], ['Alt+Tab', { k: 'tab', m: ['alt'] }],
+  ['Escritorio', { k: 'd', m: ['win'] }], ['Cerrar', { k: 'f4', m: ['alt'] }],
+];
+for (const [label, key] of KEYS) {
+  const b = el(`<button type="button">${esc(label)}</button>`);
+  b.onclick = () => wsSend({ t: 'key', ...key });
+  $('#keys').appendChild(b);
+}
+const sink = $('#kbdSink');
+const BASE = ' ';
+let composing = false;
+function resetSink() { sink.value = BASE; sink.setSelectionRange(1, 1); }
+$('#kbBtn').onclick = () => { resetSink(); sink.focus(); };
+sink.addEventListener('compositionstart', () => { composing = true; });
+sink.addEventListener('compositionend', () => { composing = false; flushSink(); });
+sink.addEventListener('input', () => { if (!composing) flushSink(); });
+function flushSink() {
+  const v = sink.value;
+  if (v.length < BASE.length) { wsSend({ t: 'key', k: 'backspace' }); }
+  else if (v !== BASE) {
+    const text = v.startsWith(BASE) ? v.slice(BASE.length) : v;
+    if (text) wsSend({ t: 'text', s: text });
+  }
+  resetSink();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && ws) ws.close(); else if (!document.hidden && wsWanted && !ws) connectRemote(); });
 
 // ---------- what the PC is playing ----------
 const ICON_PLAY = '<path d="M7 4.5v15l13-7.5z" fill="currentColor"/>';

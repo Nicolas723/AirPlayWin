@@ -31,6 +31,7 @@ public partial class SettingsWindow : Window
         ShowOnMirror.IsChecked = settings.ShowOnMirror;
         AutoFit.IsChecked = settings.AutoFitWindow;
         RequirePin.IsChecked = settings.RequirePin;
+        AllowRemoteControl.IsChecked = settings.AllowRemoteControl;
         VersionText.Text = $"AirPlayWin {UpdateChecker.CurrentVersion.ToString(3)}";
         UpdatePairedInfo();
         UpdateFileDevicesInfo();
@@ -95,6 +96,7 @@ public partial class SettingsWindow : Window
         _settings.ShowOnMirror = ShowOnMirror.IsChecked == true;
         _settings.AutoFitWindow = AutoFit.IsChecked == true;
         _settings.RequirePin = RequirePin.IsChecked == true;
+        _settings.AllowRemoteControl = AllowRemoteControl.IsChecked == true;
         _settings.AudioDeviceId = audio;
         _settings.Save();
         try { StartupManager.Set(StartWithWindows.IsChecked == true); }

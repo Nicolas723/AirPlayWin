@@ -112,6 +112,18 @@ La tarjeta **Audio del PC** cambia el sonido del PC desde el iPhone:
 
 El cambio es inmediato, también con la música sonando. Si conectas unos auriculares nuevos, toca ↻ para actualizar la lista.
 
+### Controlar el PC: ratón y teclado
+
+En **Controlar el PC → Ratón y teclado** el iPhone se convierte en touchpad:
+- **Un dedo**: mover el ratón · **toque**: clic · **toque con dos dedos**: clic derecho.
+- **Dos dedos arrastrando**: desplazarse (scroll).
+- **Toca dos veces y mantén**: arrastrar (seleccionar texto, mover ventanas).
+- **Teclado**: abre el teclado del iPhone y escribe en el PC (tildes, ñ y emoji incluidos). Debajo hay teclas rápidas: Esc, Tab, flechas, Win, Copiar, Pegar, Deshacer, Alt+Tab, Escritorio y Cerrar ventana.
+
+Se puede desactivar en **Ajustes → Seguridad → Permitir controlar el PC desde el iPhone**. Solo funciona en dispositivos vinculados.
+
+> Windows no deja controlar ventanas abiertas como administrador (por ejemplo, el Administrador de tareas) a menos que AirPlayWin también se ejecute como administrador.
+
 <a id="atajo"></a>
 ## Atajo de iOS: enviar desde «Compartir»
 

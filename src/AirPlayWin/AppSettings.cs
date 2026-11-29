@@ -21,6 +21,8 @@ public sealed class AppSettings
     public bool CheckUpdates { get; set; } = true;
     /// <summary>Download new versions in the background and install them (installed copies only).</summary>
     public bool AutoInstallUpdates { get; set; } = true;
+    /// <summary>Paired phones may use the mouse/keyboard, presentation remote and power controls.</summary>
+    public bool AllowRemoteControl { get; set; } = true;
 
     public static string PairingRegisterPath => Path.Combine(Folder, "paired-devices.register");
     public static string RecordingsFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "AirPlayWin");

@@ -67,6 +67,9 @@ public sealed class FileShareServer : IAsyncDisposable
 
     /// <summary>Reads the PC clipboard text (set by the UI; must marshal to the UI thread).</summary>
     public Func<Task<string?>>? GetPcClipboard { get; set; }
+    /// <summary>Whether paired devices may control the mouse and keyboard (setting, checked on every request).</summary>
+    public Func<bool>? RemoteControlAllowed { get; set; }
+
     /// <summary>AirPlayWin's output device (for /api/audio); null = only the Windows controls are offered.</summary>
     public IAppAudioOutput? AppAudio { get; set; }
 
@@ -151,6 +154,7 @@ public sealed class FileShareServer : IAsyncDisposable
             k.Limits.MaxRequestBodySize = null;   // videos can be several GB
         });
         var app = builder.Build();
+        app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(15) });
 
         app.Use(async (ctx, next) =>
         {
@@ -213,6 +217,7 @@ public sealed class FileShareServer : IAsyncDisposable
             host = Discovery?.HostName,
             port = Port,
             version = Services.UpdateChecker.CurrentVersion.ToString(3),
+            control = RemoteControlAllowed?.Invoke() ?? false,
         }));
 
         app.MapPost("/api/pair", async (HttpContext ctx) =>
@@ -269,6 +274,62 @@ public sealed class FileShareServer : IAsyncDisposable
             if (text.Length > 100_000) return Results.BadRequest("too long");
             if (text.Length > 0) ClipboardReceived?.Invoke(text);
             return Results.Ok();
+        });
+
+        // ---------- mouse & keyboard (touchpad, keyboard, presentation remote) ----------
+        app.Map("/api/input", async (HttpContext ctx) =>
+        {
+            if (RemoteControlAllowed?.Invoke() != true)
+            {
+                ctx.Response.StatusCode = 403;
+                await ctx.Response.WriteAsJsonAsync(new { error = "disabled" });
+                return;
+            }
+            var input = new Services.PcInput();
+            if (ctx.WebSockets.IsWebSocketRequest)
+            {
+                // touchpad: one message per gesture step, low latency
+                using var ws = await ctx.WebSockets.AcceptWebSocketAsync();
+                AppLog.Write($"pc input: remote control connected from {ctx.Connection.RemoteIpAddress}");
+                var buf = new byte[16 * 1024];
+                try
+                {
+                    while (ws.State == System.Net.WebSockets.WebSocketState.Open)
+                    {
+                        var r = await ws.ReceiveAsync(buf, ctx.RequestAborted);
+                        if (r.MessageType == System.Net.WebSockets.WebSocketMessageType.Close) break;
+                        if (!r.EndOfMessage || r.Count == 0) continue;   // messages are tiny; ignore oversized ones
+                        if (RemoteControlAllowed?.Invoke() != true) break;
+                        try
+                        {
+                            using var doc = System.Text.Json.JsonDocument.Parse(buf.AsMemory(0, r.Count));
+                            if (doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Array)
+                                foreach (var m in doc.RootElement.EnumerateArray()) input.Handle(m);
+                            else input.Handle(doc.RootElement);
+                        }
+                        catch (System.Text.Json.JsonException) { }
+                    }
+                }
+                catch (Exception ex) when (ex is OperationCanceledException or System.Net.WebSockets.WebSocketException) { }
+                finally
+                {
+                    input.ReleaseAll();
+                    AppLog.Write("pc input: remote control disconnected");
+                }
+                return;
+            }
+            if (!HttpMethods.IsPost(ctx.Request.Method)) { ctx.Response.StatusCode = 405; return; }
+            // single commands (presentation remote, special keys)
+            try
+            {
+                using var doc = await System.Text.Json.JsonDocument.ParseAsync(ctx.Request.Body, cancellationToken: ctx.RequestAborted);
+                if (doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Array)
+                    foreach (var m in doc.RootElement.EnumerateArray()) input.Handle(m);
+                else input.Handle(doc.RootElement);
+                input.ReleaseAll();
+                ctx.Response.StatusCode = 204;
+            }
+            catch (System.Text.Json.JsonException) { ctx.Response.StatusCode = 400; }
         });
 
         // ---------- what the PC is playing (Windows media controls) ----------

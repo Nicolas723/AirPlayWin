@@ -219,6 +219,7 @@ public partial class MainWindow : Window
             }).Task;
             _share.ClipboardReceived += text => Ui(() => OnClipboardFromPhone(text));
             _share.AppAudio = new AppAudioOutput(this);
+            _share.RemoteControlAllowed = () => _settings.AllowRemoteControl;
             _shareWatcher = new FileSystemWatcher(_share.Folder) { EnableRaisingEvents = true };
             _shareWatcher.Created += (_, _) => Ui(RefreshRecentFiles);
             _shareWatcher.Deleted += (_, _) => Ui(RefreshRecentFiles);
