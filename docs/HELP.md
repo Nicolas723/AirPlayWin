@@ -1,0 +1,188 @@
+# AirPlayWin Help
+
+<p><b>English</b> · <a href="AYUDA.md">Español</a> · <a href="../README.md">Back to README</a></p>
+
+A complete guide to installing, setting up and getting the most out of AirPlayWin. If something isn't working, jump to [Troubleshooting](#troubleshooting).
+
+**Contents**
+1. [Installation](#installation)
+2. [Getting started](#getting-started)
+3. [Screen mirroring](#screen-mirroring)
+4. [Music & audio](#music--audio)
+5. [File sharing app on the iPhone](#file-sharing-app-on-the-iphone)
+6. [iOS Shortcut: send from the Share sheet](#shortcut)
+7. [Settings](#settings)
+8. [Security & privacy](#security--privacy)
+9. [Troubleshooting](#troubleshooting)
+10. [FAQ](#faq)
+11. [Logs & bug reports](#logs--bug-reports)
+
+---
+
+## Installation
+
+**Requirements:** Windows 10 version 2004 (build 19041) or later, 64-bit. Recommended: a GPU with H.264 hardware decoding (any recent NVIDIA, AMD or Intel).
+
+| Option | When to use it |
+|---|---|
+| **Installer** `AirPlayWin-x.y.z-setup.exe` | Recommended. Creates shortcuts, the Windows Firewall rule and (optionally) start with Windows. |
+| **Portable** `AirPlayWin-x.y.z-portable.zip` | No install: extract and run `AirPlayWin.exe`. Windows asks for network access the first time — click **Allow**. |
+
+Download them from [Releases](https://github.com/Nicolas723/AirPlayWin/releases/latest). Everything is bundled: no .NET or GStreamer install needed.
+
+> **SmartScreen warning:** the installer isn't code-signed yet, so Windows may show "Windows protected your PC". Click **More info → Run anyway**.
+
+**Uninstall:** *Windows Settings → Apps → AirPlayWin → Uninstall*. The firewall rule is removed automatically. Your settings stay in `%APPDATA%\AirPlayWin` in case you reinstall.
+
+## Getting started
+
+1. Open AirPlayWin. You'll see the receiver name (default **AirPlay-PC**) and "online · ready to receive".
+2. Connect the iPhone/iPad and the PC to **the same Wi-Fi network** (the PC may be wired to the same router).
+3. Closing the window keeps AirPlayWin **running in the system tray**. To quit: right-click the tray icon → **Exit**.
+
+Rename the receiver under **Receiver name → Save and restart**.
+
+## Screen mirroring
+
+**On the iPhone:** open **Control Center** → **Screen Mirroring** → pick your PC.
+
+| Action | How |
+|---|---|
+| Full screen | **F11** or the title bar button · **Esc** to leave |
+| Always on top | Pin button in the title bar (shown while mirroring) |
+| Record | Record button or **Ctrl+R** · saved to `Videos\AirPlayWin` (MP4) |
+| Screenshot | Camera button or **Ctrl+S** · saved to `Pictures\AirPlayWin` (PNG) |
+
+- The window adapts to the iPhone's shape (portrait/landscape). Turn it off in **Settings → Fit window to the iPhone**.
+- **Photos and videos from the gallery** are shown the same way: open them in Photos while mirroring.
+- You can start recording at any point of the session; recordings always start clean.
+
+## Music & audio
+
+**On the iPhone:** tap the **AirPlay** icon in any music app and pick your PC.
+
+- Cover art, title, artist and progress are shown.
+- **⏮ ⏯ ⏭** buttons control the iPhone's playback.
+- Keyboard **media keys** and the Windows media flyout control it too.
+- The volume slider sets the **PC-side** volume.
+- Choose specific speakers/headphones in **Settings → Audio output**.
+
+> There's **~1–2 s of delay** on play/pause in music mode — iOS sends audio ahead of time (a HomePod or Apple TV behaves the same).
+
+## File sharing app on the iPhone
+
+Send photos, videos and files between iPhone and PC and share the clipboard — no cables, no third-party apps.
+
+### Install it (once)
+
+1. On the PC, scan the **QR code** in the **File sharing** card with the iPhone camera.
+2. Safari opens and shows **"Device paired"**.
+3. Tap **Share** → **Add to Home Screen** → **Add**.
+
+From then on open **AirPlayWin** from its icon, like an app — no more scanning.
+
+### Use it
+
+- **Send to:** the AirPlayWin PCs on your network are listed at the top. Tap the one you want.
+- **Send to the PC:** photos, videos or any file, saved to `Downloads\AirPlayWin` on the chosen PC.
+- **Clipboard:** type/paste text and tap **Send to PC**, or **Get from PC** to receive what you copied on the PC.
+- **On the PC:** the files in that folder, ready to download. To send files from the PC to the iPhone, drop them on the PC app's *File sharing* card or use **Add**.
+
+### Pair another PC
+
+Other PCs running AirPlayWin show up in **Send to** automatically. The first time you tap a new one, enter the **6-digit code** shown in its *Pairing code* box (it changes every 2 minutes).
+
+### Stable address
+
+The PC announces itself as **`<name>-airplaywin.local`** (shown in the *File sharing* card), so the icon keeps working when the router changes the PC's IP.
+
+> The iPhone app is loaded from the PC you installed it from: **that PC must be on** to open it.
+
+<a id="shortcut"></a>
+## iOS Shortcut: send from the Share sheet
+
+With a Shortcut you can tap **Share → Send to PC** in Photos or Files without opening AirPlayWin.
+
+### 1. Copy the values
+
+In the iPhone file app, pick the PC in **Send to** and tap **More → Set up Shortcut** (*Configurar Atajo*). You'll get:
+- **URL**, e.g. `http://nykz-airplaywin.local:8090/api/upload`
+- **X-Token**, your credential for that PC
+
+### 2. Create the Shortcut
+
+In the **Shortcuts** app tap **+** and name it **"Send to PC"**.
+
+1. Tap **ⓘ** and enable **Show in Share Sheet**. Types: **Images**, **Media** and **Files**.
+2. Add **Repeat with Each** over the **Shortcut Input**.
+3. Inside the *Repeat* block:
+   1. **Get Details of Files** → **Name** of *Repeat Item*.
+   2. **Get Details of Files** → **File Extension** of *Repeat Item*.
+   3. **Text**: *Name*, a dot, *File Extension* (`Name.Extension`).
+   4. **URL Encode** that *Text*.
+   5. **Get Contents of URL**:
+      - **URL:** the one you copied
+      - **Method:** `POST`
+      - **Headers:** `X-Token` → the copied credential · `X-File-Name` → *URL Encoded Text*
+      - **Request Body:** **File** → *Repeat Item*
+4. After the block, add **Show Notification** "Sent to PC ✓".
+
+### 3. Use it
+
+Select photos/files → **Share** → **Send to PC**. The first time, iOS asks permission to connect: choose **Always Allow**.
+
+**Tips:** add **Convert Image → JPEG** first if you prefer JPG over HEIC · duplicate the Shortcut for another PC · if you revoke devices on the PC, pair again and copy the new credential.
+
+## Settings
+
+Open **More settings…** in the main window.
+
+| Setting | What it does |
+|---|---|
+| Start with Windows | The receiver is available in the tray when the PC starts |
+| Start minimized | Starts hidden in the tray |
+| Check for updates | Shows a notice in the title bar when a new version is out |
+| Show when mirroring | Brings the window to the front when mirroring starts |
+| Fit window to the iPhone | Adapts the window shape to the device |
+| Audio output | Speakers, headphones or sound card *(restart required)* |
+| Ask new devices for a PIN | See [Security](#security--privacy) *(restart required)* |
+| Paired devices / File access | Forget AirPlay devices or revoke iPhones paired with the file app |
+
+The **paw** 🐾 button in the title bar shows or hides the mascot.
+
+## Security & privacy
+
+- **Everything stays on your local network.** AirPlayWin sends nothing to the internet (it only checks GitHub for updates, if enabled).
+- **AirPlay PIN:** with **Ask new devices for a PIN**, the first connection of an iPhone shows a 4-digit code on the PC to type on the iPhone. It's remembered afterwards.
+- **File app:** every paired iPhone has its own credential; the PC only stores a hash. Revoke them all in **Settings → File access from the iPhone → Revoke**.
+- **Pairing code:** changes every 2 minutes, works once and locks after repeated failures.
+
+## Troubleshooting
+
+**The PC doesn't show up on the iPhone** — same network (not a guest network), no VPN, restart AirPlayWin.
+
+**The PC shows up but never connects** — Windows Firewall is blocking it (common with the portable version if the network prompt was dismissed). Open *Windows Defender Firewall with Advanced Security → Inbound Rules*, find **AirPlayWin** and set it to **Allow the connection**, or reinstall with the setup.
+
+**Black video window** — update the GPU driver. Multi-GPU / virtual display setups are already handled via a Direct3D 11 path; if it persists, open an issue with your `core.log`.
+
+**The iPhone file app won't open** — the PC you installed it from must be on with AirPlayWin running. If your network blocks `.local` names, open the page by IP (hover the address on the PC) and add `&stay=1`.
+
+**The Shortcut fails** — 401 means the credential was revoked: copy it again from **More → Set up Shortcut**. Check the method is **POST** and the body is **File**.
+
+**Recording** — only available while **mirroring**; files are in `Videos\AirPlayWin`.
+
+## FAQ
+
+**Netflix, Disney+, Crunchyroll…?** Their video is DRM-protected and only sent to Apple-certified receivers; through mirroring these apps usually black out the video on purpose.
+
+**YouTube?** Yes, via screen mirroring.
+
+**Seeking a song from the PC?** Not possible: iOS rejects it. Play/pause, next/previous and volume work.
+
+**Android?** No — AirPlay is an Apple protocol (iPhone, iPad, Mac).
+
+**Free?** Yes, and open source (GPL-3.0). No time limits or subscriptions.
+
+## Logs & bug reports
+
+Logs live in `%LOCALAPPDATA%\AirPlayWin\logs\`: `core.log` (AirPlay receiver) and `app.log` (app). To report a bug, open an [issue](https://github.com/Nicolas723/AirPlayWin/issues) with your Windows and iOS versions, what you were doing, and both files.

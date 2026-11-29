@@ -188,6 +188,19 @@
   .sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .sheet-actions .btn { width: 100%; }
 
+  .more { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .more .btn { width: 100%; margin-top: 0; }
+  a.btn { text-decoration: none; }
+  .field { margin: 0 0 12px; }
+  .field label { display: block; font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0 0 6px; }
+  .field-row { display: flex; gap: 8px; }
+  .field-row input { flex: 1; min-width: 0; border-radius: 12px; border: 1px solid var(--line); background: var(--subtle); color: var(--fg);
+                     padding: 10px 12px; font: 13px/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  .field-row .btn { margin-top: 0; padding: 0 14px; }
+  .steps { margin: 4px 0 14px; padding-left: 20px; color: var(--muted); font-size: 14px; }
+  .steps li { margin: 4px 0; }
+  .steps b { color: var(--fg); }
+  .sheet.tall { max-height: calc(100vh - 40px); overflow-y: auto; }
   .toast { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translate(-50%, 140%);
            background: var(--fg); color: var(--bg); padding: 12px 18px; border-radius: 14px; font-size: 14px; font-weight: 600;
            box-shadow: 0 10px 30px rgba(0, 0, 0, .25); display: flex; align-items: center; gap: 8px; transition: transform .35s cubic-bezier(.2, .8, .2, 1);
@@ -274,6 +287,15 @@
       </div>
       <div id="files"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
     </section>
+
+    <section class="card" aria-labelledby="moreTitle">
+      <div class="card-head"><h2 id="moreTitle">Más</h2></div>
+      <div class="more">
+        <button class="btn secondary" id="shortcutBtn" type="button"></button>
+        <a class="btn secondary" id="helpBtn" href="https://github.com/Nicolas723/AirPlayWin/blob/main/docs/AYUDA.md" target="_blank" rel="noopener"></a>
+      </div>
+      <p class="hint">Con el Atajo envías desde <b>Compartir</b> en Fotos o Archivos, sin abrir esta app.</p>
+    </section>
   </div>
 
   <!-- not paired yet with the PC serving this page -->
@@ -309,12 +331,41 @@
   </form>
 </div>
 
+<!-- iOS Shortcut setup -->
+<div class="sheet-wrap" id="shortcutSheet" hidden>
+  <div class="sheet tall" role="dialog" aria-labelledby="scTitle">
+    <h3 id="scTitle">Atajo «Enviar al PC»</h3>
+    <p>Crea un Atajo en la app <b>Atajos</b> para enviar desde el menú <b>Compartir</b>. Copia estos dos valores en él:</p>
+    <div class="field">
+      <label for="scUrl">URL (acción «Obtener contenido de URL»)</label>
+      <div class="field-row"><input id="scUrl" readonly><button class="btn secondary" type="button" data-copy="scUrl">Copiar</button></div>
+    </div>
+    <div class="field">
+      <label for="scToken">Encabezado X-Token</label>
+      <div class="field-row"><input id="scToken" readonly><button class="btn secondary" type="button" data-copy="scToken">Copiar</button></div>
+    </div>
+    <ol class="steps">
+      <li>Atajos → <b>+</b> → en <b>ⓘ</b> activa <b>Mostrar en hoja de compartir</b> (Imágenes, Multimedia, Archivos).</li>
+      <li><b>Repetir con cada elemento</b> de la <b>Entrada del atajo</b>.</li>
+      <li>Dentro: <b>Obtener detalles de archivos</b> → Nombre y Extensión, únelos en un <b>Texto</b> («Nombre.Extensión») y aplica <b>Codificar URL</b>.</li>
+      <li><b>Obtener contenido de URL</b>: la URL de arriba, método <b>POST</b>, encabezados <b>X-Token</b> (el de arriba) y <b>X-File-Name</b> (el texto codificado), cuerpo <b>Archivo</b> → <i>Elemento de repetición</i>.</li>
+      <li>Al final, <b>Mostrar notificación</b> «Enviado al PC».</li>
+    </ol>
+    <p>La credencial da acceso a este PC: no la compartas. Puedes revocarla desde Ajustes en el PC.</p>
+    <div class="sheet-actions">
+      <a class="btn secondary" href="https://github.com/Nicolas723/AirPlayWin/blob/main/docs/AYUDA.md#atajo" target="_blank" rel="noopener">Guía completa</a>
+      <button class="btn" type="button" id="scClose">Listo</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 const $ = s => document.querySelector(s);
 const ORIGIN = location.origin;
 const STAY = new URLSearchParams(location.search).has('stay');   // read before the URL is rewritten
+const OPEN_SHORTCUT = location.hash === '#atajo';                 // deep link: open the Shortcut setup
 const DEVICE = /iPad/.test(navigator.userAgent) ? 'iPad' : /iPhone/.test(navigator.userAgent) ? 'iPhone' : 'Navegador';
 
 // ---------- helpers ----------
@@ -402,6 +453,7 @@ async function boot() {
   await loadPeers();
   const wanted = store.get('selected', null);
   select(pcs.find(p => p.id === wanted && p.token) || pcs[0], true);
+  if (OPEN_SHORTCUT && current?.token) $('#shortcutBtn').click();
   setInterval(loadPeers, 15000);
   setInterval(() => refresh(), 5000);
 }
@@ -674,6 +726,30 @@ $('#clipFromPc').onclick = async () => {
     $('#clipHint').textContent = copied ? 'Copiado en el iPhone.' : 'Texto seleccionado: mantén pulsado y elige «Copiar».';
   } catch { toast('No se pudo leer el portapapeles del PC'); }
 };
+
+// ---------- iOS Shortcut setup / help ----------
+$('#shortcutBtn').innerHTML = svg('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', 18) + 'Configurar Atajo';
+$('#helpBtn').innerHTML = svg('<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/>', 18) + 'Ayuda';
+$('#shortcutBtn').onclick = () => {
+  if (!current?.token) return;
+  // prefer the stable *.local name for this PC so the Shortcut survives IP changes
+  const base = current.self && originInfo?.host ? `http://${originInfo.host}:${originInfo.port}` : current.url;
+  $('#scTitle').textContent = 'Atajo «Enviar a ' + current.name + '»';
+  $('#scUrl').value = base + '/api/upload';
+  $('#scToken').value = current.token;
+  $('#shortcutSheet').hidden = false;
+};
+$('#scClose').onclick = () => { $('#shortcutSheet').hidden = true; };
+document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+  const input = $('#' + b.dataset.copy);
+  let ok = false;
+  try { await navigator.clipboard.writeText(input.value); ok = true; } catch {}
+  if (!ok) {   // plain-http pages have no async clipboard on iOS: copy from a selection instead
+    input.focus(); input.setSelectionRange(0, input.value.length);
+    try { ok = document.execCommand('copy'); } catch {}
+  }
+  toast(ok ? 'Copiado' : 'Mantén pulsado el campo y elige «Copiar»');
+});
 
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { loadPeers(); refresh(true); } });
 boot();

@@ -708,6 +708,8 @@ public partial class MainWindow : Window
 
     // ---------- mascot ----------
 
+    private void Help_Click(object sender, RoutedEventArgs e) => AppLinks.Open(AppLinks.Help);
+
     private void PetToggle_Click(object sender, RoutedEventArgs e)
     {
         _settings.PetEnabled = !_settings.PetEnabled;

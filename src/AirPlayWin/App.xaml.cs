@@ -75,6 +75,7 @@ public partial class App : Application
     {
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("Abrir", null, (_, _) => _window?.BringToFront());
+        menu.Items.Add("Ayuda", null, (_, _) => Services.AppLinks.Open(Services.AppLinks.Help));
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Salir", null, (_, _) => ExitApp());
 

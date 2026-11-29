@@ -15,7 +15,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/Nicolas723/AirPlayWin?label=licencia&color=0a0a0a" alt="Licencia GPL-3.0"></a>
 </p>
 
-<p align="center"><a href="README.md">English</a> · <b>Español</b></p>
+<p align="center"><a href="README.md">English</a> · <b>Español</b> · <a href="docs/AYUDA.md"><b>📖 Ayuda y guías</b></a></p>
 
 <p align="center"><img src="docs/screenshots/main.png" width="860" alt="Ventana principal de AirPlayWin"></p>
 
@@ -26,6 +26,7 @@
 - **Música** — carátula, título, artista y progreso; botones ⏮ ⏯ ⏭ que controlan el iPhone; volumen en el PC.
 - **Teclas multimedia** — la canción aparece en el panel multimedia de Windows y las teclas del teclado controlan el iPhone.
 - **App para compartir archivos** — escanea el QR una sola vez y añade la web app a la pantalla de inicio del iPhone. Desde entonces se abre como una app, muestra todos los PCs con AirPlayWin de tu red y envía fotos, vídeos o cualquier archivo al que elijas (otros PCs se vinculan con un código de 6 dígitos). También puedes descargar lo que arrastres a la app del PC.
+- **Atajo para «Compartir»** — envía desde *Compartir* en Fotos o Archivos sin abrir la app (configuración guiada y copia con un toque).
 - **Portapapeles compartido** — pasa textos y enlaces entre iPhone y PC desde la misma página.
 - **Galería** — las fotos y vídeos de la app Fotos se ven en el PC (mediante duplicación).
 - **Privacidad y seguridad** — todo queda en tu red local; PIN opcional para dispositivos nuevos; clave única por sesión para la página de archivos.
@@ -51,6 +52,8 @@
    - **Archivos:** escanea una vez el QR de AirPlayWin y luego *Compartir → Añadir a pantalla de inicio*
 
 **Requisitos:** Windows 10 versión 2004 (compilación 19041) o posterior, x64. Se recomienda una GPU con decodificación H.264 por hardware.
+
+📖 **Guías paso a paso** (app de archivos, Atajo de iOS, ajustes, solución de problemas): [docs/AYUDA.md](docs/AYUDA.md)
 
 <details>
 <summary><b>Solución de problemas</b></summary>

@@ -110,7 +110,12 @@
 
                 <!-- actions -->
                 <DockPanel Margin="0,22,0,0">
-                    <TextBlock x:Name="VersionText" DockPanel.Dock="Left" Foreground="{StaticResource Subtle}" FontSize="12" VerticalAlignment="Center"/>
+                    <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                        <TextBlock x:Name="VersionText" Foreground="{StaticResource Subtle}" FontSize="12"/>
+                        <TextBlock FontSize="12" Margin="0,2,0,0">
+                            <Hyperlink Click="HelpLink_Click" Foreground="{StaticResource Fg}">Ayuda y guías</Hyperlink>
+                        </TextBlock>
+                    </StackPanel>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                         <Button Style="{StaticResource FlatButton}" Content="Cancelar" Click="Cancel_Click" Margin="0,0,10,0" IsCancel="True"/>
                         <Button Style="{StaticResource PrimaryButton}" Content="Guardar" Click="Save_Click" IsDefault="True"/>

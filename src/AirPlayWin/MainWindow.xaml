@@ -73,6 +73,9 @@
                         ToolTip="Mantener siempre encima" AutomationProperties.Name="Mantener la ventana siempre encima">
                     <TextBlock x:Name="TopmostIcon" Style="{StaticResource Icon}" Text="&#xE718;" FontSize="13"/>
                 </Button>
+                <Button Style="{StaticResource CaptionButton}" Click="Help_Click" ToolTip="Ayuda y guías" AutomationProperties.Name="Ayuda">
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE897;" FontSize="14"/>
+                </Button>
                 <Button x:Name="PetToggleButton" Style="{StaticResource CaptionButton}" Click="PetToggle_Click"
                         ToolTip="Mascota: activar / desactivar" AutomationProperties.Name="Mostrar u ocultar la mascota">
                     <Viewbox Width="16" Height="16">
