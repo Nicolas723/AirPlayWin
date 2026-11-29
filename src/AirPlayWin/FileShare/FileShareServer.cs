@@ -70,6 +70,9 @@ public sealed class FileShareServer : IAsyncDisposable
 
     /// <summary>Reads the PC clipboard text (set by the UI; must marshal to the UI thread).</summary>
     public Func<Task<string?>>? GetPcClipboard { get; set; }
+    /// <summary>Raised (on a server thread) when the phone ends an app from the task manager: process name.</summary>
+    public event Action<string>? TaskEnded;
+
     /// <summary>Raised (on a server thread) when the phone runs an action-pad button: action name.</summary>
     public event Action<string>? ActionRun;
 
@@ -499,6 +502,22 @@ public sealed class FileShareServer : IAsyncDisposable
             return Services.PcWindows.Act(id, req.Action) ? Results.Ok() : Results.NotFound();
         });
 
+        // ---------- task manager ----------
+        app.MapGet("/api/tasks", () =>
+            RemoteControlAllowed?.Invoke() != true ? Results.Json(new { error = "disabled" }, statusCode: 403)
+            : Results.Json(Services.PcStatus.Tasks().Select(t => new { name = t.Name, desc = t.Description, cpu = t.Cpu, mem = t.Memory, n = t.Processes })));
+
+        app.MapPost("/api/tasks/end", async (HttpContext ctx) =>
+        {
+            if (RemoteControlAllowed?.Invoke() != true) return Results.Json(new { error = "disabled" }, statusCode: 403);
+            TaskRequest? req;
+            try { req = await ctx.Request.ReadFromJsonAsync<TaskRequest>(); }
+            catch (Exception) { return Results.BadRequest(); }
+            var (closed, error) = Services.PcStatus.EndTask(req?.Name ?? "");
+            if (error is null) TaskEnded?.Invoke(req!.Name!);
+            return error is null ? Results.Json(new { closed }) : Results.Json(new { error }, statusCode: 422);
+        });
+
         // ---------- action pad (Stream Deck style) ----------
         app.MapGet("/api/actions", () =>
             RemoteControlAllowed?.Invoke() != true ? Results.Json(new { error = "disabled" }, statusCode: 403)
@@ -680,6 +699,8 @@ public sealed class FileShareServer : IAsyncDisposable
     private sealed record OpenRequest(string? Url);
 
     private sealed record WindowRequest(long? Id, string? Action);
+
+    private sealed record TaskRequest(string? Name);
 
     private sealed record ActionDto(string? Id, string? Name, string? Icon, string? Kind, string? Target);
 

@@ -138,6 +138,10 @@ The **Acciones** card is a *Stream Deck*-style pad: each button does something o
 
 **Controlar el PC → Ventanas** lists the PC's open windows (like Alt+Tab). Tap one to **bring it to the front**, or use its buttons to **minimize**, **maximize** or **close** it (if there are unsaved changes, the app asks on the PC).
 
+### Tasks
+
+**Controlar el PC → Tareas** is a task manager: every open app with its **CPU** and **memory** (processes grouped), with search and sorting by CPU or memory. The **✕** ends a frozen app (asks for confirmation). Windows system processes are protected.
+
 ### Presentations
 
 **Controlar el PC → Presentación** is a remote for PowerPoint, Google Slides or a full-screen PDF: big **Previous** and **Next** buttons, plus **Start** (F5), **From here** (Shift+F5), **Black** (black screen, B) and **Exit** (Esc). A timer at the top starts with *Start* (tap it to reset). The presentation must be the active window on the PC.

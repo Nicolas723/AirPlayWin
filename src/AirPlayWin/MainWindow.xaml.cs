@@ -219,6 +219,7 @@ public partial class MainWindow : Window
             _share.AppAudio = new AppAudioOutput(this);
             _share.RemoteControlAllowed = () => _settings.AllowRemoteControl;
             _share.ActionRun += name => Ui(() => LogActivity("", name, "acción desde el iPhone"));
+            _share.TaskEnded += name => Ui(() => LogActivity("", name + " cerrado", "desde el iPhone"));
             _share.LinkOpened += url => Ui(() => LogActivity("", "Enlace abierto", url, live: true));
             PcPower.Changed += text => Ui(() => LogActivity("", text, "desde el iPhone", live: true));
             _shareWatcher = new FileSystemWatcher(_share.Folder) { EnableRaisingEvents = true };

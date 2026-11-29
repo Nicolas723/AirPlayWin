@@ -138,6 +138,10 @@ En **Controlar el PC → Ratón y teclado** el iPhone se convierte en touchpad:
 
 **Controlar el PC → Ventanas** lista las ventanas abiertas del PC (como Alt+Tab). Toca una para **traerla al frente**, o usa sus botones para **minimizar**, **maximizar** o **cerrar** (si hay cambios sin guardar, la app lo pregunta en el PC).
 
+### Tareas
+
+**Controlar el PC → Tareas** es un administrador de tareas: todas las apps abiertas con su **CPU** y **memoria** (agrupando sus procesos), con buscador y orden por CPU o memoria. La **✕** cierra una app que se colgó (pide confirmación). Los procesos del sistema de Windows están protegidos.
+
 ### Presentaciones
 
 **Controlar el PC → Presentación** es un mando para PowerPoint, Google Slides o un PDF a pantalla completa: botones grandes de **Anterior** y **Siguiente**, y abajo **Empezar** (F5), **Desde aquí** (Mayús+F5), **Negro** (pantalla negra, B) y **Salir** (Esc). Arriba hay un cronómetro que empieza al pulsar *Empezar* (tócalo para reiniciarlo). La presentación tiene que estar en primer plano en el PC.

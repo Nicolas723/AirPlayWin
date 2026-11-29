@@ -6,6 +6,7 @@ namespace AirPlayWin.Services;
 
 public sealed record PcDisk(string Name, string Label, long Free, long Total);
 public sealed record PcTopApp(string Name, double Cpu, long Memory);
+public sealed record PcTask(string Name, string Description, double Cpu, long Memory, int Processes);
 public sealed record PcStatusInfo(
     double Cpu, long MemUsed, long MemTotal,
     int? Battery, bool? Charging, int? BatteryMinutes,
@@ -103,14 +104,25 @@ public static class PcStatus
         return (Math.Max(0, (rx - prev.Value.Rx) / secs), Math.Max(0, (tx - prev.Value.Tx) / secs));
     }
 
-    // ---------- apps using the most CPU (grouped by process name) ----------
+    // ---------- apps by CPU / memory (grouped by process name): top apps + task manager ----------
 
-    private static List<PcTopApp> SampleTopApps()
+    private static readonly Dictionary<string, string> _descriptions = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Every app (processes grouped by name), most CPU first. Thread-safe.</summary>
+    public static List<PcTask> Tasks()
+    {
+        lock (_gate) return SampleApps();
+    }
+
+    private static List<PcTopApp> SampleTopApps() =>
+        SampleApps().Take(5).Select(t => new PcTopApp(t.Name, t.Cpu, t.Memory)).ToList();
+
+    private static List<PcTask> SampleApps()
     {
         long now = Stopwatch.GetTimestamp();
         double wall = _procPrevTicks == 0 ? 0 : (now - _procPrevTicks) / (double)Stopwatch.Frequency;
         var cur = new Dictionary<int, (string Name, TimeSpan Cpu)>();
-        var usage = new Dictionary<string, (double Cpu, long Mem)>(StringComparer.OrdinalIgnoreCase);
+        var usage = new Dictionary<string, (double Cpu, long Mem, int Count, int Pid)>(StringComparer.OrdinalIgnoreCase);
         foreach (var p in Process.GetProcesses())
         {
             using (p)
@@ -119,21 +131,68 @@ public static class PcStatus
                 {
                     if (p.Id is 0 or 4) continue;   // idle, system
                     string name = p.ProcessName;
-                    var t = p.TotalProcessorTime;
-                    cur[p.Id] = (name, t);
+                    long mem = p.WorkingSet64;      // readable without opening the process
                     double cpu = 0;
-                    if (wall > 0 && _procPrev.TryGetValue(p.Id, out var prev) && prev.Name == name)
-                        cpu = (t - prev.Cpu).TotalSeconds / wall / Environment.ProcessorCount * 100;
+                    try
+                    {
+                        var t = p.TotalProcessorTime;   // needs access: fails for protected processes
+                        cur[p.Id] = (name, t);
+                        if (wall > 0 && _procPrev.TryGetValue(p.Id, out var prev) && prev.Name == name)
+                            cpu = (t - prev.Cpu).TotalSeconds / wall / Environment.ProcessorCount * 100;
+                    }
+                    catch (Exception) { }
                     usage.TryGetValue(name, out var u);
-                    usage[name] = (u.Cpu + Math.Max(0, cpu), u.Mem + p.WorkingSet64);
+                    usage[name] = (u.Cpu + Math.Max(0, cpu), u.Mem + mem, u.Count + 1, u.Pid == 0 ? p.Id : u.Pid);
                 }
-                catch (Exception) { /* protected or exited process */ }
+                catch (Exception) { /* exited meanwhile */ }
             }
         }
         _procPrev = cur;
         _procPrevTicks = now;
-        return usage.OrderByDescending(kv => kv.Value.Cpu).ThenByDescending(kv => kv.Value.Mem).Take(5)
-            .Select(kv => new PcTopApp(kv.Key, Math.Round(Math.Min(kv.Value.Cpu, 100), 1), kv.Value.Mem)).ToList();
+        return usage.OrderByDescending(kv => kv.Value.Cpu).ThenByDescending(kv => kv.Value.Mem)
+            .Select(kv => new PcTask(kv.Key, Describe(kv.Key, kv.Value.Pid), Math.Round(Math.Min(kv.Value.Cpu, 100), 1), kv.Value.Mem, kv.Value.Count))
+            .ToList();
+    }
+
+    private static string Describe(string name, int pid)
+    {
+        if (_descriptions.TryGetValue(name, out var d)) return d;
+        d = name;
+        try
+        {
+            using var p = Process.GetProcessById(pid);
+            string? desc = p.MainModule?.FileVersionInfo.FileDescription;
+            if (!string.IsNullOrWhiteSpace(desc)) d = desc.Trim();
+        }
+        catch (Exception) { }
+        _descriptions[name] = d;
+        return d;
+    }
+
+    /// <summary>Windows processes that must never be killed from the phone (plus AirPlayWin itself).</summary>
+    private static readonly HashSet<string> Protected = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "csrss", "wininit", "winlogon", "services", "lsass", "smss", "svchost", "dwm", "fontdrvhost", "lsaiso",
+        "Registry", "MemCompression", "System", "Idle", "sihost", "ctfmon", "audiodg", "spoolsv", "SecurityHealthService",
+        "MsMpEng", "NisSrv", "conhost", "dllhost", "RuntimeBroker", "taskhostw", "WmiPrvSE", "AirPlayWin",
+    };
+
+    /// <summary>Ends every process with that name. Returns (closed, error message or null).</summary>
+    public static (int Closed, string? Error) EndTask(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || Protected.Contains(name)) return (0, "Ese proceso es del sistema y no se puede cerrar desde aquí.");
+        int closed = 0, denied = 0;
+        foreach (var p in Process.GetProcessesByName(name))
+        {
+            using (p)
+            {
+                try { p.Kill(); closed++; }
+                catch (Exception) { denied++; }
+            }
+        }
+        AppLog.Write($"task manager: end '{name}' -> {closed} closed, {denied} denied");
+        if (closed == 0 && denied > 0) return (0, "Windows no deja cerrarlo (¿se ejecuta como administrador?).");
+        return closed == 0 ? (0, "Ya no está abierto.") : (closed, null);
     }
 
     // ---------- interop ----------
