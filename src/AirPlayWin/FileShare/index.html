@@ -231,6 +231,18 @@
   .keys button.kb { background: var(--primary); color: var(--primary-fg); border-color: transparent; }
   .kbd-sink { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; resize: none; font-size: 16px; }
 
+  .pres-main { flex: 1; display: grid; grid-template-rows: 1fr 2fr; gap: 10px; min-height: 0; }
+  .pres-main button { border-radius: 22px; border: 1px solid var(--card-border); background: var(--card); color: var(--fg);
+                      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+                      font-weight: 650; font-size: 17px; touch-action: manipulation; }
+  .pres-main button.next { background: var(--primary); color: var(--primary-fg); border-color: transparent; font-size: 20px; }
+  .pres-main button:active { transform: scale(.985); opacity: .85; }
+  .pres-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+  .pres-row button { min-height: 56px; border-radius: 14px; border: 1px solid var(--card-border); background: var(--card); font-weight: 600;
+                     font-size: 12.5px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; touch-action: manipulation; }
+  .pres-row button:active { background: var(--subtle); }
+  .pres-timer { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 15px; font-weight: 600; min-width: 52px; text-align: right; }
+
   /* ---------- PC media remote ---------- */
   .np { display: flex; gap: 14px; align-items: center; }
   .np-art { width: 72px; height: 72px; border-radius: 12px; flex: none; background: var(--subtle) center / cover no-repeat;
@@ -500,6 +512,22 @@
     <button type="button" class="kb" id="kbBtn">Teclado</button>
   </div>
   <textarea class="kbd-sink" id="kbdSink" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Escribir en el PC"></textarea>
+</div>
+
+<!-- presentation remote -->
+<div class="remote" id="present" hidden>
+  <div class="remote-head">
+    <h3 id="presTitle">Presentación</h3>
+    <button class="pres-timer" id="presTimer" type="button" aria-label="Reiniciar cronómetro" style="border:0;background:none">0:00</button>
+    <button class="icon-btn" id="presClose" type="button" aria-label="Cerrar">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="pres-main">
+    <button type="button" id="presPrev"></button>
+    <button type="button" class="next" id="presNext"></button>
+  </div>
+  <div class="pres-row" id="presRow"></div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1006,6 +1034,49 @@ function flushSink() {
   resetSink();
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && ws) ws.close(); else if (!document.hidden && wsWanted && !ws) connectRemote(); });
+
+// ---------- presentation remote (PowerPoint, Google Slides, Keynote web, PDF viewers) ----------
+let presStart = 0, presTick = 0;
+async function sendKeys(msgs) {
+  try {
+    const r = await api('/api/input', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(msgs) });
+    if (r.status === 403) toast('El control del PC está desactivado en los ajustes del PC');
+    else if (!r.ok) throw 0;
+  } catch (e) { if (e?.message !== 'unauthorized') toast('No se pudo enviar'); }
+}
+function buzz() { try { navigator.vibrate?.(15); } catch {} }
+function presTimerText() {
+  const s = presStart ? Math.floor((Date.now() - presStart) / 1000) : 0;
+  $('#presTimer').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+$('#presPrev').innerHTML = svg('<path d="M15 18 9 12l6-6"/>', 34, 2.4) + 'Anterior';
+$('#presNext').innerHTML = svg('<path d="m9 18 6-6-6-6"/>', 44, 2.4) + 'Siguiente';
+$('#presPrev').onclick = () => { buzz(); sendKeys({ t: 'key', k: 'left' }); };
+$('#presNext').onclick = () => { buzz(); sendKeys({ t: 'key', k: 'right' }); };
+const PRES = [
+  ['Empezar', '<path d="M7 4.5v15l13-7.5z"/>', { t: 'key', k: 'f5' }, true],
+  ['Desde aquí', '<path d="M4 5v14M9 4.5v15l11-7.5z"/>', { t: 'key', k: 'f5', m: ['shift'] }, true],
+  ['Negro', '<rect x="4" y="5" width="16" height="14" rx="2" fill="currentColor"/>', { t: 'key', k: 'b' }],
+  ['Salir', '<path d="M18 6 6 18M6 6l12 12"/>', { t: 'key', k: 'esc' }],
+];
+for (const [label, icon, key, starts] of PRES) {
+  const b = el(`<button type="button">${svg(icon, 20)}${esc(label)}</button>`);
+  b.onclick = () => { buzz(); sendKeys(key); if (starts) { presStart = Date.now(); presTimerText(); } };
+  $('#presRow').appendChild(b);
+}
+$('#presTimer').onclick = () => { presStart = Date.now(); presTimerText(); };
+function openPresent() {
+  if (!current?.token) return;
+  $('#presTitle').textContent = 'Presentación · ' + current.name;
+  $('#present').hidden = false;
+  document.body.style.overflow = 'hidden';
+  presTimerText();
+  clearInterval(presTick); presTick = setInterval(presTimerText, 1000);
+}
+$('#presClose').onclick = () => { $('#present').hidden = true; document.body.style.overflow = ''; clearInterval(presTick); };
+$('#ctlGrid').appendChild(el('<button class="btn secondary" id="openPresent" type="button"></button>'));
+$('#openPresent').innerHTML = svg('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8M10 8l4 2-4 2z"/>', 20) + 'Presentación';
+$('#openPresent').onclick = openPresent;
 
 // ---------- what the PC is playing ----------
 const ICON_PLAY = '<path d="M7 4.5v15l13-7.5z" fill="currentColor"/>';

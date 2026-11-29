@@ -120,7 +120,11 @@ Changes apply instantly, even while music is playing. If you plug in new headpho
 - **Double-tap and hold**: drag (select text, move windows).
 - **Keyboard**: opens the iPhone keyboard and types on the PC (accents, ñ and emoji included). Quick keys below: Esc, Tab, arrows, Win, Copy, Paste, Undo, Alt+Tab, Desktop and Close window.
 
-It can be turned off in **Settings → Security → Allow controlling the PC from the iPhone**. Only paired devices can use it.
+### Presentations
+
+**Controlar el PC → Presentación** is a remote for PowerPoint, Google Slides or a full-screen PDF: big **Previous** and **Next** buttons, plus **Start** (F5), **From here** (Shift+F5), **Black** (black screen, B) and **Exit** (Esc). A timer at the top starts with *Start* (tap it to reset). The presentation must be the active window on the PC.
+
+All PC control can be turned off in **Settings → Security → Allow controlling the PC from the iPhone**. Only paired devices can use it.
 
 > Windows blocks input into windows running as administrator (e.g. Task Manager) unless AirPlayWin runs as administrator too.
 
