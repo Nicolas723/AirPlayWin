@@ -70,6 +70,10 @@ public sealed class FileShareServer : IAsyncDisposable
 
     /// <summary>Reads the PC clipboard text (set by the UI; must marshal to the UI thread).</summary>
     public Func<Task<string?>>? GetPcClipboard { get; set; }
+    /// <summary>PNG of the image on the PC clipboard, or null (set by the UI).</summary>
+    public Func<Task<byte[]?>>? GetPcClipboardImage { get; set; }
+    /// <summary>Puts an image (any common format) on the PC clipboard; false if it can't be decoded (set by the UI).</summary>
+    public Func<byte[], Task<bool>>? SetPcClipboardImage { get; set; }
     /// <summary>Raised (on a server thread) when the phone ends an app from the task manager: process name.</summary>
     public event Action<string>? TaskEnded;
 
@@ -271,6 +275,21 @@ public sealed class FileShareServer : IAsyncDisposable
             if (path is null) return Results.NotFound();
             bool inline = ctx.Request.Query.ContainsKey("view");
             return Results.File(path, GetContentType(path), inline ? null : Path.GetFileName(path), enableRangeProcessing: true);
+        });
+
+        app.MapGet("/api/clip/image", async () =>
+        {
+            byte[]? png = GetPcClipboardImage is null ? null : await GetPcClipboardImage();
+            return png is null ? Results.NotFound() : Results.File(png, "image/png", "portapapeles.png");
+        });
+
+        app.MapPost("/api/clip/image", async (HttpContext ctx) =>
+        {
+            if (SetPcClipboardImage is null) return Results.NotFound();
+            using var ms = new MemoryStream();
+            await ctx.Request.Body.CopyToAsync(ms, ctx.RequestAborted);
+            if (ms.Length == 0 || ms.Length > 50_000_000) return Results.BadRequest("empty or too big");
+            return await SetPcClipboardImage(ms.ToArray()) ? Results.Ok() : Results.Json(new { error = "Formato de imagen no compatible (prueba JPG o PNG)." }, statusCode: 422);
         });
 
         app.MapGet("/api/clip", async () =>

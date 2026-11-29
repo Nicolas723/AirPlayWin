@@ -216,6 +216,8 @@ public partial class MainWindow : Window
                 catch (System.Runtime.InteropServices.ExternalException) { return null; }
             }).Task;
             _share.ClipboardReceived += text => Ui(() => OnClipboardFromPhone(text));
+            _share.GetPcClipboardImage = () => Dispatcher.InvokeAsync(ClipboardImagePng).Task;
+            _share.SetPcClipboardImage = bytes => Dispatcher.InvokeAsync(() => OnClipboardImageFromPhone(bytes)).Task;
             _share.AppAudio = new AppAudioOutput(this);
             _share.RemoteControlAllowed = () => _settings.AllowRemoteControl;
             _share.ActionRun += name => Ui(() => LogActivity("", name, "acción desde el iPhone"));
@@ -290,6 +292,42 @@ public partial class MainWindow : Window
         RefreshRecentFiles();
         SetStatus($"Archivo recibido: {name}", "#22C55E");
         ((App)Application.Current).NotifyFileReceived(name, FormatSize(size), _share!.Folder);
+    }
+
+    private static byte[]? ClipboardImagePng()
+    {
+        try
+        {
+            if (!Clipboard.ContainsImage()) return null;
+            var img = Clipboard.GetImage();
+            if (img is null) return null;
+            var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(img));
+            using var ms = new MemoryStream();
+            enc.Save(ms);
+            return ms.ToArray();
+        }
+        catch (Exception ex) { AppLog.Write("clipboard image read failed: " + ex.Message); return null; }
+    }
+
+    private bool OnClipboardImageFromPhone(byte[] bytes)
+    {
+        try
+        {
+            // HEIC needs the Windows "HEIF Image Extensions"; JPG/PNG always work
+            var frame = System.Windows.Media.Imaging.BitmapDecoder.Create(new MemoryStream(bytes),
+                System.Windows.Media.Imaging.BitmapCreateOptions.PreservePixelFormat,
+                System.Windows.Media.Imaging.BitmapCacheOption.OnLoad).Frames[0];
+            Clipboard.SetImage(frame);
+            LogActivity("\uE77F", "Imagen del iPhone copiada", $"{frame.PixelWidth}×{frame.PixelHeight} · pégala con Ctrl+V");
+            SetStatus("Imagen del iPhone copiada al portapapeles", "#22C55E");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Write("clipboard image from phone failed: " + ex.Message);
+            return false;
+        }
     }
 
     private void OnClipboardFromPhone(string text)

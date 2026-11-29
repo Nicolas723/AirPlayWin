@@ -163,6 +163,10 @@ The **Acciones** card is a *Stream Deck*-style pad: each button does something o
 
 Turn the iPhone sideways to see it bigger.
 
+### Images on the clipboard
+
+In **Portapapeles**, **Imagen del PC** shows the image copied on the PC (e.g. a Win+Shift+S snip): long-press it to save or copy it on the iPhone. **Imagen al PC** picks a photo on the iPhone and puts it on the PC clipboard, ready to paste with **Ctrl+V**. (HEIC photos need the Windows *HEIF* extension; JPG and PNG always work.)
+
 ### Open links on the PC
 
 Type or paste a link in **Portapapeles** (clipboard) and an **Open in the PC's browser** button appears: the link opens in the PC's default browser. Only web links (http/https) are accepted.

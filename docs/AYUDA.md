@@ -163,6 +163,10 @@ En **Controlar el PC → Ratón y teclado** el iPhone se convierte en touchpad:
 
 Gira el iPhone en horizontal para verla más grande.
 
+### Imágenes en el portapapeles
+
+En **Portapapeles**, **Imagen del PC** muestra la imagen copiada en el PC (por ejemplo una captura con Win+Mayús+S): mantenla pulsada para guardarla o copiarla en el iPhone. **Imagen al PC** elige una foto del iPhone y la deja copiada en el PC, lista para pegar con **Ctrl+V**. (Las fotos HEIC necesitan la extensión *HEIF* de Windows; JPG y PNG funcionan siempre).
+
 ### Abrir enlaces en el PC
 
 Escribe o pega un enlace en **Portapapeles** y aparecerá el botón **Abrir en el navegador del PC**: el enlace se abre en el navegador predeterminado del PC. Solo se aceptan enlaces web (http/https).

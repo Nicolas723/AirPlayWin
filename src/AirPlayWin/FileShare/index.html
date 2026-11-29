@@ -456,6 +456,12 @@
         <button class="btn" id="clipToPc" type="button"></button>
       </div>
       <button class="btn" id="openOnPc" type="button" style="width:100%;margin-top:10px" hidden></button>
+      <div class="clip-actions" style="margin-top:10px">
+        <button class="btn secondary" id="clipImgFromPc" type="button" style="margin-top:0"></button>
+        <button class="btn secondary" id="clipImgToPc" type="button" style="margin-top:0"></button>
+      </div>
+      <input id="clipImgPicker" type="file" accept="image/*" hidden>
+      <img id="clipImg" alt="Imagen del portapapeles del PC" hidden style="display:block;max-width:100%;border-radius:12px;margin-top:10px">
       <p class="hint" id="clipHint">Lo que envíes se copia al portapapeles del PC.</p>
     </section>
 
@@ -2233,6 +2239,32 @@ $('#volRange').onchange = e => {
     .finally(() => { volDragging = false; });
 };
 $('#muteBtn').onclick = () => postAudio({ muted: !audio?.muted }).catch(() => toast('No se pudo silenciar'));
+
+// images: PC clipboard image → preview (long-press to save); photo from the iPhone → PC clipboard
+$('#clipImgFromPc').innerHTML = svg(ICONS.image, 18) + 'Imagen del PC';
+$('#clipImgToPc').innerHTML = svg('<path d="M12 20V8M6 13l6-6 6 6"/><rect x="3" y="3" width="18" height="4" rx="1"/>', 18) + 'Imagen al PC';
+$('#clipImgFromPc').onclick = async () => {
+  try {
+    const r = await api('/api/clip/image');
+    if (r.status === 404) { $('#clipHint').textContent = 'El portapapeles del PC no tiene ninguna imagen.'; return; }
+    if (!r.ok) throw 0;
+    const url = URL.createObjectURL(await r.blob());
+    const img = $('#clipImg');
+    if (img.dataset.url) URL.revokeObjectURL(img.dataset.url);
+    img.dataset.url = url; img.src = url; img.hidden = false;
+    $('#clipHint').textContent = 'Mantén pulsada la imagen para guardarla o copiarla.';
+  } catch (e) { if (e?.message !== 'unauthorized') toast('No se pudo leer la imagen'); }
+};
+$('#clipImgToPc').onclick = () => $('#clipImgPicker').click();
+$('#clipImgPicker').onchange = async () => {
+  const f = $('#clipImgPicker').files[0]; $('#clipImgPicker').value = '';
+  if (!f) return;
+  try {
+    const r = await api('/api/clip/image', { method: 'POST', body: f, headers: { 'Content-Type': f.type || 'application/octet-stream' }, timeout: 60000 });
+    if (r.ok) toast('Imagen copiada en ' + current.name + ': pégala con Ctrl+V');
+    else { const e = await r.json().catch(() => ({})); toast(e.error || 'No se pudo copiar'); }
+  } catch (e) { if (e?.message !== 'unauthorized') toast('No se pudo enviar la imagen'); }
+};
 
 // ---------- iOS Shortcut setup / help ----------
 $('#shortcutBtn').innerHTML = svg('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', 18) + 'Configurar Atajo';
