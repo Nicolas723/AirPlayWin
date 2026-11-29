@@ -70,6 +70,9 @@ public sealed class FileShareServer : IAsyncDisposable
 
     /// <summary>Reads the PC clipboard text (set by the UI; must marshal to the UI thread).</summary>
     public Func<Task<string?>>? GetPcClipboard { get; set; }
+    /// <summary>Raised (on a server thread) when the phone runs an action-pad button: action name.</summary>
+    public event Action<string>? ActionRun;
+
     /// <summary>Raised (on a server thread) when the phone opens a link on the PC.</summary>
     public event Action<string>? LinkOpened;
 
@@ -481,6 +484,40 @@ public sealed class FileShareServer : IAsyncDisposable
             catch (Exception ex) { AppLog.Write("screen capture failed: " + ex.Message); return Results.Problem("capture failed"); }
         });
 
+        // ---------- action pad (Stream Deck style) ----------
+        app.MapGet("/api/actions", () =>
+            RemoteControlAllowed?.Invoke() != true ? Results.Json(new { error = "disabled" }, statusCode: 403)
+            : Results.Json(Services.QuickActions.Load().Select(a => new { id = a.Id, name = a.Name, icon = a.Icon, kind = a.Kind, target = a.Target })));
+
+        app.MapPut("/api/actions", async (HttpContext ctx) =>
+        {
+            if (RemoteControlAllowed?.Invoke() != true) return Results.Json(new { error = "disabled" }, statusCode: 403);
+            List<ActionDto>? list;
+            try { list = await ctx.Request.ReadFromJsonAsync<List<ActionDto>>(); }
+            catch (Exception) { return Results.BadRequest(); }
+            if (list is null) return Results.BadRequest();
+            Services.QuickActions.Save(list.Select(a => new Services.QuickAction(a.Id ?? "", a.Name ?? "", a.Icon ?? "", a.Kind ?? "", a.Target ?? "")).ToList());
+            AppLog.Write($"actions: saved {list.Count} from phone");
+            return Results.Json(Services.QuickActions.Load().Select(a => new { id = a.Id, name = a.Name, icon = a.Icon, kind = a.Kind, target = a.Target }));
+        });
+
+        app.MapPost("/api/actions/run", async (HttpContext ctx) =>
+        {
+            if (RemoteControlAllowed?.Invoke() != true) return Results.Json(new { error = "disabled" }, statusCode: 403);
+            ActionDto? req;
+            try { req = await ctx.Request.ReadFromJsonAsync<ActionDto>(); }
+            catch (Exception) { return Results.BadRequest(); }
+            var action = Services.QuickActions.Load().FirstOrDefault(a => a.Id == req?.Id);
+            if (action is null) return Results.NotFound();
+            string? error = Services.QuickActions.Run(action);
+            if (error is null) ActionRun?.Invoke(action.Name);
+            return error is null ? Results.Ok() : Results.Json(new { error }, statusCode: 422);
+        });
+
+        app.MapGet("/api/actions/apps", () =>
+            RemoteControlAllowed?.Invoke() != true ? Results.Json(new { error = "disabled" }, statusCode: 403)
+            : Results.Json(Services.QuickActions.StartMenuApps().Select(a => new { name = a.Name, path = a.Path })));
+
         // ---------- open a link in the PC's default browser ----------
         app.MapPost("/api/open", async (HttpContext ctx) =>
         {
@@ -626,6 +663,8 @@ public sealed class FileShareServer : IAsyncDisposable
     private sealed record MediaRequest(string? Action);
 
     private sealed record OpenRequest(string? Url);
+
+    private sealed record ActionDto(string? Id, string? Name, string? Icon, string? Kind, string? Target);
 
     private sealed record PowerRequest(string? Action, int? Minutes);
 

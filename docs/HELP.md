@@ -116,6 +116,16 @@ Changes apply instantly, even while music is playing. If you plug in new headpho
 
 The **Estado del PC** card shows live **CPU** and **memory** usage, **network** speed (down and up), **battery** on laptops, **uptime**, free space on each **disk** and the apps using the **most CPU** right now. It only refreshes while the card is on screen.
 
+### Actions (button pad)
+
+The **Acciones** card is a *Stream Deck*-style pad: each button does something on the PC with one tap. A few examples come built in (Explorer, Downloads, Task Manager, Snip, Desktop, Settings, Calculator, YouTube). Tap **Editar** to change them: tap a button to edit, move or delete it, or **＋ Añadir** to create one. Each action can:
+- **open an app** (pick it from the Start menu list),
+- **open a website** (or `ms-settings:` for Windows Settings),
+- **open a folder**,
+- **press a keyboard shortcut** (`ctrl+shift+s`, `win+d`, `alt+f4`…),
+- **type a text** at the cursor,
+- **run a command** (`cmd /c`, for advanced users).
+
 ### Control the PC: mouse and keyboard
 
 **Controlar el PC → Ratón y teclado** turns the iPhone into a touchpad:

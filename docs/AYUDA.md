@@ -116,6 +116,16 @@ El cambio es inmediato, también con la música sonando. Si conectas unos auricu
 
 La tarjeta **Estado del PC** muestra en vivo el uso de **CPU** y **memoria**, la velocidad de **red** (bajada y subida), la **batería** en portátiles, cuánto tiempo lleva **encendido**, el espacio libre de cada **disco** y las apps que **más CPU** usan ahora. Solo se actualiza mientras la tarjeta está a la vista.
 
+### Acciones (botonera)
+
+La tarjeta **Acciones** es una botonera estilo *Stream Deck*: cada botón hace algo en el PC con un toque. Vienen algunas de ejemplo (Explorador, Descargas, Tareas, Recorte, Escritorio, Configuración, Calculadora, YouTube). Toca **Editar** para cambiarlas: toca un botón para editarlo, moverlo o borrarlo, o **＋ Añadir** para crear uno nuevo. Cada acción puede:
+- **Abrir una app** (elígela de la lista del menú Inicio),
+- **abrir una web** (o `ms-settings:` para la Configuración de Windows),
+- **abrir una carpeta**,
+- **pulsar un atajo de teclado** (`ctrl+shift+s`, `win+d`, `alt+f4`…),
+- **escribir un texto** donde esté el cursor,
+- **ejecutar un comando** (`cmd /c`, para usuarios avanzados).
+
 ### Controlar el PC: ratón y teclado
 
 En **Controlar el PC → Ratón y teclado** el iPhone se convierte en touchpad:

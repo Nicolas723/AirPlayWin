@@ -99,6 +99,18 @@ public sealed class PcInput
 
     // ---------- keyboard ----------
 
+    /// <summary>Types text as Unicode keystrokes (action pad "text").</summary>
+    public static void TypeText(string s) => Text(s);
+
+    /// <summary>Presses a combination like "ctrl+shift+s" or "win+d". False if a key name is unknown.</summary>
+    public static bool PressCombo(string combo)
+    {
+        var parts = combo.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (parts.Length == 0 || parts.Any(p => VirtualKey(p) is null)) return false;
+        Key(parts[^1], parts[..^1]);
+        return true;
+    }
+
     private static void Text(string s)
     {
         if (s.Length == 0 || s.Length > 2000) return;

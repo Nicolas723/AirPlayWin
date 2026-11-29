@@ -293,6 +293,28 @@
   .top-app span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 550; }
   .top-app span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
+  /* ---------- action pad ---------- */
+  .pad-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+  .act { position: relative; aspect-ratio: 1; border-radius: 16px; border: 1px solid var(--card-border); background: var(--subtle);
+         display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 6px; text-align: center;
+         font-size: 12.5px; font-weight: 600; line-height: 1.2; touch-action: manipulation; overflow: hidden; }
+  .act .em { font-size: 28px; line-height: 1; }
+  .act .nm { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+  .act:active { transform: scale(.95); }
+  .act.ran { border-color: var(--red); }
+  .act.add { border-style: dashed; color: var(--muted); background: transparent; }
+  .pad-grid.editing .act:not(.add)::after { content: "✎"; position: absolute; top: 5px; right: 8px; font-size: 13px; color: var(--muted); }
+  .sheet select, .sheet .txt { width: 100%; border-radius: 12px; border: 1px solid var(--line); background: var(--subtle); color: var(--fg);
+                               padding: 11px 12px; font: inherit; font-size: 16px; }
+  .apps-list { max-height: 210px; overflow-y: auto; border: 1px solid var(--line); border-radius: 12px; margin-top: 8px; }
+  .apps-list button { display: block; width: 100%; text-align: left; padding: 11px 12px; border: 0; background: transparent; font-size: 14px; }
+  .apps-list button + button { border-top: 1px solid var(--line); }
+  .apps-list button:active { background: var(--subtle); }
+  .ed-row { display: grid; grid-template-columns: 76px 1fr; gap: 8px; }
+  .ed-move { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 4px; }
+  .ed-move .btn { margin: 0; width: 100%; padding: 0 8px; font-size: 14px; }
+  .btn.danger { color: var(--err); }
+
   /* ---------- PC media remote ---------- */
   .np { display: flex; gap: 14px; align-items: center; }
   .np-art { width: 72px; height: 72px; border-radius: 12px; flex: none; background: var(--subtle) center / cover no-repeat;
@@ -417,6 +439,14 @@
       <div class="ctl-grid" id="ctlGrid">
         <button class="btn secondary" id="openRemote" type="button"></button>
       </div>
+    </section>
+
+    <section class="card" id="actionsCard" aria-labelledby="actionsTitle" hidden>
+      <div class="card-head">
+        <h2 id="actionsTitle">Acciones</h2>
+        <button class="btn secondary" id="actionsEdit" type="button" style="margin:0;min-height:36px;padding:0 14px">Editar</button>
+      </div>
+      <div class="pad-grid" id="actionsGrid"></div>
     </section>
 
     <section class="card" id="mediaCard" aria-labelledby="mediaTitle" hidden>
@@ -642,6 +672,46 @@
   </div>
 </div>
 
+<!-- action editor -->
+<div class="sheet-wrap" id="actionSheet" hidden>
+  <form class="sheet tall" id="actionForm" role="dialog" aria-labelledby="edTitle">
+    <h3 id="edTitle">Nueva acción</h3>
+    <div class="field ed-row">
+      <div><label for="edIcon">Icono</label><input class="txt" id="edIcon" maxlength="4" placeholder="⭐" style="text-align:center"></div>
+      <div><label for="edName">Nombre</label><input class="txt" id="edName" maxlength="40" placeholder="Nombre del botón" required></div>
+    </div>
+    <div class="field">
+      <label for="edKind">Qué hace</label>
+      <select id="edKind">
+        <option value="app">Abrir una app</option>
+        <option value="url">Abrir una web</option>
+        <option value="folder">Abrir una carpeta</option>
+        <option value="keys">Atajo de teclado</option>
+        <option value="text">Escribir un texto</option>
+        <option value="command">Ejecutar un comando</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="edTarget" id="edTargetLabel">App</label>
+      <input class="txt" id="edTarget" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <p class="hint" id="edHint" style="margin-top:6px"></p>
+      <div id="edApps" hidden>
+        <input class="txt" id="edAppSearch" placeholder="Buscar app del menú Inicio…" autocomplete="off" style="margin-top:8px">
+        <div class="apps-list" id="edAppList"></div>
+      </div>
+    </div>
+    <div class="ed-move" id="edMove" hidden>
+      <button class="btn secondary" type="button" id="edLeft">← Antes</button>
+      <button class="btn secondary danger" type="button" id="edDelete">Borrar</button>
+      <button class="btn secondary" type="button" id="edRight">Después →</button>
+    </div>
+    <div class="sheet-actions" style="margin-top:14px">
+      <button class="btn secondary" type="button" id="edCancel">Cancelar</button>
+      <button class="btn" type="submit" id="edSave">Guardar</button>
+    </div>
+  </form>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -803,6 +873,7 @@ function select(pc, quiet) {
   audio = null; $('#audioCard').hidden = true; loadAudio();
   media = null; mediaArt = ''; $('#mediaCard').hidden = true; loadMedia();
   $('#controlCard').hidden = true; loadControl();
+  actionsEditing = false; startApps = null; $('#actionsCard').hidden = true; loadActions();
   statusPc = null; $('#statusCard').hidden = true; loadStatus();
   if (!quiet) toast('Enviando a ' + pc.name);
 }
@@ -1501,6 +1572,126 @@ $('#remoteSheet').onclick = e => { if (e.target.id === 'remoteSheet') $('#remote
 $('.more').appendChild(el('<button class="btn secondary" id="remoteBtn" type="button"></button>'));
 $('#remoteBtn').innerHTML = svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>', 18) + 'Fuera de casa';
 $('#remoteBtn').onclick = openRemoteSheet;
+
+// ---------- action pad (Stream Deck style) ----------
+let actions = [], actionsEditing = false, editIndex = -1, startApps = null;
+const KIND_UI = {
+  app: ['App', 'Elige una app de la lista o escribe la ruta de un .exe', '🚀'],
+  url: ['Dirección web', 'https://… (también ms-settings: para la Configuración de Windows)', '🌐'],
+  folder: ['Carpeta', 'Ruta, por ejemplo C:\\Users\\tú\\Documents o %USERPROFILE%\\Desktop', '📁'],
+  keys: ['Atajo', 'Teclas con +, por ejemplo ctrl+shift+s, win+d, alt+f4, f5', '⌨️'],
+  text: ['Texto', 'Se escribe donde esté el cursor en el PC', '💬'],
+  command: ['Comando', 'Se ejecuta con cmd /c en el PC (avanzado)', '⚡'],
+};
+async function loadActions() {
+  if (!current?.token) return;
+  const pc = current;
+  try {
+    const r = await api('/api/actions');
+    if (!r.ok) throw new Error(r.status);
+    const list = await r.json();
+    if (pc !== current) return;
+    actions = list;
+    $('#actionsCard').hidden = false;
+    renderActions();
+  } catch (e) { if (e?.message !== 'unauthorized') $('#actionsCard').hidden = true; }
+}
+function renderActions() {
+  const g = $('#actionsGrid');
+  g.classList.toggle('editing', actionsEditing);
+  g.innerHTML = '';
+  actions.forEach((a, i) => {
+    const b = el(`<button class="act" type="button"><span class="em">${esc(a.icon || KIND_UI[a.kind]?.[2] || '⭐')}</span><span class="nm">${esc(a.name)}</span></button>`);
+    b.onclick = () => actionsEditing ? openEditor(i) : runAction(a, b);
+    g.appendChild(b);
+  });
+  const add = el(`<button class="act add" type="button"><span class="em">＋</span><span class="nm">Añadir</span></button>`);
+  add.onclick = () => openEditor(-1);
+  g.appendChild(add);
+  $('#actionsEdit').textContent = actionsEditing ? 'Listo' : 'Editar';
+}
+async function runAction(a, btn) {
+  buzz();
+  btn.classList.add('ran'); setTimeout(() => btn.classList.remove('ran'), 400);
+  try {
+    const r = await api('/api/actions/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: a.id }) });
+    if (r.status === 403) toast('El control del PC está desactivado en los ajustes del PC');
+    else if (!r.ok) { const e = await r.json().catch(() => ({})); toast(e.error || 'No se pudo ejecutar'); }
+  } catch (e) { if (e?.message !== 'unauthorized') toast('No se pudo ejecutar'); }
+}
+async function saveActions() {
+  const r = await api('/api/actions', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(actions) });
+  if (!r.ok) throw new Error(r.status);
+  actions = await r.json();
+  renderActions();
+}
+function updateKindUi() {
+  const k = $('#edKind').value, [label, hint] = KIND_UI[k];
+  $('#edTargetLabel').textContent = label;
+  $('#edHint').textContent = hint;
+  $('#edApps').hidden = k !== 'app';
+  if (k === 'app') loadStartApps();
+}
+async function loadStartApps() {
+  if (!startApps) {
+    $('#edAppList').innerHTML = '<div class="skeleton" style="margin:8px"></div>';
+    try { startApps = await (await api('/api/actions/apps')).json(); } catch { startApps = []; }
+  }
+  renderStartApps();
+}
+function renderStartApps() {
+  const q = $('#edAppSearch').value.trim().toLowerCase();
+  const list = (startApps || []).filter(a => !q || a.name.toLowerCase().includes(q)).slice(0, 60);
+  const box = $('#edAppList');
+  box.innerHTML = '';
+  for (const a of list) {
+    const b = el(`<button type="button">${esc(a.name)}</button>`);
+    b.onclick = () => { $('#edTarget').value = a.path; if (!$('#edName').value.trim()) $('#edName').value = a.name; };
+    box.appendChild(b);
+  }
+  if (!list.length) box.innerHTML = '<p class="hint" style="padding:10px 12px;margin:0">Sin resultados</p>';
+}
+$('#edAppSearch').oninput = renderStartApps;
+$('#edKind').onchange = updateKindUi;
+function openEditor(i) {
+  editIndex = i;
+  const a = i >= 0 ? actions[i] : { name: '', icon: '', kind: 'app', target: '' };
+  $('#edTitle').textContent = i >= 0 ? 'Editar acción' : 'Nueva acción';
+  $('#edName').value = a.name; $('#edIcon').value = a.icon; $('#edKind').value = a.kind; $('#edTarget').value = a.target;
+  $('#edAppSearch').value = '';
+  $('#edMove').hidden = i < 0;
+  updateKindUi();
+  $('#actionSheet').hidden = false;
+}
+function closeEditor() { $('#actionSheet').hidden = true; }
+$('#edCancel').onclick = closeEditor;
+$('#actionSheet').onclick = e => { if (e.target.id === 'actionSheet') closeEditor(); };
+$('#actionForm').onsubmit = async e => {
+  e.preventDefault();
+  const a = { id: editIndex >= 0 ? actions[editIndex].id : '', name: $('#edName').value.trim(), icon: $('#edIcon').value.trim(),
+              kind: $('#edKind').value, target: $('#edTarget').value.trim() };
+  if (!a.name || !a.target) { toast('Falta el nombre o el destino'); return; }
+  const backup = actions.slice();
+  if (editIndex >= 0) actions[editIndex] = a; else actions.push(a);
+  try { await saveActions(); closeEditor(); toast('Acción guardada'); }
+  catch { actions = backup; toast('No se pudo guardar'); }
+};
+async function moveAction(delta) {
+  const j = editIndex + delta;
+  if (j < 0 || j >= actions.length) return;
+  [actions[editIndex], actions[j]] = [actions[j], actions[editIndex]];
+  editIndex = j;
+  try { await saveActions(); } catch { toast('No se pudo guardar'); }
+}
+$('#edLeft').onclick = () => moveAction(-1);
+$('#edRight').onclick = () => moveAction(1);
+$('#edDelete').onclick = async () => {
+  if (!confirm('¿Borrar «' + actions[editIndex].name + '»?')) return;
+  const backup = actions.slice();
+  actions.splice(editIndex, 1);
+  try { await saveActions(); closeEditor(); } catch { actions = backup; toast('No se pudo borrar'); }
+};
+$('#actionsEdit').onclick = () => { actionsEditing = !actionsEditing; renderActions(); };
 
 // ---------- what the PC is playing ----------
 const ICON_PLAY = '<path d="M7 4.5v15l13-7.5z" fill="currentColor"/>';
