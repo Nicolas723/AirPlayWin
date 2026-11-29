@@ -138,6 +138,7 @@ public static class Tailscale
             {
                 0 or 3010 => null,                                   // 3010 = success, restart recommended
                 1 or 1602 or 1625 => "No se completó: hay que aceptar el permiso de Windows (UAC). Inténtalo de nuevo.",
+                1618 => "Windows ya tiene otra instalación en curso (¿un aviso de permiso abierto detrás de otras ventanas?). Acéptalo o ciérralo y vuelve a intentarlo.",
                 _ => $"El instalador terminó con el código {p.ExitCode}.",
             };
         }
