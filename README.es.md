@@ -27,9 +27,11 @@
 - **Teclas multimedia** — la canción aparece en el panel multimedia de Windows y las teclas del teclado controlan el iPhone.
 - **App para compartir archivos** — escanea el QR una sola vez y añade la web app a la pantalla de inicio del iPhone. Desde entonces se abre como una app, muestra todos los PCs con AirPlayWin de tu red y envía fotos, vídeos o cualquier archivo al que elijas (otros PCs se vinculan con un código de 6 dígitos). También puedes descargar lo que arrastres a la app del PC.
 - **Atajo para «Compartir»** — envía desde *Compartir* en Fotos o Archivos sin abrir la app (configuración guiada y copia con un toque).
-- **Portapapeles compartido** — pasa textos y enlaces entre iPhone y PC desde la misma página.
+- **Portapapeles compartido** — pasa textos y enlaces entre iPhone y PC desde la misma página, y abre enlaces en el navegador del PC.
+- **Mando del PC** — desde la misma app del iPhone: lo que suena en el PC (carátula, ⏮ ⏯ ⏭), cambio de salida de audio en vivo, volumen por app, touchpad y teclado, mando de presentaciones, energía con temporizador, estado del PC en vivo y **la pantalla del PC duplicada en el iPhone** (~15 fps) con control táctil.
 - **Galería** — las fotos y vídeos de la app Fotos se ven en el PC (mediante duplicación).
 - **Privacidad y seguridad** — todo queda en tu red local; PIN opcional para dispositivos nuevos; clave única por sesión para la página de archivos.
+- **Actualizaciones automáticas** — las versiones nuevas se descargan en segundo plano, se verifican (SHA-256) y se instalan solas.
 - **Comodidad** — bandeja del sistema, iniciar con Windows, elegir salida de audio, actividad reciente y un cachorro de mascota 🐶 (se puede desactivar).
 
 <p align="center">
@@ -82,6 +84,7 @@ AirPlayWin integra un núcleo AirPlay nativo en C/C++ dentro de una app de escri
 - **Control remoto sin API oficial** — reproducir/pausar/siguiente vía DACP: el servicio de control del iPhone se localiza con una consulta mDNS SRV propia y se controla por HTTP; el estado de reproducción se deduce del flujo de paquetes de audio.
 - **Integración con Windows** — System Media Transport Controls (panel multimedia y teclas), barra de título propia con `WindowChrome`, bandeja y arranque automático.
 - **App web integrada** — servidor Kestrel con clave por sesión, subidas en streaming, descargas protegidas contra *path traversal*, portapapeles compartido y página adaptable clara/oscura.
+- **Mando del PC por la red local** — Core Audio de Windows (incluida la interfaz no documentada `IPolicyConfig` para cambiar la salida predeterminada), cambio de dispositivo de `wasapi2sink` en caliente dentro del pipeline de GStreamer, sesiones multimedia GSMTC, `SendInput` desde un touchpad por WebSocket y un flujo de pantalla JPEG con control de flujo capturado en un hilo con DPI por monitor.
 - **Empaquetado autocontenido** — un script resuelve el cierre transitivo de DLL de los plugins de GStreamer que realmente se usan (~180 MB en lugar de un GStreamer completo) y genera un instalador Inno Setup con la regla del firewall.
 
 ```

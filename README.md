@@ -27,9 +27,11 @@
 - **Media keys** — the track shows up in the Windows media flyout and the keyboard's media keys control the iPhone.
 - **File sharing app** — scan the QR code once and add the web app to your iPhone home screen. From then on it opens like an app, lists every AirPlayWin PC on your network and sends photos, videos or any file to the one you pick (other PCs pair with a 6-digit code). Files you drop into the PC app can be downloaded too.
 - **Share sheet Shortcut** — send from *Share* in Photos or Files without opening the app (guided setup with one-tap copy).
-- **Shared clipboard** — send text and links between iPhone and PC from the same web page.
+- **Shared clipboard** — send text and links between iPhone and PC from the same web page, and open links in the PC's browser.
+- **Remote control for the PC** — from the same iPhone app: see what the PC is playing (artwork, ⏮ ⏯ ⏭), switch audio outputs live, per-app volume, a touchpad + keyboard, a presentation remote, power controls with a sleep timer, live PC status, and **the PC screen mirrored to the iPhone** (~15 fps) with touch control.
 - **Gallery** — photos and videos from the Photos app are shown on the PC (via mirroring).
 - **Privacy & security** — everything stays on your local network; optional one-time PIN for new devices; per-session key for the file page.
+- **Automatic updates** — new versions download in the background, are verified (SHA-256) and install themselves.
 - **Quality of life** — system tray, start with Windows, audio output selection, recent activity, and a little puppy mascot 🐶 (can be turned off).
 
 <p align="center">
@@ -82,6 +84,7 @@ AirPlayWin is a native C/C++ AirPlay core embedded in a modern C# / WPF desktop 
 - **Remote control without an API** — play/pause/next via DACP: the iPhone's control service is found with a hand-written mDNS SRV query and driven over HTTP; play state is inferred from the audio packet flow.
 - **Windows integration** — System Media Transport Controls (media flyout + keys), custom `WindowChrome` title bar, tray, per-user autostart.
 - **Embedded web app** — Kestrel server with a per-session key, streaming uploads, path-traversal-safe downloads, shared clipboard and a responsive light/dark page.
+- **PC remote over the LAN** — Windows Core Audio (incl. the undocumented `IPolicyConfig` to change the default output), live `wasapi2sink` device switching inside the running GStreamer pipeline, GSMTC media sessions, `SendInput` over a WebSocket touchpad, and a flow-controlled JPEG screen stream captured on a per-monitor-DPI-aware thread.
 - **Self-contained packaging** — a script resolves the transitive DLL closure of the GStreamer plugins actually used (~180 MB instead of a full GStreamer install) and builds an Inno Setup installer with the firewall rule.
 
 ```
