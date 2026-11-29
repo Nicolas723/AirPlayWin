@@ -620,6 +620,28 @@
   </div>
 </div>
 
+<!-- remote access (Tailscale) -->
+<div class="sheet-wrap" id="remoteSheet" hidden>
+  <div class="sheet tall" role="dialog" aria-labelledby="rmTitle">
+    <h3 id="rmTitle">Usar fuera de casa</h3>
+    <p id="rmIntro">Con <b>Tailscale</b> (gratis) esta app funciona desde cualquier sitio, sin exponer tu PC a internet.</p>
+    <ol class="steps">
+      <li>Instala <b>Tailscale</b> en el iPhone desde la App Store e inicia sesión con la <b>misma cuenta</b> que en el PC.</li>
+      <li>En el PC, Tailscale tiene que estar conectado (<b>Más ajustes → Acceso desde fuera</b>).</li>
+      <li>Toca <b>Abrir la dirección remota</b> y luego, en Safari, <b>Compartir → «Añadir a pantalla de inicio»</b>. Ese icono funciona en casa y fuera.</li>
+    </ol>
+    <div class="field" id="rmField" hidden>
+      <label for="rmUrl">Dirección remota</label>
+      <div class="field-row"><input id="rmUrl" readonly><button class="btn secondary" type="button" data-copy="rmUrl">Copiar</button></div>
+    </div>
+    <p class="hint" id="rmState" style="margin:0 0 12px"></p>
+    <div class="sheet-actions">
+      <button class="btn secondary" id="rmClose" type="button">Cerrar</button>
+      <a class="btn" id="rmOpen" href="#" hidden>Abrir la dirección remota</a>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -723,7 +745,7 @@ async function boot() {
 async function moveToStableHost(token) {
   // ?stay=1 keeps the IP address (diagnostics / networks that block *.local names)
   if (navigator.standalone || !originInfo.host || location.hostname === originInfo.host
-      || STAY) return false;
+      || STAY || /\.ts\.net$/i.test(location.hostname) || /^100\./.test(location.hostname)) return false;
   const stable = `http://${originInfo.host}:${originInfo.port}`;
   try {
     const r = await fetchT(stable + '/api/info', {}, 1500);
@@ -1452,6 +1474,33 @@ new IntersectionObserver(entries => {
   statusVisible = entries.some(e => e.isIntersecting);
   if (statusVisible) loadStatus(); else clearTimeout(statusTimer);
 }).observe($('#statusCard'));
+
+// ---------- remote access through Tailscale ----------
+const onTailnet = h => /\.ts\.net$/i.test(h) || /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(h);
+async function openRemoteSheet() {
+  if (!current?.token) return;
+  $('#rmTitle').textContent = 'Usar ' + current.name + ' fuera de casa';
+  $('#rmField').hidden = true; $('#rmOpen').hidden = true;
+  $('#rmState').textContent = 'Comprobando Tailscale en el PC…';
+  $('#remoteSheet').hidden = false;
+  try {
+    const info = await (await api('/api/remote')).json();
+    if (!info.installed) { $('#rmState').textContent = 'Tailscale no está instalado en el PC. Instálalo desde Más ajustes → Acceso desde fuera.'; return; }
+    if (!info.running || !info.url) { $('#rmState').textContent = 'Tailscale está instalado en el PC pero no conectado. Ábrelo desde la bandeja del sistema.'; return; }
+    const link = info.url + '/?t=' + encodeURIComponent(current.token);
+    $('#rmUrl').value = info.url;
+    $('#rmField').hidden = false;
+    $('#rmOpen').href = link; $('#rmOpen').hidden = false;
+    $('#rmState').textContent = onTailnet(location.hostname)
+      ? 'Ya estás usando la dirección remota: añádela a la pantalla de inicio si aún no lo hiciste.'
+      : info.https ? 'Listo, con HTTPS.' : 'Listo. (Activa HTTPS en el PC para recibir notificaciones.)';
+  } catch { $('#rmState').textContent = 'No se pudo consultar el PC.'; }
+}
+$('#rmClose').onclick = () => { $('#remoteSheet').hidden = true; };
+$('#remoteSheet').onclick = e => { if (e.target.id === 'remoteSheet') $('#remoteSheet').hidden = true; };
+$('.more').appendChild(el('<button class="btn secondary" id="remoteBtn" type="button"></button>'));
+$('#remoteBtn').innerHTML = svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>', 18) + 'Fuera de casa';
+$('#remoteBtn').onclick = openRemoteSheet;
 
 // ---------- what the PC is playing ----------
 const ICON_PLAY = '<path d="M7 4.5v15l13-7.5z" fill="currentColor"/>';

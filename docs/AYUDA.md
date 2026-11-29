@@ -191,6 +191,17 @@ Selecciona fotos o archivos → **Compartir** → **Enviar al PC**. La primera v
 - **«No se pudo convertir de texto enriquecido (RTF) a URL»**: el campo URL de *Obtener contenido de URL* tiene texto con formato o una variable equivocada. Bórralo y pon la variable *URL* del paso 2 (o escribe la dirección a mano).
 - Si revocas los dispositivos en el PC, vuelve a vincular y copia la credencial nueva.
 
+## Usar la app fuera de casa (Tailscale)
+
+Con **Tailscale** (gratis) la app del iPhone funciona desde cualquier sitio: es una red privada entre tus propios dispositivos, así que **el PC no queda expuesto a internet**. Lo de AirPlay (duplicar pantalla y música) sigue siendo solo en la red local.
+
+1. Instala Tailscale en el PC ([tailscale.com/download](https://tailscale.com/download/windows)) e inicia sesión.
+2. Instala **Tailscale** en el iPhone desde la App Store e inicia sesión con **la misma cuenta**.
+3. Con el iPhone ya vinculado en casa: en la app, **Más → Fuera de casa → Abrir la dirección remota**, y en Safari **Compartir → «Añadir a pantalla de inicio»**. También puedes escanear el **QR para el iPhone** de **Más ajustes → Acceso desde fuera** en el PC.
+4. Ese nuevo icono funciona en casa y fuera (con Tailscale activo en el iPhone).
+
+**HTTPS (opcional):** en **Más ajustes → Acceso desde fuera → Activar HTTPS** AirPlayWin se publica en `https://<tu-pc>.<tu-red>.ts.net`, solo dentro de tu red de Tailscale. Hace falta para las notificaciones en el iPhone. La primera vez Tailscale te pedirá activar HTTPS en su web (un clic).
+
 ## Ajustes
 
 Abre **Más ajustes…** en la ventana principal.

@@ -41,6 +41,7 @@ public partial class SettingsWindow : Window
             var outputs = await AudioDevices.ListOutputsAsync();
             AudioOutput.ItemsSource = outputs;
             AudioOutput.SelectedItem = outputs.FirstOrDefault(o => o.Id == _settings.AudioDeviceId) ?? outputs[0];
+            await RefreshTailscaleAsync();
         };
         SourceInitialized += (_, _) =>
         {
@@ -106,6 +107,78 @@ public partial class SettingsWindow : Window
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e) => DialogResult = false;
+
+    // ---------- remote access (Tailscale) ----------
+
+    private TailscaleStatus? _ts;
+    private static int SharePort => ((App)Application.Current).Share?.Port is int p and > 0 ? p : 8090;
+
+    private async Task RefreshTailscaleAsync()
+    {
+        TsStatus.Text = "Comprobando…";
+        _ts = await Tailscale.GetStatusAsync(SharePort);
+        string? url = _ts.BaseUrl(SharePort);
+        TsInstall.Visibility = _ts.Installed ? Visibility.Collapsed : Visibility.Visible;
+        TsQr.Visibility = _ts.Running ? Visibility.Visible : Visibility.Collapsed;
+        TsHttps.Visibility = _ts.Running ? Visibility.Visible : Visibility.Collapsed;
+        TsHttps.Content = _ts.HttpsServing ? "Desactivar HTTPS" : "Activar HTTPS";
+        TsAddress.Visibility = url is null ? Visibility.Collapsed : Visibility.Visible;
+        TsAddress.Text = url ?? "";
+        TsStatus.Text = !_ts.Installed ? "No está instalado en este PC."
+            : _ts.State == "NeedsLogin" ? "Instalado, pero falta iniciar sesión: abre Tailscale desde la bandeja del sistema."
+            : !_ts.Running ? "Instalado, pero desconectado: actívalo desde la bandeja del sistema."
+            : _ts.HttpsServing ? "Conectado · con HTTPS (necesario para las notificaciones)."
+            : "Conectado. Escanea el QR con el iPhone (con Tailscale activo) para usar la app desde cualquier sitio.";
+    }
+
+    private void TsInstall_Click(object sender, RoutedEventArgs e) => AppLinks.Open(Tailscale.DownloadUrl);
+
+    private async void TsRefresh_Click(object sender, RoutedEventArgs e) => await RefreshTailscaleAsync();
+
+    private void TsQr_Click(object sender, RoutedEventArgs e)
+    {
+        var share = ((App)Application.Current).Share;
+        string? url = _ts?.BaseUrl(SharePort);
+        if (share is null || url is null) return;
+        string link = share.PairUrlFor(url);
+        var img = new System.Windows.Controls.Image { Source = QrImage.Make(link, 10), Width = 260, Height = 260, Margin = new Thickness(0, 0, 0, 12) };
+        System.Windows.Media.RenderOptions.SetBitmapScalingMode(img, System.Windows.Media.BitmapScalingMode.NearestNeighbor);
+        var text = new System.Windows.Controls.TextBlock
+        {
+            Text = "1. Activa Tailscale en el iPhone.\n2. Escanea este código con la cámara.\n3. En Safari: Compartir → «Añadir a pantalla de inicio».\nEse icono funciona en casa y fuera de casa.",
+            TextWrapping = TextWrapping.Wrap, FontSize = 13, Width = 260,
+        };
+        var dlg = new Window
+        {
+            Title = "Acceso desde fuera", Owner = this, SizeToContent = SizeToContent.WidthAndHeight, ResizeMode = ResizeMode.NoResize,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = System.Windows.Media.Brushes.White,
+            Content = new System.Windows.Controls.StackPanel { Margin = new Thickness(24), Children = { img, text } },
+        };
+        dlg.ShowDialog();
+    }
+
+    private async void TsHttps_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ts is null) return;
+        TsHttps.IsEnabled = false;
+        try
+        {
+            var (ok, msg) = _ts.HttpsServing ? await Tailscale.DisableHttpsAsync() : await Tailscale.EnableHttpsAsync(SharePort);
+            if (!ok)
+            {
+                // typical: HTTPS certificates not enabled for the tailnet; the CLI prints the admin-console link
+                var link = System.Text.RegularExpressions.Regex.Match(msg, @"https://login\.tailscale\.com/\S+").Value;
+                if (link.Length > 0 &&
+                    MessageBox.Show(this, "Tailscale necesita que actives HTTPS en tu red (una sola vez). ¿Abrir la página para activarlo?",
+                                    "AirPlayWin", MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
+                    AppLinks.Open(link);
+                else if (link.Length == 0)
+                    MessageBox.Show(this, "Tailscale respondió:\n\n" + msg, "AirPlayWin", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+        finally { TsHttps.IsEnabled = true; }
+        await RefreshTailscaleAsync();
+    }
 
     private async void CheckNow_Click(object sender, RoutedEventArgs e)
     {

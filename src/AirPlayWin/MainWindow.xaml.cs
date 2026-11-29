@@ -248,20 +248,7 @@ public partial class MainWindow : Window
         PairCountdown.Text = left > TimeSpan.Zero ? $"{(int)left.TotalMinutes}:{left.Seconds:00}" : "";
     }
 
-    private static System.Windows.Media.Imaging.BitmapImage? MakeQr(string text)
-    {
-        if (string.IsNullOrEmpty(text)) return null;
-        using var gen = new QRCoder.QRCodeGenerator();
-        using var data = gen.CreateQrCode(text, QRCoder.QRCodeGenerator.ECCLevel.M);
-        byte[] png = new QRCoder.PngByteQRCode(data).GetGraphic(8);
-        var bmp = new System.Windows.Media.Imaging.BitmapImage();
-        bmp.BeginInit();
-        bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
-        bmp.StreamSource = new MemoryStream(png);
-        bmp.EndInit();
-        bmp.Freeze();
-        return bmp;
-    }
+    private static System.Windows.Media.Imaging.BitmapImage? MakeQr(string text) => Services.QrImage.Make(text);
 
     private sealed record RecentFile(string Name, string SizeText, string Glyph);
 

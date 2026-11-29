@@ -185,6 +185,17 @@ Select photos/files → **Share** → **Send to PC**. The first time, iOS asks p
 
 **Tips:** add **Convert Image → JPEG** first if you prefer JPG over HEIC · duplicate the Shortcut for another PC · **"couldn't convert from Rich Text to URL"**: the URL field of *Get Contents of URL* holds formatted text or the wrong variable — clear it and pick the *URL* variable from step 2 (or type the address) · if you revoke devices on the PC, pair again and copy the new credential.
 
+## Use the app away from home (Tailscale)
+
+With **Tailscale** (free) the iPhone app works from anywhere: it is a private network between your own devices, so **the PC is not exposed to the internet**. AirPlay itself (mirroring and music) stays local-network only.
+
+1. Install Tailscale on the PC ([tailscale.com/download](https://tailscale.com/download/windows)) and sign in.
+2. Install **Tailscale** on the iPhone from the App Store and sign in with **the same account**.
+3. With the iPhone already paired at home: in the app, **Más → Fuera de casa → Abrir la dirección remota**, then in Safari **Share → Add to Home Screen**. You can also scan the **QR para el iPhone** from **More settings → Remote access** on the PC.
+4. That new icon works at home and away (with Tailscale on in the iPhone).
+
+**HTTPS (optional):** **More settings → Remote access → Activar HTTPS** publishes AirPlayWin at `https://<your-pc>.<your-tailnet>.ts.net`, only inside your Tailscale network. It is required for notifications on the iPhone. The first time, Tailscale asks you to enable HTTPS on its website (one click).
+
 ## Settings
 
 Open **More settings…** in the main window.

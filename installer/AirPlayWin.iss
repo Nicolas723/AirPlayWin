@@ -63,7 +63,7 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 [Run]
 ; firewall: allow the receiver (AirPlay ports are dynamic) and the file-sharing web server
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""AirPlayWin"""; Flags: runhidden; StatusMsg: "Configurando el firewall..."
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""AirPlayWin"" dir=in action=allow program=""{app}\AirPlayWin.exe"" enable=yes profile=private,public"; Flags: runhidden
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""AirPlayWin"" dir=in action=allow program=""{app}\AirPlayWin.exe"" enable=yes profile=any"; Flags: runhidden
 Filename: "{app}\AirPlayWin.exe"; Description: "{cm:LaunchProgram,AirPlayWin}"; Flags: nowait postinstall skipifsilent
 ; silent auto-update launched by the app (/autoupdate=1): reopen the new version
 Filename: "{app}\AirPlayWin.exe"; Flags: nowait runasoriginaluser; Check: IsAutoUpdate

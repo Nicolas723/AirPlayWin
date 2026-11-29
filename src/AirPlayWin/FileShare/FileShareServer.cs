@@ -59,6 +59,9 @@ public sealed class FileShareServer : IAsyncDisposable
     /// <summary>URL to put in the QR code (includes the one-time session key used to pair).</summary>
     public string? Url => Address is null ? null : $"http://{Address}:{Port}/?k={_key}";
 
+    /// <summary>Pairing link for another base address (e.g. the Tailscale one): same one-time session key.</summary>
+    public string PairUrlFor(string baseUrl) => $"{baseUrl.TrimEnd('/')}/?k={_key}";
+
     /// <summary>Stable address for the home-screen web app (mDNS host name, survives IP changes).</summary>
     public string? HostUrl => Discovery is null ? null : $"http://{Discovery.HostName}:{Port}";
 
@@ -359,6 +362,17 @@ public sealed class FileShareServer : IAsyncDisposable
             catch (Exception ex) { AppLog.Write("pc power failed: " + ex.Message); return Results.Problem("power action failed"); }
             var s = Services.PcPower.Scheduled;
             return Results.Json(new { scheduled = s is null ? null : new { action = s.Value.Action, due = s.Value.Due.ToUnixTimeMilliseconds() } });
+        });
+
+        // ---------- remote access address (Tailscale), for phones already paired on the LAN ----------
+        app.MapGet("/api/remote", async () =>
+        {
+            var ts = await Services.Tailscale.GetStatusAsync(Port);
+            return Results.Json(new
+            {
+                installed = ts.Installed, running = ts.Running, https = ts.HttpsServing,
+                url = ts.BaseUrl(Port),
+            });
         });
 
         // ---------- live PC status (CPU, memory, battery, network, disks, top apps) ----------
