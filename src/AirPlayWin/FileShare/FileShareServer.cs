@@ -361,6 +361,27 @@ public sealed class FileShareServer : IAsyncDisposable
             return Results.Json(new { scheduled = s is null ? null : new { action = s.Value.Action, due = s.Value.Due.ToUnixTimeMilliseconds() } });
         });
 
+        // ---------- screenshots of the PC's monitors ----------
+        app.MapGet("/api/screens", () =>
+        {
+            if (RemoteControlAllowed?.Invoke() != true) return Results.Json(new { error = "disabled" }, statusCode: 403);
+            try
+            {
+                return Results.Json(Services.PcScreen.ListMonitors().Select(m => new
+                { i = m.Index, name = m.Name, w = m.Width, h = m.Height, primary = m.Primary }));
+            }
+            catch (Exception ex) { AppLog.Write("screens failed: " + ex.Message); return Results.Problem("no screens"); }
+        });
+
+        app.MapGet("/api/screen", async (HttpContext ctx) =>
+        {
+            if (RemoteControlAllowed?.Invoke() != true) return Results.Json(new { error = "disabled" }, statusCode: 403);
+            int.TryParse(ctx.Request.Query["i"], out int index);
+            int maxW = int.TryParse(ctx.Request.Query["w"], out int w) ? Math.Clamp(w, 320, 3840) : 1920;
+            try { return Results.File(await Services.PcScreen.CaptureJpegAsync(index, maxW), "image/jpeg"); }
+            catch (Exception ex) { AppLog.Write("screen capture failed: " + ex.Message); return Results.Problem("capture failed"); }
+        });
+
         // ---------- open a link in the PC's default browser ----------
         app.MapPost("/api/open", async (HttpContext ctx) =>
         {

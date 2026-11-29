@@ -256,6 +256,19 @@
   .sched span { flex: 1; font-size: 14px; font-weight: 600; }
   .sched .btn { margin: 0; min-height: 38px; padding: 0 14px; }
 
+  .shot { flex: 1; min-height: 0; border-radius: 16px; background: var(--card); border: 1px solid var(--card-border);
+          display: grid; place-items: center; overflow: hidden; position: relative; }
+  .shot img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+  .shot .state { position: absolute; }
+  .mon { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 10px; scrollbar-width: none; }
+  .mon::-webkit-scrollbar { display: none; }
+  .mon button { flex: none; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--card-border); background: var(--card);
+                font-weight: 600; font-size: 13px; color: var(--muted); }
+  .mon button[aria-checked="true"] { background: var(--primary); color: var(--primary-fg); border-color: transparent; }
+  .shot-actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .shot-actions .btn { margin: 0; width: 100%; padding: 0 8px; font-size: 14px; }
+  .shot-actions .btn.live { background: var(--red); color: #fff; }
+
   /* ---------- PC media remote ---------- */
   .np { display: flex; gap: 14px; align-items: center; }
   .np-art { width: 72px; height: 72px; border-radius: 12px; flex: none; background: var(--subtle) center / cover no-repeat;
@@ -553,6 +566,23 @@
     <div class="power-grid" id="powerGrid"></div>
     <div class="sched" id="powerSched" hidden><span id="powerSchedText"></span><button class="btn secondary" id="powerCancel" type="button">Cancelar</button></div>
     <div class="sheet-actions" style="grid-template-columns:1fr;margin-top:14px"><button class="btn secondary" id="powerClose" type="button">Cerrar</button></div>
+  </div>
+</div>
+
+<!-- PC screen -->
+<div class="remote" id="screenView" hidden>
+  <div class="remote-head">
+    <h3 id="screenTitle">Pantalla del PC</h3>
+    <button class="icon-btn" id="screenClose" type="button" aria-label="Cerrar">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="mon" id="monitors" role="radiogroup" aria-label="Pantalla"></div>
+  <div class="shot" id="shot"><img id="shotImg" alt="Pantalla del PC"></div>
+  <div class="shot-actions">
+    <button class="btn secondary" id="shotRefresh" type="button"></button>
+    <button class="btn secondary" id="shotLive" type="button"></button>
+    <a class="btn secondary" id="shotOpen" target="_blank" rel="noopener"></a>
   </div>
 </div>
 
@@ -1183,6 +1213,69 @@ $('#powerSheet').onclick = e => { if (e.target.id === 'powerSheet') closePower()
 $('#ctlGrid').appendChild(el('<button class="btn secondary" id="openPower" type="button"></button>'));
 $('#openPower').innerHTML = svg('<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/>', 20) + 'Energía';
 $('#openPower').onclick = openPower;
+
+// ---------- PC screen (screenshots, optional live refresh) ----------
+let monitors = [], monIndex = null, shotLive = false, shotTimer = 0, shotLoading = false;
+function shotUrl(full) {
+  const w = full ? 3840 : Math.min(2560, Math.round(innerWidth * (devicePixelRatio || 1)));
+  return `${current.url}/api/screen?i=${monIndex ?? 0}&w=${w}&t=${encodeURIComponent(current.token)}&_=${Date.now()}`;
+}
+function loadShot() {
+  if (shotLoading || $('#screenView').hidden || !current?.token) return;
+  shotLoading = true;
+  const img = new Image();
+  img.onload = () => { $('#shotImg').src = img.src; $('#shot').querySelector('.state')?.remove(); shotLoading = false; if (shotLive) shotTimer = setTimeout(loadShot, 700); };
+  img.onerror = () => {
+    shotLoading = false;
+    if (!$('#shot').querySelector('.state')) $('#shot').appendChild(el(`<div class="state"><strong>No se pudo capturar</strong>¿El PC está bloqueado o el control desactivado?</div>`));
+    if (shotLive) shotTimer = setTimeout(loadShot, 2000);
+  };
+  img.src = shotUrl(false);
+  $('#shotOpen').href = shotUrl(true);
+}
+function renderMonitors() {
+  const box = $('#monitors');
+  box.innerHTML = '';
+  box.hidden = monitors.length < 2;
+  for (const m of monitors) {
+    const b = el(`<button type="button" role="radio" aria-checked="${m.i === monIndex}">${esc(m.name)}${m.primary ? ' · principal' : ''}</button>`);
+    b.onclick = () => { monIndex = m.i; store.set('monitor', m.i); renderMonitors(); loadShot(); };
+    box.appendChild(b);
+  }
+}
+function setLive(on) {
+  shotLive = on;
+  clearTimeout(shotTimer);
+  $('#shotLive').classList.toggle('live', on);
+  $('#shotLive').innerHTML = svg(on ? '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>' : '<circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="9"/>', 18) + (on ? 'Pausar' : 'En directo');
+  if (on) loadShot();
+}
+async function openScreen() {
+  if (!current?.token) return;
+  $('#screenTitle').textContent = 'Pantalla · ' + current.name;
+  $('#screenView').hidden = false;
+  document.body.style.overflow = 'hidden';
+  $('#shotImg').removeAttribute('src');
+  setLive(false);
+  try {
+    const r = await api('/api/screens');
+    if (r.status === 403) { toast('El control del PC está desactivado en los ajustes del PC'); return; }
+    monitors = r.ok ? await r.json() : [];
+  } catch { monitors = []; }
+  const saved = store.get('monitor', null);
+  monIndex = (monitors.find(m => m.i === saved) || monitors.find(m => m.primary) || monitors[0])?.i ?? 0;
+  renderMonitors();
+  loadShot();
+}
+$('#shotRefresh').innerHTML = svg('<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>', 18) + 'Actualizar';
+$('#shotOpen').innerHTML = svg('<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>', 18) + 'Completa';
+$('#shotRefresh').onclick = loadShot;
+$('#shotLive').onclick = () => setLive(!shotLive);
+$('#screenClose').onclick = () => { setLive(false); $('#screenView').hidden = true; document.body.style.overflow = ''; };
+$('#ctlGrid').appendChild(el('<button class="btn secondary" id="openScreen" type="button"></button>'));
+$('#openScreen').innerHTML = svg('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><circle cx="12" cy="10" r="2.5"/>', 20) + 'Ver pantalla';
+$('#openScreen').onclick = openScreen;
+document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(shotTimer); else if (shotLive) loadShot(); });
 
 // ---------- what the PC is playing ----------
 const ICON_PLAY = '<path d="M7 4.5v15l13-7.5z" fill="currentColor"/>';

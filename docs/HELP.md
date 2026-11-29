@@ -124,6 +124,10 @@ Changes apply instantly, even while music is playing. If you plug in new headpho
 
 **Controlar el PC → Presentación** is a remote for PowerPoint, Google Slides or a full-screen PDF: big **Previous** and **Next** buttons, plus **Start** (F5), **From here** (Shift+F5), **Black** (black screen, B) and **Exit** (Esc). A timer at the top starts with *Start* (tap it to reset). The presentation must be the active window on the PC.
 
+### See the PC screen
+
+**Controlar el PC → Ver pantalla** shows a screenshot of the PC. With several monitors, pick one at the top. **En directo** (live) keeps refreshing it (near real time), **Completa** (full) opens it at full resolution to zoom or save (long-press the image → *Save to Photos*). Turn the iPhone sideways to see it bigger.
+
 ### Open links on the PC
 
 Type or paste a link in **Portapapeles** (clipboard) and an **Open in the PC's browser** button appears: the link opens in the PC's default browser. Only web links (http/https) are accepted.

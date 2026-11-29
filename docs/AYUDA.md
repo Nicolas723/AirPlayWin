@@ -124,6 +124,10 @@ En **Controlar el PC → Ratón y teclado** el iPhone se convierte en touchpad:
 
 **Controlar el PC → Presentación** es un mando para PowerPoint, Google Slides o un PDF a pantalla completa: botones grandes de **Anterior** y **Siguiente**, y abajo **Empezar** (F5), **Desde aquí** (Mayús+F5), **Negro** (pantalla negra, B) y **Salir** (Esc). Arriba hay un cronómetro que empieza al pulsar *Empezar* (tócalo para reiniciarlo). La presentación tiene que estar en primer plano en el PC.
 
+### Ver la pantalla del PC
+
+**Controlar el PC → Ver pantalla** muestra una captura de la pantalla del PC. Si tienes varios monitores, elige cuál arriba. **En directo** la actualiza continuamente (casi en tiempo real), **Completa** la abre a máxima resolución para hacer zoom o guardarla (mantén pulsada la imagen → *Guardar en Fotos*). Gira el iPhone en horizontal para verla más grande.
+
 ### Abrir enlaces en el PC
 
 Escribe o pega un enlace en **Portapapeles** y aparecerá el botón **Abrir en el navegador del PC**: el enlace se abre en el navegador predeterminado del PC. Solo se aceptan enlaces web (http/https).
