@@ -130,7 +130,12 @@ En **Controlar el PC → Ratón y teclado** el iPhone se convierte en touchpad:
 
 ### Ver la pantalla del PC
 
-**Controlar el PC → Ver pantalla** muestra una captura de la pantalla del PC. Si tienes varios monitores, elige cuál arriba. **En directo** la actualiza continuamente (casi en tiempo real), **Completa** la abre a máxima resolución para hacer zoom o guardarla (mantén pulsada la imagen → *Guardar en Fotos*). Gira el iPhone en horizontal para verla más grande.
+**Controlar el PC → Ver pantalla** muestra la pantalla del PC en el iPhone. Si tienes varios monitores, elige cuál arriba.
+- **En directo**: duplica la pantalla del PC en el iPhone (hasta ~15 imágenes por segundo; arriba a la derecha ves los fps).
+- **Controlar**: con el directo activo, **toca** la imagen para hacer clic en ese punto, **arrastra** para arrastrar y **mantén pulsado** para el clic derecho. Para escribir, usa *Ratón y teclado*.
+- **Completa**: abre una captura a máxima resolución para hacer zoom o guardarla (mantén pulsada la imagen → *Guardar en Fotos*).
+
+Gira el iPhone en horizontal para verla más grande.
 
 ### Abrir enlaces en el PC
 

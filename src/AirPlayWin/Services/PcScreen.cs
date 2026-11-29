@@ -17,7 +17,7 @@ public static class PcScreen
     public static List<PcMonitor> ListMonitors() => OnDpiAwareThread(EnumMonitors);
 
     /// <summary>JPEG of monitor <paramref name="index"/> (see <see cref="ListMonitors"/>), scaled to at most <paramref name="maxWidth"/> px wide.</summary>
-    public static async Task<byte[]> CaptureJpegAsync(int index, int maxWidth = 1920)
+    public static async Task<byte[]> CaptureJpegAsync(int index, int maxWidth = 1920, double quality = 0.82)
     {
         var (pixels, w, h) = OnDpiAwareThread(() =>
         {
@@ -29,7 +29,7 @@ public static class PcScreen
 
         using var bitmap = SoftwareBitmap.CreateCopyFromBuffer(pixels.AsBuffer(), BitmapPixelFormat.Bgra8, w, h, BitmapAlphaMode.Ignore);
         using var stream = new InMemoryRandomAccessStream();
-        var props = new BitmapPropertySet { { "ImageQuality", new BitmapTypedValue(0.82, Windows.Foundation.PropertyType.Single) } };
+        var props = new BitmapPropertySet { { "ImageQuality", new BitmapTypedValue(Math.Clamp(quality, 0.2, 1.0), Windows.Foundation.PropertyType.Single) } };
         var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.JpegEncoderId, stream, props);
         encoder.SetSoftwareBitmap(bitmap);
         if (w > maxWidth)
@@ -43,6 +43,14 @@ public static class PcScreen
         stream.Seek(0);
         await stream.ReadAsync(bytes.AsBuffer(), (uint)stream.Size, InputStreamOptions.None);
         return bytes;
+    }
+
+    /// <summary>Union of all monitors in physical pixels (what SendInput's absolute coordinates map onto).</summary>
+    public static (int X, int Y, int Width, int Height) VirtualDesktop(IReadOnlyList<PcMonitor> monitors)
+    {
+        int l = monitors.Min(m => m.X), t = monitors.Min(m => m.Y);
+        int r = monitors.Max(m => m.X + m.Width), b = monitors.Max(m => m.Y + m.Height);
+        return (l, t, r - l, b - t);
     }
 
     // ---------- capture ----------

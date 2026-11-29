@@ -130,7 +130,12 @@ The **Estado del PC** card shows live **CPU** and **memory** usage, **network** 
 
 ### See the PC screen
 
-**Controlar el PC → Ver pantalla** shows a screenshot of the PC. With several monitors, pick one at the top. **En directo** (live) keeps refreshing it (near real time), **Completa** (full) opens it at full resolution to zoom or save (long-press the image → *Save to Photos*). Turn the iPhone sideways to see it bigger.
+**Controlar el PC → Ver pantalla** shows the PC screen on the iPhone. With several monitors, pick one at the top.
+- **En directo** (live): mirrors the PC screen to the iPhone (up to ~15 frames per second; fps shown top right).
+- **Controlar** (control): while live, **tap** the picture to click there, **drag** to drag and **long-press** to right-click. To type, use *Ratón y teclado*.
+- **Completa** (full): opens a full-resolution screenshot to zoom or save (long-press the image → *Save to Photos*).
+
+Turn the iPhone sideways to see it bigger.
 
 ### Open links on the PC
 

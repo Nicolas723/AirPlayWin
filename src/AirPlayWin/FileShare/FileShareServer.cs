@@ -391,6 +391,73 @@ public sealed class FileShareServer : IAsyncDisposable
             catch (Exception ex) { AppLog.Write("screens failed: " + ex.Message); return Results.Problem("no screens"); }
         });
 
+        // live mirror: JPEG frames over a WebSocket with flow control (a new frame only after the phone
+        // acknowledges the previous one, so latency never piles up) + touch input on the picture
+        app.Map("/api/screen/live", async (HttpContext ctx) =>
+        {
+            if (RemoteControlAllowed?.Invoke() != true || !ctx.WebSockets.IsWebSocketRequest) { ctx.Response.StatusCode = 403; return; }
+            int.TryParse(ctx.Request.Query["i"], out int index);
+            int maxW = int.TryParse(ctx.Request.Query["w"], out int w) ? Math.Clamp(w, 320, 2560) : 1280;
+            var monitors = Services.PcScreen.ListMonitors();
+            var monitor = monitors.FirstOrDefault(m => m.Index == index) ?? monitors.First(m => m.Primary);
+            var desktop = Services.PcScreen.VirtualDesktop(monitors);
+
+            using var ws = await ctx.WebSockets.AcceptWebSocketAsync();
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ctx.RequestAborted);
+            var ack = new SemaphoreSlim(1, 1);
+            var input = new Services.PcInput();
+            AppLog.Write($"screen mirror: started ({monitor.Name}, {maxW}px) from {ctx.Connection.RemoteIpAddress}");
+
+            var receive = Task.Run(async () =>
+            {
+                var buf = new byte[4096];
+                try
+                {
+                    while (ws.State == System.Net.WebSockets.WebSocketState.Open)
+                    {
+                        var r = await ws.ReceiveAsync(buf, cts.Token);
+                        if (r.MessageType == System.Net.WebSockets.WebSocketMessageType.Close) break;
+                        if (!r.EndOfMessage || r.Count == 0) continue;
+                        using var doc = System.Text.Json.JsonDocument.Parse(buf.AsMemory(0, r.Count));
+                        var msg = doc.RootElement;
+                        string t = msg.TryGetProperty("t", out var tv) ? tv.GetString() ?? "" : "";
+                        if (t == "ack") { if (ack.CurrentCount == 0) ack.Release(); continue; }
+                        if (RemoteControlAllowed?.Invoke() != true) break;
+                        if (t == "abs" && msg.TryGetProperty("x", out var x) && msg.TryGetProperty("y", out var y))
+                            Services.PcInput.MoveAbsolute(monitor, desktop, x.GetDouble(), y.GetDouble());
+                        else input.Handle(msg);   // click / down / up / scroll / key / text
+                    }
+                }
+                catch (Exception) { }
+                finally { cts.Cancel(); }
+            });
+
+            try
+            {
+                var minFrame = TimeSpan.FromMilliseconds(66);   // at most ~15 fps
+                while (!cts.IsCancellationRequested && ws.State == System.Net.WebSockets.WebSocketState.Open)
+                {
+                    // wait for the previous frame's ack (2 s timeout recovers from a lost ack)
+                    await ack.WaitAsync(TimeSpan.FromSeconds(2), cts.Token);
+                    var started = System.Diagnostics.Stopwatch.StartNew();
+                    byte[] jpg;
+                    try { jpg = await Services.PcScreen.CaptureJpegAsync(monitor.Index, maxW, 0.6); }
+                    catch (InvalidOperationException) { await Task.Delay(1000, cts.Token); if (ack.CurrentCount == 0) ack.Release(); continue; }   // locked screen
+                    await ws.SendAsync(jpg, System.Net.WebSockets.WebSocketMessageType.Binary, true, cts.Token);
+                    var left = minFrame - started.Elapsed;
+                    if (left > TimeSpan.Zero) await Task.Delay(left, cts.Token);
+                }
+            }
+            catch (Exception ex) when (ex is OperationCanceledException or System.Net.WebSockets.WebSocketException) { }
+            finally
+            {
+                cts.Cancel();
+                input.ReleaseAll();
+                try { await receive; } catch (Exception) { }
+                AppLog.Write("screen mirror: stopped");
+            }
+        });
+
         app.MapGet("/api/screen", async (HttpContext ctx) =>
         {
             if (RemoteControlAllowed?.Invoke() != true) return Results.Json(new { error = "disabled" }, statusCode: 403);

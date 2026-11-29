@@ -48,6 +48,17 @@ public sealed class PcInput
         }
     }
 
+    /// <summary>Moves the pointer to a point of a monitor: (fx, fy) in 0..1 of <paramref name="monitor"/>.
+    /// <paramref name="desktop"/> is the virtual desktop in physical pixels (see PcScreen.VirtualDesktop).</summary>
+    public static void MoveAbsolute(PcMonitor monitor, (int X, int Y, int Width, int Height) desktop, double fx, double fy)
+    {
+        double px = monitor.X + Math.Clamp(fx, 0, 1) * (monitor.Width - 1);
+        double py = monitor.Y + Math.Clamp(fy, 0, 1) * (monitor.Height - 1);
+        int nx = (int)Math.Round((px - desktop.X) * 65535.0 / Math.Max(1, desktop.Width - 1));
+        int ny = (int)Math.Round((py - desktop.Y) * 65535.0 / Math.Max(1, desktop.Height - 1));
+        Mouse(MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK, nx, ny);
+    }
+
     /// <summary>Releases any button left pressed (e.g. the phone disconnected in the middle of a drag).</summary>
     public void ReleaseAll()
     {
@@ -172,7 +183,7 @@ public sealed class PcInput
     private const uint INPUT_MOUSE = 0, INPUT_KEYBOARD = 1;
     private const uint MOUSEEVENTF_MOVE = 0x1, MOUSEEVENTF_LEFTDOWN = 0x2, MOUSEEVENTF_LEFTUP = 0x4,
         MOUSEEVENTF_RIGHTDOWN = 0x8, MOUSEEVENTF_RIGHTUP = 0x10, MOUSEEVENTF_MIDDLEDOWN = 0x20, MOUSEEVENTF_MIDDLEUP = 0x40,
-        MOUSEEVENTF_WHEEL = 0x800, MOUSEEVENTF_HWHEEL = 0x1000;
+        MOUSEEVENTF_WHEEL = 0x800, MOUSEEVENTF_HWHEEL = 0x1000, MOUSEEVENTF_VIRTUALDESK = 0x4000, MOUSEEVENTF_ABSOLUTE = 0x8000;
     private const uint KEYEVENTF_EXTENDEDKEY = 0x1, KEYEVENTF_KEYUP = 0x2, KEYEVENTF_UNICODE = 0x4;
     private const ushort VK_RETURN = 0x0D;
     private const int WHEEL_DELTA = 120;
