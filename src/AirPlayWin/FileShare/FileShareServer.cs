@@ -361,6 +361,24 @@ public sealed class FileShareServer : IAsyncDisposable
             return Results.Json(new { scheduled = s is null ? null : new { action = s.Value.Action, due = s.Value.Due.ToUnixTimeMilliseconds() } });
         });
 
+        // ---------- live PC status (CPU, memory, battery, network, disks, top apps) ----------
+        app.MapGet("/api/status", () =>
+        {
+            try
+            {
+                var s = Services.PcStatus.Get();
+                return Results.Json(new
+                {
+                    cpu = Math.Round(s.Cpu, 1), memUsed = s.MemUsed, memTotal = s.MemTotal,
+                    battery = s.Battery, charging = s.Charging, batteryMinutes = s.BatteryMinutes,
+                    netDown = s.NetDown, netUp = s.NetUp, uptime = s.UptimeSeconds,
+                    disks = s.Disks.Select(d => new { name = d.Name, label = d.Label, free = d.Free, total = d.Total }),
+                    top = s.TopApps.Select(a => new { name = a.Name, cpu = a.Cpu, mem = a.Memory }),
+                });
+            }
+            catch (Exception ex) { AppLog.Write("status failed: " + ex.Message); return Results.Problem("status unavailable"); }
+        });
+
         // ---------- screenshots of the PC's monitors ----------
         app.MapGet("/api/screens", () =>
         {

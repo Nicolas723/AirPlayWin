@@ -112,6 +112,10 @@ La tarjeta **Audio del PC** cambia el sonido del PC desde el iPhone:
 
 El cambio es inmediato, también con la música sonando. Si conectas unos auriculares nuevos, toca ↻ para actualizar la lista.
 
+### Estado del PC
+
+La tarjeta **Estado del PC** muestra en vivo el uso de **CPU** y **memoria**, la velocidad de **red** (bajada y subida), la **batería** en portátiles, cuánto tiempo lleva **encendido**, el espacio libre de cada **disco** y las apps que **más CPU** usan ahora. Solo se actualiza mientras la tarjeta está a la vista.
+
 ### Controlar el PC: ratón y teclado
 
 En **Controlar el PC → Ratón y teclado** el iPhone se convierte en touchpad:

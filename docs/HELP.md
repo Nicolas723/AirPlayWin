@@ -112,6 +112,10 @@ The **Audio del PC** card controls the PC's sound from the iPhone:
 
 Changes apply instantly, even while music is playing. If you plug in new headphones, tap ↻ to refresh the list.
 
+### PC status
+
+The **Estado del PC** card shows live **CPU** and **memory** usage, **network** speed (down and up), **battery** on laptops, **uptime**, free space on each **disk** and the apps using the **most CPU** right now. It only refreshes while the card is on screen.
+
 ### Control the PC: mouse and keyboard
 
 **Controlar el PC → Ratón y teclado** turns the iPhone into a touchpad:
