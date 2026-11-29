@@ -116,18 +116,19 @@ Cada uno tiene su botón **Copiar**. Tenlos a mano para el paso 2.
 En la app **Atajos**, toca **+** y llámalo **«Enviar al PC»**.
 
 1. Toca **ⓘ** y activa **Mostrar en hoja de compartir**. Tipos: **Imágenes**, **Contenido multimedia** y **Archivos**.
-2. Añade **Repetir con cada elemento** sobre la **Entrada del atajo** (permite enviar varias fotos a la vez).
-3. Dentro del bloque *Repetir*:
+2. Añade la acción **URL** y pega la URL copiada (así el Atajo la trata siempre como dirección).
+3. Añade **Repetir con cada elemento** sobre la **Entrada del atajo** (permite enviar varias fotos a la vez).
+4. Dentro del bloque *Repetir*:
    1. **Obtener detalles de archivos** → **Nombre** del *Elemento de repetición*.
    2. **Obtener detalles de archivos** → **Extensión de archivo** del *Elemento de repetición*.
    3. **Texto**: inserta *Nombre*, un punto y *Extensión* (queda `Nombre.Extensión`).
    4. **Codificar URL** sobre ese *Texto* (para tildes y espacios).
    5. **Obtener contenido de URL**:
-      - **URL:** la que copiaste
+      - **URL:** toca el campo, bórralo si iOS lo rellenó solo, y elige la variable *URL* (de la acción del paso 2)
       - **Método:** `POST`
       - **Encabezados:** `X-Token` → la credencial copiada · `X-File-Name` → *Texto codificado como URL*
       - **Cuerpo de la solicitud:** **Archivo** → *Elemento de repetición*
-4. Después del bloque, añade **Mostrar notificación** con «Enviado al PC ✓».
+5. Después del bloque, añade **Mostrar notificación** con «Enviado al PC ✓».
 
 ### 3. Úsalo
 
@@ -136,6 +137,7 @@ Selecciona fotos o archivos → **Compartir** → **Enviar al PC**. La primera v
 **Consejos**
 - Si prefieres JPG en vez de HEIC, añade **Convertir imagen → JPEG** al principio del bloque *Repetir*.
 - Para otro PC, duplica el Atajo y cambia la URL y la credencial.
+- **«No se pudo convertir de texto enriquecido (RTF) a URL»**: el campo URL de *Obtener contenido de URL* tiene texto con formato o una variable equivocada. Bórralo y pon la variable *URL* del paso 2 (o escribe la dirección a mano).
 - Si revocas los dispositivos en el PC, vuelve a vincular y copia la credencial nueva.
 
 ## Ajustes

@@ -346,9 +346,10 @@
     </div>
     <ol class="steps">
       <li>Atajos → <b>+</b> → en <b>ⓘ</b> activa <b>Mostrar en hoja de compartir</b> (Imágenes, Multimedia, Archivos).</li>
+      <li>Acción <b>URL</b> con la URL de arriba pegada.</li>
       <li><b>Repetir con cada elemento</b> de la <b>Entrada del atajo</b>.</li>
       <li>Dentro: <b>Obtener detalles de archivos</b> → Nombre y Extensión, únelos en un <b>Texto</b> («Nombre.Extensión») y aplica <b>Codificar URL</b>.</li>
-      <li><b>Obtener contenido de URL</b>: la URL de arriba, método <b>POST</b>, encabezados <b>X-Token</b> (el de arriba) y <b>X-File-Name</b> (el texto codificado), cuerpo <b>Archivo</b> → <i>Elemento de repetición</i>.</li>
+      <li><b>Obtener contenido de URL</b>: en URL pon la variable <i>URL</i> (borra lo que iOS haya puesto solo), método <b>POST</b>, encabezados <b>X-Token</b> (el de arriba) y <b>X-File-Name</b> (el texto codificado), cuerpo <b>Archivo</b> → <i>Elemento de repetición</i>.</li>
       <li>Al final, <b>Mostrar notificación</b> «Enviado al PC».</li>
     </ol>
     <p>La credencial da acceso a este PC: no la compartas. Puedes revocarla desde Ajustes en el PC.</p>
@@ -745,8 +746,13 @@ document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
   let ok = false;
   try { await navigator.clipboard.writeText(input.value); ok = true; } catch {}
   if (!ok) {   // plain-http pages have no async clipboard on iOS: copy from a selection instead
+    // force plain text only: otherwise iOS also puts rich text on the clipboard and Shortcuts
+    // fails with "could not convert from Rich Text to URL"
+    const plain = e => { e.clipboardData.setData('text/plain', input.value); e.preventDefault(); };
+    document.addEventListener('copy', plain, { once: true });
     input.focus(); input.setSelectionRange(0, input.value.length);
     try { ok = document.execCommand('copy'); } catch {}
+    document.removeEventListener('copy', plain);
   }
   toast(ok ? 'Copiado' : 'Mantén pulsado el campo y elige «Copiar»');
 });

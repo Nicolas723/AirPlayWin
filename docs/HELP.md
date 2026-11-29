@@ -114,24 +114,25 @@ In the iPhone file app, pick the PC in **Send to** and tap **More → Set up Sho
 In the **Shortcuts** app tap **+** and name it **"Send to PC"**.
 
 1. Tap **ⓘ** and enable **Show in Share Sheet**. Types: **Images**, **Media** and **Files**.
-2. Add **Repeat with Each** over the **Shortcut Input**.
-3. Inside the *Repeat* block:
+2. Add a **URL** action and paste the copied URL (so the Shortcut always treats it as an address).
+3. Add **Repeat with Each** over the **Shortcut Input**.
+4. Inside the *Repeat* block:
    1. **Get Details of Files** → **Name** of *Repeat Item*.
    2. **Get Details of Files** → **File Extension** of *Repeat Item*.
    3. **Text**: *Name*, a dot, *File Extension* (`Name.Extension`).
    4. **URL Encode** that *Text*.
    5. **Get Contents of URL**:
-      - **URL:** the one you copied
+      - **URL:** tap the field, clear it if iOS pre-filled it, and pick the *URL* variable (from step 2)
       - **Method:** `POST`
       - **Headers:** `X-Token` → the copied credential · `X-File-Name` → *URL Encoded Text*
       - **Request Body:** **File** → *Repeat Item*
-4. After the block, add **Show Notification** "Sent to PC ✓".
+5. After the block, add **Show Notification** "Sent to PC ✓".
 
 ### 3. Use it
 
 Select photos/files → **Share** → **Send to PC**. The first time, iOS asks permission to connect: choose **Always Allow**.
 
-**Tips:** add **Convert Image → JPEG** first if you prefer JPG over HEIC · duplicate the Shortcut for another PC · if you revoke devices on the PC, pair again and copy the new credential.
+**Tips:** add **Convert Image → JPEG** first if you prefer JPG over HEIC · duplicate the Shortcut for another PC · **"couldn't convert from Rich Text to URL"**: the URL field of *Get Contents of URL* holds formatted text or the wrong variable — clear it and pick the *URL* variable from step 2 (or type the address) · if you revoke devices on the PC, pair again and copy the new credential.
 
 ## Settings
 
