@@ -27,6 +27,7 @@ int uxplay_record_start(const char *path_base);
 void uxplay_record_stop(void);
 void video_renderer_set_window_handle(uintptr_t handle);
 void audio_renderer_set_local_gain(double gain);
+int audio_renderer_set_device(const char *device);
 }
 
 namespace {
@@ -74,7 +75,7 @@ extern "C" APC_API int apc_copy_coverart(void *buf, int buflen) {
     return size;
 }
 
-extern "C" APC_API int apc_version(void) { return 4; }
+extern "C" APC_API int apc_version(void) { return 5; }
 
 extern "C" APC_API void apc_set_event_callback(apc_event_cb cb, void *user) {
     std::lock_guard<std::mutex> lock(g_cb_mutex);
@@ -143,6 +144,11 @@ extern "C" APC_API int apc_stop(int timeout_ms) {
 
 extern "C" APC_API void apc_set_local_volume(double gain) {
     audio_renderer_set_local_gain(gain);
+}
+
+extern "C" APC_API int apc_set_audio_device(const char *device_id_utf8) {
+    if (!g_running) return -3;
+    return audio_renderer_set_device(device_id_utf8);
 }
 
 extern "C" APC_API int apc_record_start(const char *path_base_utf8) {

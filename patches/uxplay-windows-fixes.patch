@@ -20,7 +20,7 @@ index a19d2ad..ab22fad 100644
              logger_log(raop->logger, LOGGER_WARNING, "playlistRemove uuid %s does not match current_video\n", remove_uuid);
          }
 diff --git a/renderers/audio_renderer.c b/renderers/audio_renderer.c
-index c95b651..349ebfe 100644
+index c95b651..40403c6 100644
 --- a/renderers/audio_renderer.c
 +++ b/renderers/audio_renderer.c
 @@ -42,6 +42,8 @@ static gboolean vsync = FALSE;
@@ -41,26 +41,74 @@ index c95b651..349ebfe 100644
          }
          switch (i) {
          case 0:
-@@ -384,12 +386,32 @@ void audio_renderer_set_volume(double volume) {
+@@ -384,12 +386,80 @@ void audio_renderer_set_volume(double volume) {
      volume_level = (gdouble) volume;
      for (int i = 0; i < NFORMATS; i++) {
          if (renderer_type[i] && renderer_type[i]->volume) {
 -            g_object_set(renderer_type[i]->volume, "volume", volume_level, NULL);
 +            g_object_set(renderer_type[i]->volume, "volume", volume_level * local_gain, NULL);
-+        }
-+    }
-+}
-+
+         }
+     }
+ }
+ 
 +void audio_renderer_set_local_gain(double gain) {
 +    /* AirPlay_Windows: applies immediately, also before any stream (pipelines exist after init) */
 +    local_gain = (gain < 0.0) ? 0.0 : (gain > 1.0 ? 1.0 : gain);
 +    for (int i = 0; i < NFORMATS; i++) {
 +        if (renderer_type[i] && renderer_type[i]->volume) {
 +            g_object_set(renderer_type[i]->volume, "volume", volume_level * local_gain, NULL);
-         }
-     }
- }
- 
++        }
++    }
++}
++
++static GstElement *find_wasapi2_sink(GstElement *pipeline) {
++    GstElement *found = NULL;
++    GstIterator *it = gst_bin_iterate_sinks(GST_BIN(pipeline));
++    GValue item = G_VALUE_INIT;
++    gboolean done = FALSE;
++    while (!done && !found) {
++        switch (gst_iterator_next(it, &item)) {
++        case GST_ITERATOR_OK: {
++            GstElement *e = GST_ELEMENT(g_value_get_object(&item));
++            GstElementFactory *f = gst_element_get_factory(e);
++            if (f && g_strcmp0(GST_OBJECT_NAME(f), "wasapi2sink") == 0) found = GST_ELEMENT(gst_object_ref(e));
++            g_value_reset(&item);
++            break;
++        }
++        case GST_ITERATOR_RESYNC: gst_iterator_resync(it); break;
++        default: done = TRUE; break;
++        }
++    }
++    g_value_unset(&item);
++    gst_iterator_free(it);
++    return found;
++}
++
++int audio_renderer_set_device(const char *device) {
++    /* AirPlay_Windows: switch the output device live (NULL/"" = follow the Windows default).
++     * wasapi2sink only accepts a new device in NULL/READY, so the active pipeline is cycled
++     * the same way audio_renderer_start() does when the stream format changes. */
++    int changed = 0;
++    const char *dev = (device && *device) ? device : NULL;
++    for (int i = 0; i < NFORMATS; i++) {
++        if (!renderer_type[i] || !renderer_type[i]->pipeline) continue;
++        GstElement *sink = find_wasapi2_sink(renderer_type[i]->pipeline);
++        if (!sink) continue;
++        GstState state = GST_STATE_NULL;
++        gst_element_get_state(renderer_type[i]->pipeline, &state, NULL, 0);
++        if (state > GST_STATE_READY) gst_element_set_state(renderer_type[i]->pipeline, GST_STATE_NULL);
++        g_object_set(sink, "device", dev, NULL);
++        if (state > GST_STATE_READY) {
++            gst_element_set_state(renderer_type[i]->pipeline, state);
++            if (renderer == renderer_type[i]) gst_audio_pipeline_base_time = gst_element_get_base_time(renderer->appsrc);
++        }
++        gst_object_unref(sink);
++        changed++;
++    }
++    logger_log(logger, LOGGER_INFO, "audio output device -> %s (%d pipelines)", dev ? dev : "default", changed);
++    return changed;
++}
++
  void audio_renderer_flush() {
 +    /* AirPlay_Windows: the sender issues FLUSH on pause / skip / seek. Upstream left this empty,
 +     * so up to ~1.7 s of already-queued music kept playing after pressing pause or next.
@@ -75,15 +123,24 @@ index c95b651..349ebfe 100644
  }
  
  void audio_renderer_destroy() {
+@@ -404,6 +474,7 @@ void audio_renderer_destroy() {
+         gst_object_unref (renderer_type[i]->pipeline);
+         renderer_type[i]->pipeline = NULL;
+         free(renderer_type[i]);
++        renderer_type[i] = NULL;   /* AirPlay_Windows: no dangling pointers for set_local_gain/set_device */
+     }
+ }
+ 
 diff --git a/renderers/audio_renderer.h b/renderers/audio_renderer.h
-index df31661..28dec9c 100644
+index df31661..de26d29 100644
 --- a/renderers/audio_renderer.h
 +++ b/renderers/audio_renderer.h
-@@ -39,6 +39,7 @@ void audio_renderer_stop();
+@@ -39,6 +39,8 @@ void audio_renderer_stop();
  void audio_renderer_render_buffer(unsigned char* data, int *data_len, unsigned short *seqnum, uint64_t *ntp_time);
  void audio_renderer_set_volume(double volume);
  void audio_renderer_flush();
 +void audio_renderer_set_local_gain(double gain);   /* AirPlay_Windows */
++int audio_renderer_set_device(const char *device); /* AirPlay_Windows */
  void audio_renderer_destroy();
  unsigned int audio_renderer_listen(void *loop, int id);
  #ifdef __cplusplus

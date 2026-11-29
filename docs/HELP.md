@@ -65,7 +65,7 @@ Rename the receiver under **Receiver name → Save and restart**.
 - **⏮ ⏯ ⏭** buttons control the iPhone's playback.
 - Keyboard **media keys** and the Windows media flyout control it too.
 - The volume slider sets the **PC-side** volume.
-- Choose specific speakers/headphones in **Settings → Audio output**.
+- Choose specific speakers/headphones in **Settings → Audio output**, or from the iPhone in the file app (**PC audio**).
 
 > There's **~1–2 s of delay** on play/pause in music mode — iOS sends audio ahead of time (a HomePod or Apple TV behaves the same).
 
@@ -97,6 +97,15 @@ Other PCs running AirPlayWin show up in **Send to** automatically. The first tim
 The PC announces itself as **`<name>-airplaywin.local`** (shown in the *File sharing* card), so the icon keeps working when the router changes the PC's IP.
 
 > The iPhone app is loaded from the PC you installed it from: **that PC must be on** to open it.
+
+### PC audio
+
+The **Audio del PC** card controls the PC's sound from the iPhone:
+- **Solo AirPlayWin** (AirPlayWin only): choose where AirPlay audio plays (speakers, headphones, TV…). The rest of the PC is unchanged. *Igual que Windows* follows the default output.
+- **Todo Windows** (all of Windows): changes the Windows default output, so it affects the whole PC (Spotify, YouTube, games…).
+- **Volume** and **mute**: the PC's master volume.
+
+Changes apply instantly, even while music is playing. If you plug in new headphones, tap ↻ to refresh the list.
 
 <a id="shortcut"></a>
 ## iOS Shortcut: send from the Share sheet
@@ -146,7 +155,7 @@ Open **More settings…** in the main window.
 | Install updates automatically | (Installed copy only) downloads the new version in the background, verifies its SHA-256 checksum and installs it when you click “Update to X” or the next time the app starts. Windows asks for permission (UAC) once. The portable version only notifies and opens the download page. “Check now” checks immediately |
 | Show when mirroring | Brings the window to the front when mirroring starts |
 | Fit window to the iPhone | Adapts the window shape to the device |
-| Audio output | Speakers, headphones or sound card *(restart required)* |
+| Audio output | Speakers, headphones or sound card *(applies instantly)* |
 | Ask new devices for a PIN | See [Security](#security--privacy) *(restart required)* |
 | Paired devices / File access | Forget AirPlay devices or revoke iPhones paired with the file app |
 

@@ -83,6 +83,11 @@ APC_API int  apc_copy_coverart(void *buf, int buflen);
  * Can be called any time, also before apc_start(). */
 APC_API void apc_set_local_volume(double gain);
 
+/* Switch the audio output live (requires the receiver to use wasapi2sink).
+ * device_id_utf8 = IMMDevice id "{0.0.0.00000000}.{guid}", NULL or "" = follow the Windows default.
+ * Returns the number of pipelines updated, -3 if not running. */
+APC_API int  apc_set_audio_device(const char *device_id_utf8);
+
 /* Record the current mirror session to "<path_base_utf8>.1.H264[.AAC].mp4".
  * Returns 0 = ok, -1 = already recording, -2 = nothing to record (no mirror stream), -3 = not running,
  * -4 = the recording pipeline could not be created (see the core log). */

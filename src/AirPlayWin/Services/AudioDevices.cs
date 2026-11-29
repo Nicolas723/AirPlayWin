@@ -1,5 +1,3 @@
-using Windows.Devices.Enumeration;
-
 namespace AirPlayWin.Services;
 
 public sealed record AudioDevice(string Id, string Name)
@@ -7,16 +5,17 @@ public sealed record AudioDevice(string Id, string Name)
     public override string ToString() => Name;
 }
 
-/// <summary>Lists audio outputs; the Id is what GStreamer's wasapi2sink expects in "device".</summary>
+/// <summary>Audio outputs for AirPlayWin's own playback. Ids are IMMDevice ids, as wasapi2sink expects in "device".</summary>
 public static class AudioDevices
 {
+    public const string DefaultName = "Predeterminado de Windows";
+
     public static async Task<List<AudioDevice>> ListOutputsAsync()
     {
-        var list = new List<AudioDevice> { new("", "Predeterminado de Windows") };
+        var list = new List<AudioDevice> { new("", DefaultName) };
         try
         {
-            var devices = await DeviceInformation.FindAllAsync(DeviceClass.AudioRender);
-            list.AddRange(devices.Where(d => d.IsEnabled).OrderBy(d => d.Name).Select(d => new AudioDevice(d.Id, d.Name)));
+            list.AddRange((await Task.Run(PcAudio.ListOutputs)).Select(d => new AudioDevice(d.Id, d.Name)));
         }
         catch (Exception ex)
         {
@@ -25,10 +24,21 @@ public static class AudioDevices
         return list;
     }
 
-    /// <summary>GStreamer launch-string fragment for the chosen output ("" = default sink).</summary>
+    /// <summary>Older versions stored WinRT ids (\?\SWD#MMDEVAPI#{0.0.0.00000000}.{guid}#{...}); keep only the IMMDevice part.</summary>
+    public static string Normalize(string id)
+    {
+        if (string.IsNullOrEmpty(id)) return "";
+        int i = id.IndexOf("MMDEVAPI#", StringComparison.OrdinalIgnoreCase);
+        if (i < 0) return id;
+        string rest = id[(i + "MMDEVAPI#".Length)..];
+        int j = rest.IndexOf("#{", StringComparison.Ordinal);
+        return j > 0 ? rest[..j] : rest;
+    }
+
+    /// <summary>GStreamer launch-string fragment. Always wasapi2sink so the device can be switched live.</summary>
     public static string SinkFor(string deviceId)
     {
-        if (string.IsNullOrEmpty(deviceId)) return "";
+        if (string.IsNullOrEmpty(deviceId)) return "wasapi2sink";
         // gst_parse: backslashes and quotes inside a quoted value must be escaped
         string escaped = deviceId.Replace("\\", "\\\\").Replace("\"", "\\\"");
         return $"wasapi2sink device=\"{escaped}\"";

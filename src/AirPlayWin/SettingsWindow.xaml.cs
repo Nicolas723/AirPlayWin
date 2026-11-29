@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Interop;
+using AirPlayWin.Native;
 using AirPlayWin.Services;
 
 namespace AirPlayWin;
@@ -85,8 +86,8 @@ public partial class SettingsWindow : Window
     private void Save_Click(object sender, RoutedEventArgs e)
     {
         string audio = (AudioOutput.SelectedItem as AudioDevice)?.Id ?? "";
-        RestartRequired |= _settings.RequirePin != (RequirePin.IsChecked == true)
-                        || _settings.AudioDeviceId != audio;
+        RestartRequired |= _settings.RequirePin != (RequirePin.IsChecked == true);
+        if (_settings.AudioDeviceId != audio) AirPlayReceiver.SetAudioDevice(audio);   // live switch
 
         _settings.StartMinimized = StartMinimized.IsChecked == true;
         _settings.CheckUpdates = CheckUpdates.IsChecked == true;

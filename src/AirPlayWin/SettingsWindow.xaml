@@ -90,7 +90,7 @@
                     <StackPanel>
                         <TextBlock Text="Salida de audio" FontSize="13.5" FontWeight="SemiBold" Margin="0,0,0,8"/>
                         <ComboBox x:Name="AudioOutput" AutomationProperties.Name="Salida de audio"/>
-                        <TextBlock Text="Altavoces, auriculares o tarjeta de sonido · requiere reiniciar" FontSize="12" Foreground="{StaticResource Subtle}" Margin="0,8,0,0"/>
+                        <TextBlock Text="Altavoces, auriculares o tarjeta de sonido · se aplica al instante" FontSize="12" Foreground="{StaticResource Subtle}" Margin="0,8,0,0"/>
                     </StackPanel>
                 </Border>
 

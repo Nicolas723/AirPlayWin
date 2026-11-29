@@ -207,6 +207,28 @@
            max-width: calc(100vw - 32px); visibility: hidden; z-index: 30; }
   .toast.show { transform: translate(-50%, 0); visibility: visible; }
 
+  /* ---------- PC audio ---------- */
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border-radius: 13px; background: var(--subtle); }
+  .seg button { min-height: 40px; border: 0; border-radius: 10px; background: transparent; font-weight: 600; font-size: 14px; color: var(--muted); cursor: pointer;
+                transition: background-color .15s ease, color .15s ease; }
+  .seg button[aria-checked="true"] { background: var(--card); color: var(--fg); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+  .seg.one { grid-template-columns: 1fr; }
+  .outs { margin-top: 10px; }
+  .out { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 4px; border: 0; background: transparent;
+         text-align: left; cursor: pointer; }
+  .out + .out { border-top: 1px solid var(--line); }
+  .out .tile { width: 38px; height: 38px; border-radius: 10px; }
+  .out .name { flex: 1; min-width: 0; white-space: normal; font-weight: 550; }
+  .out .ok { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; flex: none; color: transparent; border: 1.5px solid var(--line); }
+  .out[aria-checked="true"] .ok { background: var(--red); border-color: var(--red); color: #fff; }
+  .out[aria-checked="true"] .tile { background: var(--primary); color: var(--primary-fg); }
+  .out:active { opacity: .7; }
+  .out[disabled] { opacity: .5; pointer-events: none; }
+  .vol { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .vol input { flex: 1; min-width: 0; accent-color: var(--red); height: 32px; }
+  .vol .pct { width: 48px; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
+  .icon-btn.on { color: var(--red); }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }
@@ -274,6 +296,28 @@
         <button class="btn" id="clipToPc" type="button"></button>
       </div>
       <p class="hint" id="clipHint">Lo que envíes se copia al portapapeles del PC.</p>
+    </section>
+
+    <section class="card" id="audioCard" aria-labelledby="audioTitle" hidden>
+      <div class="card-head">
+        <h2 id="audioTitle">Audio del PC</h2>
+        <button class="icon-btn" id="audioRefresh" type="button" aria-label="Actualizar salidas de audio">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+        </button>
+      </div>
+      <div class="seg" id="audSeg" role="radiogroup" aria-label="Qué cambiar">
+        <button type="button" role="radio" id="audModeApp" aria-checked="true">Solo AirPlayWin</button>
+        <button type="button" role="radio" id="audModeSys" aria-checked="false">Todo Windows</button>
+      </div>
+      <div class="outs" id="audioOuts" role="radiogroup" aria-label="Salida de audio"><div class="skeleton"></div><div class="skeleton"></div></div>
+      <div class="vol">
+        <button class="icon-btn" id="muteBtn" type="button" aria-label="Silenciar el PC"></button>
+        <label class="sr-only" for="volRange">Volumen del PC</label>
+        <input type="range" id="volRange" min="0" max="100" step="1" value="50">
+        <span class="pct" id="volPct">–</span>
+      </div>
+      <p class="hint" id="audioHint"></p>
     </section>
 
     <section class="card" aria-labelledby="pcTitle">
@@ -518,6 +562,7 @@ function select(pc, quiet) {
   setStatus(pc);
   lastJson = '';
   refresh(true);
+  audio = null; $('#audioCard').hidden = true; loadAudio();
   if (!quiet) toast('Enviando a ' + pc.name);
 }
 
@@ -728,6 +773,93 @@ $('#clipFromPc').onclick = async () => {
   } catch { toast('No se pudo leer el portapapeles del PC'); }
 };
 
+// ---------- PC audio ----------
+const SPEAKER = '<path d="M11 5 6 9H3v6h3l5 4z"/>';
+const ICON_VOL = SPEAKER + '<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>';
+const ICON_MUTED = SPEAKER + '<path d="m16 9 6 6M22 9l-6 6"/>';
+const ICON_FOLLOW = '<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>';
+let audio = null, audioMode = store.get('audioMode', 'app'), audioBusy = false, volTimer = null, volDragging = false;
+function outIcon(name) {
+  if (/auricular|headphone|headset|cascos|airpods|buds/i.test(name)) return '<path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="2" y="14" width="5" height="7" rx="2"/><rect x="17" y="14" width="5" height="7" rx="2"/>';
+  if (/hdmi|displayport|nvidia|monitor|samsung|\btv\b|\blg\b/i.test(name)) return ICONS.pc;
+  return ICON_VOL;
+}
+async function loadAudio() {
+  if (!current?.token) return;
+  const pc = current;
+  try {
+    const r = await api('/api/audio');
+    if (!r.ok) throw new Error(r.status);
+    if (pc !== current) return;
+    audio = await r.json();
+    $('#audioCard').hidden = false;
+    renderAudio();
+  } catch (e) { if (e?.message !== 'unauthorized') $('#audioCard').hidden = true; }   // older PC versions have no audio API
+}
+function renderAudio() {
+  if (!audio) return;
+  const appCtl = audio.app !== null && audio.app !== undefined;
+  const mode = appCtl ? audioMode : 'sys';
+  $('#audModeApp').hidden = !appCtl;
+  $('#audSeg').classList.toggle('one', !appCtl);
+  $('#audModeApp').setAttribute('aria-checked', mode === 'app');
+  $('#audModeSys').setAttribute('aria-checked', mode === 'sys');
+  const list = mode === 'app' ? [{ id: '', name: 'Igual que Windows' }, ...audio.devices] : audio.devices;
+  const sel = mode === 'app' ? audio.app : audio.system;
+  const box = $('#audioOuts');
+  box.innerHTML = '';
+  for (const d of list) {
+    const note = mode === 'app' && d.id && d.id === audio.system ? '<span class="sub" style="display:block">Salida de Windows</span>' : '';
+    const b = el(`<button class="out" type="button" role="radio" aria-checked="${d.id === sel}">
+      <span class="tile">${svg(d.id ? outIcon(d.name) : ICON_FOLLOW, 20)}</span>
+      <span class="name">${esc(d.name)}${note}</span>
+      <span class="ok">${svg('<path d="M20 6 9 17l-5-5"/>', 14, 3)}</span></button>`);
+    b.onclick = () => setOutput(d, mode);
+    box.appendChild(b);
+  }
+  if (!volDragging) $('#volRange').value = audio.volume;
+  $('#volPct').textContent = audio.muted ? 'Mudo' : audio.volume + '%';
+  $('#muteBtn').innerHTML = svg(audio.muted ? ICON_MUTED : ICON_VOL, 22);
+  $('#muteBtn').classList.toggle('on', audio.muted);
+  $('#muteBtn').setAttribute('aria-label', audio.muted ? 'Quitar silencio del PC' : 'Silenciar el PC');
+  $('#audioHint').textContent = mode === 'app'
+    ? 'Cambia solo por dónde suena lo que envías por AirPlay. El resto del PC sigue igual. El volumen es el general del PC.'
+    : 'Cambia la salida predeterminada de Windows: afecta a todo el PC (música, vídeos, juegos…). El volumen es el general del PC.';
+}
+async function postAudio(body) {
+  const r = await api('/api/audio', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(r.status);
+  audio = await r.json();
+  renderAudio();
+}
+async function setOutput(d, mode) {
+  if (audioBusy) return;
+  audioBusy = true;
+  document.querySelectorAll('.out').forEach(b => b.disabled = true);
+  try {
+    await postAudio({ target: mode === 'app' ? 'app' : 'system', device: d.id });
+    toast((mode === 'app' ? 'AirPlayWin suena en ' : 'Windows suena en ') + (d.id ? d.name : 'la salida de Windows'));
+  } catch (e) { if (e.message !== 'unauthorized') toast('No se pudo cambiar la salida'); renderAudio(); }
+  finally { audioBusy = false; document.querySelectorAll('.out').forEach(b => b.disabled = false); }
+}
+$('#audModeApp').onclick = () => { audioMode = 'app'; store.set('audioMode', 'app'); renderAudio(); };
+$('#audModeSys').onclick = () => { audioMode = 'sys'; store.set('audioMode', 'sys'); renderAudio(); };
+$('#audioRefresh').onclick = () => loadAudio();
+$('#volRange').oninput = e => {
+  volDragging = true;
+  const v = +e.target.value;
+  $('#volPct').textContent = v + '%';
+  clearTimeout(volTimer);
+  volTimer = setTimeout(() => postAudio({ volume: v, muted: false }).catch(() => {}), 120);
+};
+$('#volRange').onchange = e => {
+  clearTimeout(volTimer);
+  postAudio({ volume: +e.target.value, muted: false })
+    .catch(() => toast('No se pudo cambiar el volumen'))
+    .finally(() => { volDragging = false; });
+};
+$('#muteBtn').onclick = () => postAudio({ muted: !audio?.muted }).catch(() => toast('No se pudo silenciar'));
+
 // ---------- iOS Shortcut setup / help ----------
 $('#shortcutBtn').innerHTML = svg('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', 18) + 'Configurar Atajo';
 $('#helpBtn').innerHTML = svg('<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/>', 18) + 'Ayuda';
@@ -757,7 +889,7 @@ document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
   toast(ok ? 'Copiado' : 'Mantén pulsado el campo y elige «Copiar»');
 });
 
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { loadPeers(); refresh(true); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { loadPeers(); refresh(true); loadAudio(); } });
 boot();
 </script>
 </body>

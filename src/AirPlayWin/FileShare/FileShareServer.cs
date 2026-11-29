@@ -14,6 +14,14 @@ namespace AirPlayWin.FileShare;
 
 public sealed record SharedFile(string Name, long Size, DateTime Modified);
 
+/// <summary>AirPlayWin's own audio output, controlled from the web app (implemented by the main window).</summary>
+public interface IAppAudioOutput
+{
+    /// <summary>IMMDevice id, "" = follows the Windows default.</summary>
+    string DeviceId { get; }
+    void SetDevice(string deviceId);
+}
+
 /// <summary>
 /// LAN web server / web app for exchanging files with iPhones and iPads.
 /// One shared folder: uploads land there, and everything in it can be downloaded.
@@ -59,6 +67,9 @@ public sealed class FileShareServer : IAsyncDisposable
 
     /// <summary>Reads the PC clipboard text (set by the UI; must marshal to the UI thread).</summary>
     public Func<Task<string?>>? GetPcClipboard { get; set; }
+    /// <summary>AirPlayWin's output device (for /api/audio); null = only the Windows controls are offered.</summary>
+    public IAppAudioOutput? AppAudio { get; set; }
+
     /// <summary>Raised (on a server thread) when the iPhone sends text for the PC clipboard.</summary>
     public event Action<string>? ClipboardReceived;
 
@@ -260,6 +271,45 @@ public sealed class FileShareServer : IAsyncDisposable
             return Results.Ok();
         });
 
+        // ---------- PC audio: AirPlayWin output, Windows default output, master volume ----------
+        app.MapGet("/api/audio", () =>
+        {
+            try { return Results.Json(AudioState()); }
+            catch (Exception ex) { AppLog.Write("pc audio: state failed: " + ex.Message); return Results.Problem("audio unavailable"); }
+        });
+
+        app.MapPost("/api/audio", async (HttpContext ctx) =>
+        {
+            AudioRequest? req;
+            try { req = await ctx.Request.ReadFromJsonAsync<AudioRequest>(); }
+            catch (Exception) { return Results.BadRequest(); }
+            if (req is null) return Results.BadRequest();
+            try
+            {
+                var outputs = Services.PcAudio.ListOutputs();
+                if (req.Target == "app" && req.Device is { } appDev && AppAudio is not null)
+                {
+                    if (appDev.Length > 0 && !outputs.Any(o => o.Id == appDev)) return Results.NotFound();
+                    AppAudio.SetDevice(appDev);
+                }
+                else if (req.Target == "system" && req.Device is { } sysDev)
+                {
+                    if (!outputs.Any(o => o.Id == sysDev)) return Results.NotFound();
+                    Services.PcAudio.SetDefaultOutput(sysDev);
+                    // AirPlayWin follows the default: reopen its output on the new device right away
+                    if (AppAudio is { DeviceId: "" }) AppAudio.SetDevice("");
+                }
+                if (req.Volume is not null || req.Muted is not null)
+                    Services.PcAudio.SetMaster(req.Volume is { } v ? (float)(Math.Clamp(v, 0, 100) / 100.0) : null, req.Muted);
+                return Results.Json(AudioState());
+            }
+            catch (Exception ex)
+            {
+                AppLog.Write("pc audio: change failed: " + ex.Message);
+                return Results.Problem("audio change failed");
+            }
+        });
+
         app.MapPost("/api/upload", async (HttpContext ctx) =>
         {
             string raw = ctx.Request.Headers["X-File-Name"].ToString();
@@ -293,6 +343,22 @@ public sealed class FileShareServer : IAsyncDisposable
 
         return app;
     }
+
+    private object AudioState()
+    {
+        var outputs = Services.PcAudio.ListOutputs();
+        var (volume, muted) = Services.PcAudio.GetMaster();
+        return new
+        {
+            devices = outputs.Select(o => new { id = o.Id, name = o.Name }),
+            system = outputs.FirstOrDefault(o => o.IsDefault)?.Id,
+            app = AppAudio?.DeviceId,          // null = not controllable, "" = follows Windows
+            volume = (int)Math.Round(volume * 100),
+            muted,
+        };
+    }
+
+    private sealed record AudioRequest(string? Target, string? Device, double? Volume, bool? Muted);
 
     // ---------- shared folder ----------
 

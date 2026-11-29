@@ -65,7 +65,7 @@ Puedes cambiar el nombre en **Nombre del receptor → Guardar y reiniciar**.
 - Botones **⏮ ⏯ ⏭** para controlar la música del iPhone desde el PC.
 - **Teclas multimedia** del teclado y el panel multimedia de Windows (el que aparece al subir el volumen) también la controlan.
 - La barra de volumen ajusta el volumen **en el PC**. El volumen del iPhone también se aplica.
-- Para elegir altavoces/auriculares concretos: **Ajustes → Salida de audio**.
+- Para elegir altavoces/auriculares concretos: **Ajustes → Salida de audio**, o desde el iPhone en la app de archivos (**Audio del PC**).
 
 > Al pausar o cambiar de canción hay **~1–2 s de retraso**: lo impone iOS, que envía el audio por adelantado (pasa igual con un HomePod o Apple TV).
 
@@ -97,6 +97,15 @@ Si tienes AirPlayWin en varios PCs, aparecen solos en **Enviar a**. La primera v
 El PC se anuncia en la red como **`<nombre>-airplaywin.local`** (lo ves en la tarjeta *Compartir archivos*). Así el icono sigue funcionando aunque el router cambie la IP del PC.
 
 > La app del iPhone se carga desde el PC con el que la instalaste: **ese PC tiene que estar encendido** para abrirla.
+
+### Audio del PC
+
+La tarjeta **Audio del PC** cambia el sonido del PC desde el iPhone:
+- **Solo AirPlayWin**: elige por dónde suena lo que envías por AirPlay (altavoces, auriculares, TV…). El resto del PC no cambia. *Igual que Windows* sigue la salida predeterminada.
+- **Todo Windows**: cambia la salida predeterminada de Windows, así que afecta a todo el PC (Spotify, YouTube, juegos…).
+- **Volumen** y **silencio**: el volumen general del PC.
+
+El cambio es inmediato, también con la música sonando. Si conectas unos auriculares nuevos, toca ↻ para actualizar la lista.
 
 <a id="atajo"></a>
 ## Atajo de iOS: enviar desde «Compartir»
@@ -152,7 +161,7 @@ Abre **Más ajustes…** en la ventana principal.
 | Instalar actualizaciones automáticamente | (Solo versión instalada) descarga la versión nueva en segundo plano, verifica su suma SHA-256 y la instala al pulsar «Actualizar a X» o al volver a abrir la app. Windows pedirá permiso (UAC) una vez. La versión portable solo avisa y abre la página de descarga. «Buscar ahora» comprueba en el momento |
 | Mostrar al duplicar | Trae la ventana al frente al empezar a duplicar |
 | Ajustar la ventana al iPhone | Adapta la forma de la ventana al dispositivo |
-| Salida de audio | Altavoces, auriculares o tarjeta de sonido *(requiere reiniciar)* |
+| Salida de audio | Altavoces, auriculares o tarjeta de sonido *(se aplica al instante)* |
 | Pedir PIN a dispositivos nuevos | Ver [Seguridad](#seguridad-y-privacidad) *(requiere reiniciar)* |
 | Dispositivos emparejados / Acceso a archivos | Olvidar dispositivos de AirPlay o revocar los iPhone vinculados a la app de archivos |
 

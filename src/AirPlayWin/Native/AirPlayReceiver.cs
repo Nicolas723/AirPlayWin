@@ -55,6 +55,9 @@ public sealed class AirPlayReceiver : IDisposable
     }
 
     /// <summary>Receiver-side output volume (0..1 slider position; perceptual curve applied).</summary>
+    /// <summary>Switch the audio output live ("" = follow the Windows default). Returns pipelines updated, -3 if not running.</summary>
+    public static int SetAudioDevice(string deviceId) => ApcNative.SetAudioDevice(deviceId);
+
     public static void SetLocalVolume(double slider) => ApcNative.SetLocalVolume(Math.Clamp(slider, 0, 1) * Math.Clamp(slider, 0, 1));
 
     public bool IsRunning => _started && ApcNative.IsRunning() != 0;

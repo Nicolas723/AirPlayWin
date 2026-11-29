@@ -151,7 +151,7 @@ public partial class MainWindow : Window
                 VideoDecoder = _settings.VideoDecoder,
                 RequirePin = _settings.RequirePin,
                 PinRegisterFile = AppSettings.PairingRegisterPath,
-                AudioSink = AudioDevices.SinkFor(_settings.AudioDeviceId),
+                AudioSink = AudioDevices.SinkFor(_settings.AudioDeviceId = AudioDevices.Normalize(_settings.AudioDeviceId)),
             };
             _receiver.Start(opts, hwnd, Path.Combine(AppSettings.LogFolder, "core.log"));
         }
@@ -163,6 +163,21 @@ public partial class MainWindow : Window
         }
         ShowShareStartup();
         _ = CheckForUpdatesAsync();
+    }
+
+    // ---------- audio output switched from the phone ----------
+
+    private sealed class AppAudioOutput(MainWindow owner) : FileShare.IAppAudioOutput
+    {
+        public string DeviceId => owner._settings.AudioDeviceId;
+
+        public void SetDevice(string deviceId)
+        {
+            int n = AirPlayReceiver.SetAudioDevice(deviceId);
+            AppLog.Write($"app audio output -> {(deviceId.Length == 0 ? "default" : deviceId)} ({n})");
+            owner._settings.AudioDeviceId = deviceId;          // reported right away by /api/audio
+            owner.Dispatcher.BeginInvoke(() => owner._settings.Save());
+        }
     }
 
     // ---------- file sharing ----------
@@ -203,6 +218,7 @@ public partial class MainWindow : Window
                 catch (System.Runtime.InteropServices.ExternalException) { return null; }
             }).Task;
             _share.ClipboardReceived += text => Ui(() => OnClipboardFromPhone(text));
+            _share.AppAudio = new AppAudioOutput(this);
             _shareWatcher = new FileSystemWatcher(_share.Folder) { EnableRaisingEvents = true };
             _shareWatcher.Created += (_, _) => Ui(RefreshRecentFiles);
             _shareWatcher.Deleted += (_, _) => Ui(RefreshRecentFiles);
