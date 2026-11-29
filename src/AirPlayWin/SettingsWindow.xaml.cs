@@ -20,6 +20,13 @@ public partial class SettingsWindow : Window
         StartWithWindows.IsChecked = StartupManager.IsEnabled();
         StartMinimized.IsChecked = settings.StartMinimized;
         CheckUpdates.IsChecked = settings.CheckUpdates;
+        AutoInstallUpdates.IsChecked = settings.AutoInstallUpdates;
+        UpdateStatus.Text = $"AirPlayWin {UpdateChecker.CurrentVersion.ToString(3)}";
+        if (!UpdateChecker.IsInstalledCopy)
+        {
+            AutoInstallUpdates.IsEnabled = false;
+            AutoInstallHint.Text = "No disponible en la versión portable: se avisará para descargarla";
+        }
         ShowOnMirror.IsChecked = settings.ShowOnMirror;
         AutoFit.IsChecked = settings.AutoFitWindow;
         RequirePin.IsChecked = settings.RequirePin;
@@ -83,6 +90,7 @@ public partial class SettingsWindow : Window
 
         _settings.StartMinimized = StartMinimized.IsChecked == true;
         _settings.CheckUpdates = CheckUpdates.IsChecked == true;
+        _settings.AutoInstallUpdates = AutoInstallUpdates.IsChecked == true;
         _settings.ShowOnMirror = ShowOnMirror.IsChecked == true;
         _settings.AutoFitWindow = AutoFit.IsChecked == true;
         _settings.RequirePin = RequirePin.IsChecked == true;
@@ -95,6 +103,19 @@ public partial class SettingsWindow : Window
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e) => DialogResult = false;
+
+    private async void CheckNow_Click(object sender, RoutedEventArgs e)
+    {
+        CheckNowButton.IsEnabled = false;
+        UpdateStatus.Text = "Buscando…";
+        try
+        {
+            UpdateStatus.Text = Owner is MainWindow main
+                ? await main.CheckForUpdatesAsync(manual: true)
+                : (await UpdateChecker.CheckAsync()) is { } u ? $"Versión {u.Version} disponible." : "Tienes la última versión.";
+        }
+        finally { CheckNowButton.IsEnabled = true; }
+    }
 
     private void HelpLink_Click(object sender, RoutedEventArgs e) => AppLinks.Open(AppLinks.Help);
 

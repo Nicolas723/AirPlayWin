@@ -146,7 +146,8 @@ Abre **Más ajustes…** en la ventana principal.
 |---|---|
 | Iniciar con Windows | El receptor queda disponible en la bandeja al encender el PC |
 | Iniciar minimizado | Arranca oculto en la bandeja |
-| Buscar actualizaciones | Avisa en la barra de título cuando hay una versión nueva |
+| Buscar actualizaciones | Comprueba GitHub al abrir la app y cada 6 horas; avisa en la barra de título cuando hay una versión nueva |
+| Instalar actualizaciones automáticamente | (Solo versión instalada) descarga la versión nueva en segundo plano, verifica su suma SHA-256 y la instala al pulsar «Actualizar a X» o al volver a abrir la app. Windows pedirá permiso (UAC) una vez. La versión portable solo avisa y abre la página de descarga. «Buscar ahora» comprueba en el momento |
 | Mostrar al duplicar | Trae la ventana al frente al empezar a duplicar |
 | Ajustar la ventana al iPhone | Adapta la forma de la ventana al dispositivo |
 | Salida de audio | Altavoces, auriculares o tarjeta de sonido *(requiere reiniciar)* |
@@ -157,7 +158,7 @@ El botón de la **huella** 🐾 de la barra de título muestra u oculta la masco
 
 ## Seguridad y privacidad
 
-- **Todo ocurre en tu red local.** AirPlayWin no envía nada a internet (solo consulta GitHub para avisar de actualizaciones, si lo dejas activado).
+- **Todo ocurre en tu red local.** AirPlayWin no envía nada a internet (solo consulta GitHub para buscar y descargar actualizaciones, si lo dejas activado; cada descarga se verifica con su suma SHA-256 antes de instalarse).
 - **PIN de AirPlay:** con **Pedir PIN a dispositivos nuevos**, la primera vez que un iPhone se conecta, el PC muestra un código de 4 dígitos que hay que escribir en el iPhone. Después se recuerda.
 - **App de archivos:** cada iPhone vinculado tiene su propia credencial; en el PC solo se guarda una huella cifrada (hash). Para quitar el acceso a todos: **Ajustes → Acceso a archivos desde el iPhone → Revocar**.
 - **Código de vinculación:** cambia cada 2 minutos, sirve una sola vez y se bloquea temporalmente tras varios intentos fallidos.

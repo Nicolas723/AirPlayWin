@@ -65,9 +65,17 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""AirPlayWin"""; Flags: runhidden; StatusMsg: "Configurando el firewall..."
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""AirPlayWin"" dir=in action=allow program=""{app}\AirPlayWin.exe"" enable=yes profile=private,public"; Flags: runhidden
 Filename: "{app}\AirPlayWin.exe"; Description: "{cm:LaunchProgram,AirPlayWin}"; Flags: nowait postinstall skipifsilent
+; silent auto-update launched by the app (/autoupdate=1): reopen the new version
+Filename: "{app}\AirPlayWin.exe"; Flags: nowait runasoriginaluser; Check: IsAutoUpdate
 
 [UninstallRun]
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""AirPlayWin"""; Flags: runhidden; RunOnceId: "RemoveFirewallRule"
 
 [UninstallDelete]
 Type: files; Name: "{localappdata}\AirPlayWin\gst-registry.bin"
+
+[Code]
+function IsAutoUpdate: Boolean;
+begin
+  Result := ExpandConstant('{param:autoupdate|0}') = '1';
+end;

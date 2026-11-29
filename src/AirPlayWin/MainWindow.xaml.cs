@@ -162,7 +162,7 @@ public partial class MainWindow : Window
                             MessageBoxButton.OK, MessageBoxImage.Error);
         }
         ShowShareStartup();
-        CheckForUpdates();
+        _ = CheckForUpdatesAsync();
     }
 
     // ---------- file sharing ----------
@@ -920,23 +920,86 @@ public partial class MainWindow : Window
 
     // ---------- updates ----------
 
-    private string? _updateUrl;
+    private UpdateInfo? _update;
+    private string? _updateInstaller;          // downloaded + verified installer
+    private bool _updateBusy;
+    private readonly System.Windows.Threading.DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromHours(6) };
 
-    private async void CheckForUpdates()
+    /// <summary>Checks GitHub; on installed copies downloads + verifies the new installer in the background.
+    /// Returns a short status for the settings window.</summary>
+    public async Task<string> CheckForUpdatesAsync(bool manual = false)
     {
-        if (!_settings.CheckUpdates) return;
+        if (!_updateTimer.IsEnabled)
+        {
+            _updateTimer.Tick += async (_, _) => await CheckForUpdatesAsync();
+            _updateTimer.Start();
+        }
+        if ((!_settings.CheckUpdates && !manual) || _updateBusy) return _updateBusy ? "Descargando la actualización…" : "";
         var u = await UpdateChecker.CheckAsync();
-        if (u is null) return;
-        _updateUrl = u.Url;
-        UpdateText.Text = $"Versión {u.Version} disponible";
-        UpdateButton.Visibility = Visibility.Visible;
-        LogActivity("\uE896", "Actualización disponible", u.Version, live: true);
+        if (u is null) return $"Tienes la última versión ({UpdateChecker.CurrentVersion.ToString(3)}).";
+        bool firstSeen = _update?.Version != u.Version;
+        _update = u;
+        if (firstSeen) LogActivity("\uE896", "Actualización disponible", u.Version, live: true);
+
+        bool canAuto = UpdateChecker.IsInstalledCopy && u.SetupUrl is not null && u.SumsUrl is not null;
+        if (!canAuto || !_settings.AutoInstallUpdates)
+        {
+            ShowUpdateButton($"Versión {u.Version} disponible", canAuto ? "Descargar e instalar" : "Abrir la página de descarga");
+            return $"Versión {u.Version} disponible.";
+        }
+        await DownloadUpdateAsync(u);
+        return _updateInstaller is null ? $"Versión {u.Version}: no se pudo descargar." : $"Versión {u.Version} lista para instalar.";
     }
 
-    private void UpdateButton_Click(object sender, RoutedEventArgs e)
+    private async Task DownloadUpdateAsync(UpdateInfo u)
     {
-        if (_updateUrl is not null)
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(_updateUrl) { UseShellExecute = true });
+        if (_updateBusy) return;
+        _updateBusy = true;
+        try
+        {
+            ShowUpdateButton($"Descargando {u.Version}…", "La actualización se descarga en segundo plano");
+            var progress = new Progress<double>(f => UpdateText.Text = $"Descargando {u.Version}… {f:P0}");
+            _updateInstaller = await UpdateChecker.DownloadAsync(u, progress);
+            ShowUpdateButton($"Actualizar a {u.Version}", "Reinicia AirPlayWin con la nueva versión (también se instala sola al volver a abrir la app)");
+            LogActivity("\uE896", $"Versión {u.Version} lista", "pulsa «Actualizar» o se instalará al reiniciar", live: true);
+            ((App)Application.Current).NotifySaved("Actualización lista",
+                $"AirPlayWin {u.Version} se instalará al reiniciar la app.", UpdateChecker.DownloadFolder);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Write("update download failed: " + ex.Message);
+            ShowUpdateButton($"Versión {u.Version} disponible", "No se pudo descargar: abrir la página de descarga");
+            _updateInstaller = null;
+        }
+        finally { _updateBusy = false; }
+    }
+
+    private void ShowUpdateButton(string text, string tooltip)
+    {
+        UpdateText.Text = text;
+        UpdateButton.ToolTip = tooltip;
+        UpdateButton.Visibility = Visibility.Visible;
+    }
+
+    private async void UpdateButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_update is null || _updateBusy) return;
+        if (_updateInstaller is not null)
+        {
+            if (_mirroring &&
+                MessageBox.Show(this, "Se cerrará la duplicación para actualizar. ¿Continuar?", "AirPlayWin",
+                                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                return;
+            if (UpdateChecker.LaunchInstaller(_updateInstaller))
+                ((App)Application.Current).ExitApp();   // the installer relaunches the new version
+            else
+                SetStatus("Actualización cancelada", "#F59E0B");
+            return;
+        }
+        if (UpdateChecker.IsInstalledCopy && _update.SetupUrl is not null && _update.SumsUrl is not null)
+            await DownloadUpdateAsync(_update);
+        else
+            AppLinks.Open(_update.PageUrl);
     }
 
     private void FullscreenButton_Click(object sender, RoutedEventArgs e) => ToggleFullscreen();

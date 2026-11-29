@@ -46,6 +46,20 @@ public partial class App : Application
         }
 
         var settings = AppSettings.Load();
+
+        // a verified update was downloaded in a previous session: install it before starting
+        if (settings.CheckUpdates && settings.AutoInstallUpdates && Services.UpdateChecker.IsInstalledCopy
+            && !e.Args.Contains("--no-update")
+            && Services.UpdateChecker.PendingInstaller(out string? pendingVersion) is { } pending)
+        {
+            AppLog.Write($"installing pending update {pendingVersion} at startup");
+            if (Services.UpdateChecker.LaunchInstaller(pending))
+            {
+                _singleInstance?.ReleaseMutex();
+                Shutdown();
+                return;
+            }
+        }
         _receiver = new AirPlayReceiver();
         if (string.IsNullOrEmpty(settings.InstanceId))
         {

@@ -141,7 +141,8 @@ Open **More settings…** in the main window.
 |---|---|
 | Start with Windows | The receiver is available in the tray when the PC starts |
 | Start minimized | Starts hidden in the tray |
-| Check for updates | Shows a notice in the title bar when a new version is out |
+| Check for updates | Checks GitHub at startup and every 6 hours; shows a notice in the title bar when a new version is out |
+| Install updates automatically | (Installed copy only) downloads the new version in the background, verifies its SHA-256 checksum and installs it when you click “Update to X” or the next time the app starts. Windows asks for permission (UAC) once. The portable version only notifies and opens the download page. “Check now” checks immediately |
 | Show when mirroring | Brings the window to the front when mirroring starts |
 | Fit window to the iPhone | Adapts the window shape to the device |
 | Audio output | Speakers, headphones or sound card *(restart required)* |
@@ -152,7 +153,7 @@ The **paw** 🐾 button in the title bar shows or hides the mascot.
 
 ## Security & privacy
 
-- **Everything stays on your local network.** AirPlayWin sends nothing to the internet (it only checks GitHub for updates, if enabled).
+- **Everything stays on your local network.** AirPlayWin sends nothing to the internet (it only contacts GitHub to check for and download updates, if enabled; every download is verified against its SHA-256 checksum before installing).
 - **AirPlay PIN:** with **Ask new devices for a PIN**, the first connection of an iPhone shows a 4-digit code on the PC to type on the iPhone. It's remembered afterwards.
 - **File app:** every paired iPhone has its own credential; the PC only stores a hash. Revoke them all in **Settings → File access from the iPhone → Revoke**.
 - **Pairing code:** changes every 2 minutes, works once and locks after repeated failures.

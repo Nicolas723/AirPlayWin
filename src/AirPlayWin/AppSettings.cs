@@ -19,6 +19,8 @@ public sealed class AppSettings
     /// <summary>WinRT audio render device id ("" = Windows default).</summary>
     public string AudioDeviceId { get; set; } = "";
     public bool CheckUpdates { get; set; } = true;
+    /// <summary>Download new versions in the background and install them (installed copies only).</summary>
+    public bool AutoInstallUpdates { get; set; } = true;
 
     public static string PairingRegisterPath => Path.Combine(Folder, "paired-devices.register");
     public static string RecordingsFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "AirPlayWin");
