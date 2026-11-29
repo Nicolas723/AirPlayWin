@@ -106,15 +106,18 @@ public static class QuickActions
         var byName = new Dictionary<string, StartApp>(StringComparer.CurrentCultureIgnoreCase);
         foreach (var d in dirs.Where(Directory.Exists))
         {
-            IEnumerable<string> files;
-            try { files = Directory.EnumerateFiles(d, "*.lnk", SearchOption.AllDirectories); }
-            catch (Exception) { continue; }
-            foreach (var f in files)
+            // enumeration is lazy: inaccessible subfolders must be skipped by the options, not a try around the call
+            var opts = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true };
+            try
             {
-                string name = Path.GetFileNameWithoutExtension(f);
-                if (name.Contains("uninstall", StringComparison.OrdinalIgnoreCase) || name.Contains("desinstal", StringComparison.OrdinalIgnoreCase)) continue;
-                byName.TryAdd(name, new StartApp(name, f));
+                foreach (var f in Directory.EnumerateFiles(d, "*.lnk", opts))
+                {
+                    string name = Path.GetFileNameWithoutExtension(f);
+                    if (name.Contains("uninstall", StringComparison.OrdinalIgnoreCase) || name.Contains("desinstal", StringComparison.OrdinalIgnoreCase)) continue;
+                    byName.TryAdd(name, new StartApp(name, f));
+                }
             }
+            catch (Exception ex) { AppLog.Write("actions: start menu scan failed in " + d + ": " + ex.Message); }
         }
         return byName.Values.OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
