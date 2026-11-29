@@ -75,6 +75,7 @@ public partial class SettingsWindow : Window
     private void ForgetFileDevices_Click(object sender, RoutedEventArgs e)
     {
         ((App)Application.Current).Share?.Tokens.Clear();
+        WebPush.Clear();   // revoked devices stop receiving notifications too
         UpdateFileDevicesInfo();
     }
 

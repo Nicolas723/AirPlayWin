@@ -53,6 +53,13 @@ public static class PcStatus
         }
     }
 
+    /// <summary>Battery percent and charging state, or null on desktops (cheap: no process scan).</summary>
+    public static (int Percent, bool Charging)? Battery()
+    {
+        if (!GetSystemPowerStatus(out var ps) || (ps.BatteryFlag & 128) != 0 || ps.BatteryLifePercent == 255) return null;
+        return (ps.BatteryLifePercent, ps.ACLineStatus == 1);
+    }
+
     private static string SafeLabel(DriveInfo d)
     {
         try { return d.VolumeLabel; } catch (Exception) { return ""; }

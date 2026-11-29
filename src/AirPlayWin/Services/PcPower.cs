@@ -13,7 +13,10 @@ public static class PcPower
     public static readonly string[] Actions = ["lock", "sleep", "screenoff", "restart", "shutdown"];
 
     private static readonly object _gate = new();
-    private static Timer? _timer;
+    private static Timer? _timer, _warnTimer;
+
+    /// <summary>Raised one minute before a timed action runs: human-readable text.</summary>
+    public static event Action<string>? Warning;
 
     /// <summary>Pending delayed action ("sleep", "restart", "shutdown") and when it runs.</summary>
     public static (string Action, DateTimeOffset Due)? Scheduled { get; private set; }
@@ -36,6 +39,10 @@ public static class PcPower
             var due = DateTimeOffset.Now.AddMinutes(minutes);
             Scheduled = (action, due);
             _timer = new Timer(_ => Fire(), null, TimeSpan.FromMinutes(minutes), Timeout.InfiniteTimeSpan);
+            _warnTimer?.Dispose();
+            _warnTimer = minutes > 1
+                ? new Timer(_ => Warning?.Invoke($"{Label(action)} del PC en 1 minuto"), null, TimeSpan.FromMinutes(minutes - 1), Timeout.InfiniteTimeSpan)
+                : null;
         }
         AppLog.Write($"pc power: {action} scheduled in {minutes} min");
         Changed?.Invoke($"{Label(action)} programado a las {DateTimeOffset.Now.AddMinutes(minutes):HH:mm}");
@@ -49,6 +56,8 @@ public static class PcPower
             had = Scheduled is not null;
             _timer?.Dispose();
             _timer = null;
+            _warnTimer?.Dispose();
+            _warnTimer = null;
             Scheduled = null;
         }
         // also abort a shutdown already handed to Windows (grace period)

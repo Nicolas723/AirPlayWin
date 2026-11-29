@@ -232,6 +232,16 @@ Con **Tailscale** (gratis) la app del iPhone funciona desde cualquier sitio: es 
 
 **HTTPS (opcional):** en **Más ajustes → Acceso desde fuera → Activar HTTPS** AirPlayWin se publica en `https://<tu-pc>.<tu-red>.ts.net`, solo dentro de tu red de Tailscale. Hace falta para las notificaciones en el iPhone. La primera vez Tailscale te pedirá activar HTTPS en su web (un clic).
 
+### Notificaciones en el iPhone
+
+Con **Más → Notificaciones** el PC te avisa en el iPhone cuando:
+- **termina una descarga** del navegador en la carpeta Descargas,
+- falta **1 minuto** para un temporizador de energía (apagar, suspender…),
+- el PC **se enciende** (AirPlayWin arrancó con Windows),
+- la **batería** de un portátil baja del 15 %.
+
+Requisitos de iOS: **HTTPS** (en el PC, *Más ajustes → Acceso desde fuera → Activar HTTPS*), la app **añadida a la pantalla de inicio** desde la dirección `https://…ts.net` y **iOS 16.4** o posterior. Luego toca **Activar** y **Enviar una prueba**. Las notificaciones viajan cifradas de extremo a extremo a través del servicio de notificaciones de Apple. **Revocar** dispositivos en el PC también las desactiva.
+
 ## Ajustes
 
 Abre **Más ajustes…** en la ventana principal.

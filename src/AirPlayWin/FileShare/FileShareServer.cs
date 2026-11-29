@@ -185,7 +185,7 @@ public sealed class FileShareServer : IAsyncDisposable
                 ctx.Response.Headers["Access-Control-Max-Age"] = "600";
                 if (HttpMethods.IsOptions(ctx.Request.Method)) { ctx.Response.StatusCode = 204; return; }
             }
-            bool isPublic = path is "/" or "/manifest.webmanifest" or "/icon-180.png" or "/icon-512.png" or "/api/info" or "/api/pair";
+            bool isPublic = path is "/" or "/manifest.webmanifest" or "/icon-180.png" or "/icon-512.png" or "/sw.js" or "/api/info" or "/api/pair";
             if (!isPublic)
             {
                 string? token = ctx.Request.Headers["X-Token"].FirstOrDefault() ?? ctx.Request.Query["t"].FirstOrDefault();
@@ -223,6 +223,7 @@ public sealed class FileShareServer : IAsyncDisposable
                 },
             }, contentType: "application/manifest+json");
         });
+        app.MapGet("/sw.js", () => Results.File(Resource("sw.js"), "text/javascript; charset=utf-8"));
         app.MapGet("/icon-180.png", () => Results.File(Resource("icon-180.png"), "image/png"));
         app.MapGet("/icon-512.png", () => Results.File(Resource("icon-512.png"), "image/png"));
 
@@ -398,6 +399,35 @@ public sealed class FileShareServer : IAsyncDisposable
                 installed = ts.Installed, running = ts.Running, https = ts.HttpsServing,
                 url = ts.BaseUrl(Port),
             });
+        });
+
+        // ---------- push notifications (Web Push; needs HTTPS + home-screen app on iOS) ----------
+        app.MapGet("/api/push", () => Results.Json(new { key = Services.WebPush.PublicKey, devices = Services.WebPush.Count }));
+
+        app.MapPost("/api/push/subscribe", async (HttpContext ctx) =>
+        {
+            PushRequest? req;
+            try { req = await ctx.Request.ReadFromJsonAsync<PushRequest>(); }
+            catch (Exception) { return Results.BadRequest(); }
+            if (req?.Endpoint is null || req.Keys?.P256dh is null || req.Keys.Auth is null) return Results.BadRequest();
+            try { Services.WebPush.Subscribe(req.Endpoint, req.Keys.P256dh, req.Keys.Auth, string.IsNullOrWhiteSpace(req.Device) ? "iPhone" : req.Device); }
+            catch (ArgumentException) { return Results.BadRequest(); }
+            return Results.Ok();
+        });
+
+        app.MapPost("/api/push/unsubscribe", async (HttpContext ctx) =>
+        {
+            PushRequest? req;
+            try { req = await ctx.Request.ReadFromJsonAsync<PushRequest>(); }
+            catch (Exception) { return Results.BadRequest(); }
+            if (req?.Endpoint is not null) Services.WebPush.Unsubscribe(req.Endpoint);
+            return Results.Ok();
+        });
+
+        app.MapPost("/api/push/test", async () =>
+        {
+            int n = await Services.WebPush.NotifyAsync(DisplayName, "Las notificaciones funcionan ✓", tag: "test");
+            return n > 0 ? Results.Ok() : Results.Json(new { error = "El servicio de notificaciones no aceptó el envío." }, statusCode: 502);
         });
 
         // ---------- live PC status (CPU, memory, battery, network, disks, top apps) ----------
@@ -814,6 +844,10 @@ public sealed class FileShareServer : IAsyncDisposable
     private sealed record WindowRequest(long? Id, string? Action);
 
     private sealed record TaskRequest(string? Name);
+
+    private sealed record PushKeys(string? P256dh, string? Auth);
+
+    private sealed record PushRequest(string? Endpoint, PushKeys? Keys, string? Device);
 
     private sealed record DisplayRequest(int? Index, int? Brightness, int? Warm, bool? NightLightSettings);
 

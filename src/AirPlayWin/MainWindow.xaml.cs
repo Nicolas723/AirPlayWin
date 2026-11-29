@@ -163,6 +163,8 @@ public partial class MainWindow : Window
         _ = CheckForUpdatesAsync();
     }
 
+    private PushTriggers? _pushTriggers;
+
     // ---------- audio output switched from the phone ----------
 
     private sealed class AppAudioOutput(MainWindow owner) : FileShare.IAppAudioOutput
@@ -220,6 +222,7 @@ public partial class MainWindow : Window
             _share.SetPcClipboardImage = bytes => Dispatcher.InvokeAsync(() => OnClipboardImageFromPhone(bytes)).Task;
             _share.AppAudio = new AppAudioOutput(this);
             _share.RemoteControlAllowed = () => _settings.AllowRemoteControl;
+            _pushTriggers = new PushTriggers(_settings.ReceiverName, Environment.GetCommandLineArgs().Contains(StartupManager.AutostartArg));
             _share.ActionRun += name => Ui(() => LogActivity("", name, "acción desde el iPhone"));
             _share.TaskEnded += name => Ui(() => LogActivity("", name + " cerrado", "desde el iPhone"));
             _share.LinkOpened += url => Ui(() => LogActivity("", "Enlace abierto", url, live: true));
