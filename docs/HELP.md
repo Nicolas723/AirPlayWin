@@ -124,6 +124,10 @@ Changes apply instantly, even while music is playing. If you plug in new headpho
 
 **Controlar el PC → Presentación** is a remote for PowerPoint, Google Slides or a full-screen PDF: big **Previous** and **Next** buttons, plus **Start** (F5), **From here** (Shift+F5), **Black** (black screen, B) and **Exit** (Esc). A timer at the top starts with *Start* (tap it to reset). The presentation must be the active window on the PC.
 
+### Open links on the PC
+
+Type or paste a link in **Portapapeles** (clipboard) and an **Open in the PC's browser** button appears: the link opens in the PC's default browser. Only web links (http/https) are accepted.
+
 ### Power
 
 **Controlar el PC → Energía** can **Lock**, **Turn off screen**, **Sleep**, **Restart** and **Shut down**. At the top choose when: **Now** or in **15 min, 30 min, 1 h or 2 h** (great for falling asleep watching something). The timer can be **cancelled** from the same sheet. Closing AirPlayWin cancels it. Sleep, restart and shut down "now" ask for confirmation.

@@ -371,6 +371,7 @@
         <button class="btn secondary" id="clipFromPc" type="button"></button>
         <button class="btn" id="clipToPc" type="button"></button>
       </div>
+      <button class="btn" id="openOnPc" type="button" style="width:100%;margin-top:10px" hidden></button>
       <p class="hint" id="clipHint">Lo que envíes se copia al portapapeles del PC.</p>
     </section>
 
@@ -919,6 +920,7 @@ $('#clipFromPc').onclick = async () => {
     if (!text) { $('#clipHint').textContent = 'El portapapeles del PC está vacío (o no contiene texto).'; return; }
     const ta = $('#clipText');
     ta.value = text;
+    updateOpenBtn();
     let copied = false;
     try { await navigator.clipboard.writeText(text); copied = true; } catch {}
     if (!copied) { ta.focus(); ta.select(); }
@@ -927,6 +929,19 @@ $('#clipFromPc').onclick = async () => {
 };
 
 // ---------- remote control: touchpad + keyboard ----------
+let controlAllowed = false;
+const looksLikeUrl = t => /^https?:\/\/\S+$/i.test(t.trim()) || /^(www\.)?[\w-]+(\.[\w-]+)*\.[a-z]{2,}(:\d+)?(\/\S*)?$/i.test(t.trim());
+function updateOpenBtn() { $('#openOnPc').hidden = !(controlAllowed && looksLikeUrl($('#clipText').value)); }
+$('#clipText').addEventListener('input', updateOpenBtn);
+$('#openOnPc').innerHTML = svg('<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>', 18) + 'Abrir en el navegador del PC';
+$('#openOnPc').onclick = async () => {
+  try {
+    const r = await api('/api/open', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: $('#clipText').value.trim() }) });
+    if (r.status === 403) { toast('El control del PC está desactivado en los ajustes del PC'); return; }
+    if (!r.ok) throw 0;
+    toast('Abierto en ' + current.name);
+  } catch (e) { if (e?.message !== 'unauthorized') toast('No se pudo abrir el enlace'); }
+};
 let ws = null, wsWanted = false, wsPc = null, pendMove = null, moveRaf = 0;
 async function loadControl() {
   const pc = current;
@@ -934,6 +949,8 @@ async function loadControl() {
   try { allowed = !!(await (await fetchT(pc.url + '/api/info', {}, 3000)).json()).control; } catch {}
   if (pc !== current) return;
   $('#controlCard').hidden = !allowed;
+  controlAllowed = allowed;
+  updateOpenBtn();
 }
 function wsSend(msg) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); }
 function connectRemote() {

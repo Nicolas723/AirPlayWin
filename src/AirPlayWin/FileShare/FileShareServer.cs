@@ -67,6 +67,9 @@ public sealed class FileShareServer : IAsyncDisposable
 
     /// <summary>Reads the PC clipboard text (set by the UI; must marshal to the UI thread).</summary>
     public Func<Task<string?>>? GetPcClipboard { get; set; }
+    /// <summary>Raised (on a server thread) when the phone opens a link on the PC.</summary>
+    public event Action<string>? LinkOpened;
+
     /// <summary>Whether paired devices may control the mouse and keyboard (setting, checked on every request).</summary>
     public Func<bool>? RemoteControlAllowed { get; set; }
 
@@ -358,6 +361,28 @@ public sealed class FileShareServer : IAsyncDisposable
             return Results.Json(new { scheduled = s is null ? null : new { action = s.Value.Action, due = s.Value.Due.ToUnixTimeMilliseconds() } });
         });
 
+        // ---------- open a link in the PC's default browser ----------
+        app.MapPost("/api/open", async (HttpContext ctx) =>
+        {
+            if (RemoteControlAllowed?.Invoke() != true) return Results.Json(new { error = "disabled" }, statusCode: 403);
+            OpenRequest? req;
+            try { req = await ctx.Request.ReadFromJsonAsync<OpenRequest>(); }
+            catch (Exception) { return Results.BadRequest(); }
+            string raw = req?.Url?.Trim() ?? "";
+            if (!raw.Contains("://") && raw.Contains('.') && !raw.Contains(' ')) raw = "https://" + raw;   // "youtube.com/…"
+            // only web links: never file paths, programs or other URL schemes
+            if (raw.Length > 4000 || !Uri.TryCreate(raw, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
+                return Results.BadRequest("only http/https links");
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true })?.Dispose();
+                AppLog.Write("open link from phone: " + uri.Host);
+                LinkOpened?.Invoke(uri.AbsoluteUri);
+                return Results.Ok();
+            }
+            catch (Exception ex) { AppLog.Write("open link failed: " + ex.Message); return Results.Problem("could not open"); }
+        });
+
         // ---------- what the PC is playing (Windows media controls) ----------
         app.MapGet("/api/media", async () =>
         {
@@ -479,6 +504,8 @@ public sealed class FileShareServer : IAsyncDisposable
     }
 
     private sealed record MediaRequest(string? Action);
+
+    private sealed record OpenRequest(string? Url);
 
     private sealed record PowerRequest(string? Action, int? Minutes);
 
