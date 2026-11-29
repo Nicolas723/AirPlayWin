@@ -315,6 +315,18 @@
   .ed-move .btn { margin: 0; width: 100%; padding: 0 8px; font-size: 14px; }
   .btn.danger { color: var(--err); }
 
+  /* ---------- windows / tasks lists ---------- */
+  .wlist { flex: 1; overflow-y: auto; min-height: 0; }
+  .wrow { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+  .wrow + .wrow { border-top: 1px solid var(--line); }
+  .wrow .av { width: 40px; height: 40px; border-radius: 11px; background: var(--subtle); display: grid; place-items: center; font-weight: 700; flex: none; }
+  .wrow.fg .av { background: var(--primary); color: var(--primary-fg); }
+  .wrow .meta { flex: 1; min-width: 0; text-align: left; border: 0; background: transparent; padding: 0; }
+  .wrow .meta .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wrow .icon-btn { width: 40px; height: 40px; }
+  .list-tools { display: flex; gap: 8px; margin-bottom: 8px; }
+  .list-tools input { flex: 1; min-width: 0; border-radius: 12px; border: 1px solid var(--line); background: var(--subtle); color: var(--fg); padding: 10px 12px; font: inherit; font-size: 16px; }
+
   /* ---------- PC media remote ---------- */
   .np { display: flex; gap: 14px; align-items: center; }
   .np-art { width: 72px; height: 72px; border-radius: 12px; flex: none; background: var(--subtle) center / cover no-repeat;
@@ -710,6 +722,21 @@
       <button class="btn" type="submit" id="edSave">Guardar</button>
     </div>
   </form>
+</div>
+
+<!-- open windows -->
+<div class="remote" id="windowsView" hidden>
+  <div class="remote-head">
+    <h3 id="winTitle">Ventanas</h3>
+    <button class="icon-btn" id="winRefresh" type="button" aria-label="Actualizar">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+    </button>
+    <button class="icon-btn" id="winClose" type="button" aria-label="Cerrar">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <p class="hint" style="margin:0 0 8px">Toca una ventana para traerla al frente en el PC.</p>
+  <div class="wlist" id="winList"></div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1692,6 +1719,52 @@ $('#edDelete').onclick = async () => {
   try { await saveActions(); closeEditor(); } catch { actions = backup; toast('No se pudo borrar'); }
 };
 $('#actionsEdit').onclick = () => { actionsEditing = !actionsEditing; renderActions(); };
+
+// ---------- open windows ----------
+async function loadWindows() {
+  const box = $('#winList');
+  try {
+    const r = await api('/api/windows');
+    if (r.status === 403) { box.innerHTML = '<div class="state"><strong>Control desactivado</strong>Actívalo en los ajustes del PC.</div>'; return; }
+    const list = await r.json();
+    box.innerHTML = '';
+    if (!list.length) { box.innerHTML = '<div class="state"><strong>No hay ventanas abiertas</strong></div>'; return; }
+    for (const w of list) {
+      const row = el(`<div class="wrow${w.fg ? ' fg' : ''}">
+        <div class="av">${esc((w.app || '?').trim().charAt(0).toUpperCase())}</div>
+        <button class="meta" type="button"><div class="name">${esc(w.title)}</div><div class="sub">${esc(w.app)}${w.fg ? ' · al frente' : w.min ? ' · minimizada' : ''}</div></button>
+        <button class="icon-btn" type="button" data-a="minimize" aria-label="Minimizar">${svg('<path d="M5 18h14"/>', 20)}</button>
+        <button class="icon-btn" type="button" data-a="maximize" aria-label="Maximizar">${svg('<rect x="5" y="5" width="14" height="14" rx="2"/>', 18)}</button>
+        <button class="icon-btn" type="button" data-a="close" aria-label="Cerrar ventana">${svg('<path d="M18 6 6 18M6 6l12 12"/>', 20)}</button></div>`);
+      row.querySelector('.meta').onclick = () => winAct(w, 'focus');
+      row.querySelectorAll('[data-a]').forEach(b => b.onclick = () => winAct(w, b.dataset.a));
+      box.appendChild(row);
+    }
+  } catch (e) { if (e?.message !== 'unauthorized') box.innerHTML = '<div class="state"><strong>No se pudo cargar</strong></div>'; }
+}
+async function winAct(w, action) {
+  if (action === 'close' && !confirm(`¿Cerrar «${w.title}»? Si hay cambios sin guardar, la app preguntará en el PC.`)) return;
+  buzz();
+  try {
+    const r = await api('/api/windows', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: w.id, action }) });
+    if (!r.ok) toast('Esa ventana ya no existe');
+    else if (action === 'focus') toast(w.app + ' al frente');
+  } catch (e) { if (e?.message !== 'unauthorized') toast('No se pudo'); }
+  setTimeout(loadWindows, 400);
+}
+function openWindows() {
+  if (!current?.token) return;
+  $('#winTitle').textContent = 'Ventanas · ' + current.name;
+  $('#windowsView').hidden = false;
+  document.body.style.overflow = 'hidden';
+  $('#winList').innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
+  loadWindows();
+}
+$('#winRefresh').onclick = loadWindows;
+$('#winClose').onclick = () => { $('#windowsView').hidden = true; document.body.style.overflow = ''; };
+$('#ctlGrid').appendChild(el('<button class="btn secondary" id="openWindows" type="button"></button>'));
+$('#openWindows').innerHTML = svg('<rect x="3" y="4" width="13" height="10" rx="2"/><path d="M8 18h11a2 2 0 0 0 2-2V9"/>', 20) + 'Ventanas';
+$('#openWindows').onclick = openWindows;
 
 // ---------- what the PC is playing ----------
 const ICON_PLAY = '<path d="M7 4.5v15l13-7.5z" fill="currentColor"/>';

@@ -99,6 +99,9 @@ public sealed class PcInput
 
     // ---------- keyboard ----------
 
+    /// <summary>A lone Alt tap (lets SetForegroundWindow work from a background process).</summary>
+    public static void TapAlt() => Send([KeyInput(0x12, false), KeyInput(0x12, true)]);
+
     /// <summary>Types text as Unicode keystrokes (action pad "text").</summary>
     public static void TypeText(string s) => Text(s);
 

@@ -134,6 +134,10 @@ The **Acciones** card is a *Stream Deck*-style pad: each button does something o
 - **Double-tap and hold**: drag (select text, move windows).
 - **Keyboard**: opens the iPhone keyboard and types on the PC (accents, ñ and emoji included). Quick keys below: Esc, Tab, arrows, Win, Copy, Paste, Undo, Alt+Tab, Desktop and Close window.
 
+### Windows
+
+**Controlar el PC → Ventanas** lists the PC's open windows (like Alt+Tab). Tap one to **bring it to the front**, or use its buttons to **minimize**, **maximize** or **close** it (if there are unsaved changes, the app asks on the PC).
+
 ### Presentations
 
 **Controlar el PC → Presentación** is a remote for PowerPoint, Google Slides or a full-screen PDF: big **Previous** and **Next** buttons, plus **Start** (F5), **From here** (Shift+F5), **Black** (black screen, B) and **Exit** (Esc). A timer at the top starts with *Start* (tap it to reset). The presentation must be the active window on the PC.

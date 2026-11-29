@@ -484,6 +484,21 @@ public sealed class FileShareServer : IAsyncDisposable
             catch (Exception ex) { AppLog.Write("screen capture failed: " + ex.Message); return Results.Problem("capture failed"); }
         });
 
+        // ---------- open windows (switch / minimize / maximize / close) ----------
+        app.MapGet("/api/windows", () =>
+            RemoteControlAllowed?.Invoke() != true ? Results.Json(new { error = "disabled" }, statusCode: 403)
+            : Results.Json(Services.PcWindows.List().Select(w => new { id = w.Handle, title = w.Title, app = w.App, min = w.Minimized, fg = w.Foreground })));
+
+        app.MapPost("/api/windows", async (HttpContext ctx) =>
+        {
+            if (RemoteControlAllowed?.Invoke() != true) return Results.Json(new { error = "disabled" }, statusCode: 403);
+            WindowRequest? req;
+            try { req = await ctx.Request.ReadFromJsonAsync<WindowRequest>(); }
+            catch (Exception) { return Results.BadRequest(); }
+            if (req?.Id is not { } id || req.Action is null) return Results.BadRequest();
+            return Services.PcWindows.Act(id, req.Action) ? Results.Ok() : Results.NotFound();
+        });
+
         // ---------- action pad (Stream Deck style) ----------
         app.MapGet("/api/actions", () =>
             RemoteControlAllowed?.Invoke() != true ? Results.Json(new { error = "disabled" }, statusCode: 403)
@@ -663,6 +678,8 @@ public sealed class FileShareServer : IAsyncDisposable
     private sealed record MediaRequest(string? Action);
 
     private sealed record OpenRequest(string? Url);
+
+    private sealed record WindowRequest(long? Id, string? Action);
 
     private sealed record ActionDto(string? Id, string? Name, string? Icon, string? Kind, string? Target);
 
