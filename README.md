@@ -32,7 +32,7 @@
 - **Gallery** — photos and videos from the Photos app are shown on the PC (via mirroring).
 - **Privacy & security** — everything stays on your local network; optional one-time PIN for new devices; per-session key for the file page.
 - **Automatic updates** — new versions download in the background, are verified (SHA-256) and install themselves.
-- **Quality of life** — system tray, start with Windows, audio output selection, recent activity, and a little puppy mascot 🐶 (can be turned off).
+- **Quality of life** — system tray, start with Windows, audio output selection, recent activity.
 
 <p align="center">
   <img src="docs/screenshots/web-dark.png" width="250" alt="File sharing page on the iPhone (dark)">

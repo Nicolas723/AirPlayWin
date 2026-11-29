@@ -201,8 +201,6 @@ Open **More settings…** in the main window.
 | Ask new devices for a PIN | See [Security](#security--privacy) *(restart required)* |
 | Paired devices / File access | Forget AirPlay devices or revoke iPhones paired with the file app |
 
-The **paw** 🐾 button in the title bar shows or hides the mascot.
-
 ## Security & privacy
 
 - **Everything stays on your local network.** AirPlayWin sends nothing to the internet (it only contacts GitHub to check for and download updates, if enabled; every download is verified against its SHA-256 checksum before installing).

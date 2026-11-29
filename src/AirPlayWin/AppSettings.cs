@@ -10,8 +10,6 @@ public sealed class AppSettings
     /// <summary>Bring the window to front when an iPhone starts mirroring.</summary>
     public bool ShowOnMirror { get; set; } = true;
     public bool StartMinimized { get; set; } = false;
-    /// <summary>Puppy mascot at the bottom of the window.</summary>
-    public bool PetEnabled { get; set; } = true;
     /// <summary>Resize the window to the iPhone's aspect ratio while mirroring.</summary>
     public bool AutoFitWindow { get; set; } = true;
     /// <summary>Require a one-time PIN for new devices (remembered afterwards).</summary>

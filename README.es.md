@@ -32,7 +32,7 @@
 - **Galería** — las fotos y vídeos de la app Fotos se ven en el PC (mediante duplicación).
 - **Privacidad y seguridad** — todo queda en tu red local; PIN opcional para dispositivos nuevos; clave única por sesión para la página de archivos.
 - **Actualizaciones automáticas** — las versiones nuevas se descargan en segundo plano, se verifican (SHA-256) y se instalan solas.
-- **Comodidad** — bandeja del sistema, iniciar con Windows, elegir salida de audio, actividad reciente y un cachorro de mascota 🐶 (se puede desactivar).
+- **Comodidad** — bandeja del sistema, iniciar con Windows, elegir salida de audio, actividad reciente.
 
 <p align="center">
   <img src="docs/screenshots/web-dark.png" width="250" alt="Página de archivos en el iPhone (oscuro)">

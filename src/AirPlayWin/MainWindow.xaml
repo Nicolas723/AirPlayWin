@@ -76,19 +76,6 @@
                 <Button Style="{StaticResource CaptionButton}" Click="Help_Click" ToolTip="Ayuda y guías" AutomationProperties.Name="Ayuda">
                     <TextBlock Style="{StaticResource Icon}" Text="&#xE897;" FontSize="14"/>
                 </Button>
-                <Button x:Name="PetToggleButton" Style="{StaticResource CaptionButton}" Click="PetToggle_Click"
-                        ToolTip="Mascota: activar / desactivar" AutomationProperties.Name="Mostrar u ocultar la mascota">
-                    <Viewbox Width="16" Height="16">
-                        <Canvas x:Name="PawIcon" Width="20" Height="20">
-                            <Ellipse Canvas.Left="2" Canvas.Top="6" Width="4" Height="5" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
-                            <Ellipse Canvas.Left="6" Canvas.Top="1.5" Width="4" Height="5.5" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
-                            <Ellipse Canvas.Left="10.5" Canvas.Top="1.5" Width="4" Height="5.5" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
-                            <Ellipse Canvas.Left="14.5" Canvas.Top="6" Width="4" Height="5" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
-                            <Path Data="M10.2,8.5 C6.5,8.5 4,13 5,16 C6,18.5 8.5,17.5 10.2,17.5 C12,17.5 14.5,18.5 15.5,16 C16.5,13 14,8.5 10.2,8.5 Z"
-                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
-                        </Canvas>
-                    </Viewbox>
-                </Button>
                 <Button x:Name="FullscreenButton" Style="{StaticResource CaptionButton}" Click="FullscreenButton_Click"
                         Visibility="Collapsed" ToolTip="Pantalla completa (F11 · Esc para salir)" AutomationProperties.Name="Pantalla completa">
                     <TextBlock Style="{StaticResource Icon}" Text="&#xE740;" FontSize="13"/>
@@ -502,10 +489,5 @@
             </Border>
         </Grid>
 
-        <!-- ===== Doge mascot layer (not over the native video) ===== -->
-        <Canvas x:Name="MascotLayer" Grid.Row="1" Height="130" VerticalAlignment="Bottom" Margin="20,0,20,0"
-                Background="{x:Null}" ClipToBounds="False" Panel.ZIndex="10">
-            <controls:DogeMascot x:Name="Puppy" Canvas.Top="0" Canvas.Left="40"/>
-        </Canvas>
     </Grid>
 </Window>

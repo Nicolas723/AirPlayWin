@@ -207,8 +207,6 @@ Abre **Más ajustes…** en la ventana principal.
 | Pedir PIN a dispositivos nuevos | Ver [Seguridad](#seguridad-y-privacidad) *(requiere reiniciar)* |
 | Dispositivos emparejados / Acceso a archivos | Olvidar dispositivos de AirPlay o revocar los iPhone vinculados a la app de archivos |
 
-El botón de la **huella** 🐾 de la barra de título muestra u oculta la mascota.
-
 ## Seguridad y privacidad
 
 - **Todo ocurre en tu red local.** AirPlayWin no envía nada a internet (solo consulta GitHub para buscar y descargar actualizaciones, si lo dejas activado; cada descarga se verifica con su suma SHA-256 antes de instalarse).
