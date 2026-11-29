@@ -131,7 +131,10 @@ public static class Tailscale
             }
 
             progress?.Report("Instalando Tailscale (acepta el permiso de Windows)…");
-            using var p = Process.Start(new ProcessStartInfo("msiexec.exe", $"/i \"{msi}\" /passive /norestart") { UseShellExecute = true })!;
+            // elevate msiexec itself ("runas"): the UAC prompt then appears right away in front. Without it the
+            // Windows Installer service asks later from the background, which Windows shows only as a flashing
+            // taskbar button (invisible with replacement shells such as Seelen UI)
+            using var p = Process.Start(new ProcessStartInfo("msiexec.exe", $"/i \"{msi}\" /passive /norestart") { UseShellExecute = true, Verb = "runas" })!;
             await p.WaitForExitAsync(ct);
             AppLog.Write($"tailscale: msiexec exit {p.ExitCode}");
             return p.ExitCode switch
