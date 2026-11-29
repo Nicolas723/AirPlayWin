@@ -687,8 +687,9 @@
     <h3 id="rmTitle">Usar fuera de casa</h3>
     <p id="rmIntro">Con <b>Tailscale</b> (gratis) esta app funciona desde cualquier sitio, sin exponer tu PC a internet.</p>
     <ol class="steps">
-      <li>Instala <b>Tailscale</b> en el iPhone desde la App Store e inicia sesión con la <b>misma cuenta</b> que en el PC.</li>
-      <li>En el PC, Tailscale tiene que estar conectado (<b>Más ajustes → Acceso desde fuera</b>).</li>
+      <li>Instala <b>Tailscale</b> en el iPhone e inicia sesión con la <b>misma cuenta</b> que en el PC, y déjalo activado.
+        <a class="btn secondary" id="rmAppStore" href="https://apps.apple.com/app/tailscale/id1470499037" target="_blank" rel="noopener" style="width:100%;margin:8px 0 4px"></a></li>
+      <li>En el PC: <b>Más ajustes → Acceso desde fuera → Instalar Tailscale</b> (se instala desde AirPlayWin) e inicia sesión.</li>
       <li>Toca <b>Abrir la dirección remota</b> y luego, en Safari, <b>Compartir → «Añadir a pantalla de inicio»</b>. Ese icono funciona en casa y fuera.</li>
     </ol>
     <div class="field" id="rmField" hidden>
@@ -1681,6 +1682,7 @@ async function openRemoteSheet() {
       : info.https ? 'Listo, con HTTPS.' : 'Listo. (Activa HTTPS en el PC para recibir notificaciones.)';
   } catch { $('#rmState').textContent = 'No se pudo consultar el PC.'; }
 }
+$('#rmAppStore').innerHTML = svg('<path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/>', 18) + 'Tailscale en el iPhone (App Store)';
 $('#rmClose').onclick = () => { $('#remoteSheet').hidden = true; };
 $('#remoteSheet').onclick = e => { if (e.target.id === 'remoteSheet') $('#remoteSheet').hidden = true; };
 $('.more').appendChild(el('<button class="btn secondary" id="remoteBtn" type="button"></button>'));
