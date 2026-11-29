@@ -124,6 +124,10 @@ En **Controlar el PC → Ratón y teclado** el iPhone se convierte en touchpad:
 
 **Controlar el PC → Presentación** es un mando para PowerPoint, Google Slides o un PDF a pantalla completa: botones grandes de **Anterior** y **Siguiente**, y abajo **Empezar** (F5), **Desde aquí** (Mayús+F5), **Negro** (pantalla negra, B) y **Salir** (Esc). Arriba hay un cronómetro que empieza al pulsar *Empezar* (tócalo para reiniciarlo). La presentación tiene que estar en primer plano en el PC.
 
+### Energía
+
+**Controlar el PC → Energía** permite **Bloquear**, **Apagar pantalla**, **Suspender**, **Reiniciar** y **Apagar**. Arriba eliges cuándo: **Ahora** o dentro de **15 min, 30 min, 1 h o 2 h** (ideal para dormirse viendo algo). El temporizador se puede **cancelar** desde la misma hoja. Si cierras AirPlayWin, el temporizador se cancela. Suspender, reiniciar y apagar «ahora» piden confirmación.
+
 Todo el control del PC se puede desactivar en **Ajustes → Seguridad → Permitir controlar el PC desde el iPhone**. Solo funciona en dispositivos vinculados.
 
 > Windows no deja controlar ventanas abiertas como administrador (por ejemplo, el Administrador de tareas) a menos que AirPlayWin también se ejecute como administrador.

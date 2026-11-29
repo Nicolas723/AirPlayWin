@@ -332,6 +332,32 @@ public sealed class FileShareServer : IAsyncDisposable
             catch (System.Text.Json.JsonException) { ctx.Response.StatusCode = 400; }
         });
 
+        // ---------- power: lock, sleep, screen off, restart, shut down (now or timed) ----------
+        app.MapGet("/api/power", () =>
+        {
+            if (RemoteControlAllowed?.Invoke() != true) return Results.Json(new { error = "disabled" }, statusCode: 403);
+            var s = Services.PcPower.Scheduled;
+            return Results.Json(new { scheduled = s is null ? null : new { action = s.Value.Action, due = s.Value.Due.ToUnixTimeMilliseconds() } });
+        });
+
+        app.MapPost("/api/power", async (HttpContext ctx) =>
+        {
+            if (RemoteControlAllowed?.Invoke() != true) return Results.Json(new { error = "disabled" }, statusCode: 403);
+            PowerRequest? req;
+            try { req = await ctx.Request.ReadFromJsonAsync<PowerRequest>(); }
+            catch (Exception) { return Results.BadRequest(); }
+            if (req?.Action is null) return Results.BadRequest();
+            try
+            {
+                if (req.Action == "cancel") Services.PcPower.Cancel();
+                else if (Services.PcPower.Actions.Contains(req.Action)) Services.PcPower.Run(req.Action, req.Minutes ?? 0);
+                else return Results.BadRequest();
+            }
+            catch (Exception ex) { AppLog.Write("pc power failed: " + ex.Message); return Results.Problem("power action failed"); }
+            var s = Services.PcPower.Scheduled;
+            return Results.Json(new { scheduled = s is null ? null : new { action = s.Value.Action, due = s.Value.Due.ToUnixTimeMilliseconds() } });
+        });
+
         // ---------- what the PC is playing (Windows media controls) ----------
         app.MapGet("/api/media", async () =>
         {
@@ -453,6 +479,8 @@ public sealed class FileShareServer : IAsyncDisposable
     }
 
     private sealed record MediaRequest(string? Action);
+
+    private sealed record PowerRequest(string? Action, int? Minutes);
 
     private sealed record AudioRequest(string? Target, string? Device, double? Volume, bool? Muted,
                                        string? App = null, double? AppVolume = null, bool? AppMuted = null);
