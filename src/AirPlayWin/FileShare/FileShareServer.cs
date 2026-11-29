@@ -160,6 +160,7 @@ public sealed class FileShareServer : IAsyncDisposable
                 string? token = ctx.Request.Headers["X-Token"].FirstOrDefault() ?? ctx.Request.Query["t"].FirstOrDefault();
                 if (!Tokens.Validate(token))
                 {
+                    AppLog.Write($"file share: rejected {ctx.Request.Method} {path} from {ctx.Connection.RemoteIpAddress} ({(string.IsNullOrEmpty(token) ? "no X-Token" : "invalid X-Token")})");
                     ctx.Response.StatusCode = 401;
                     await ctx.Response.WriteAsJsonAsync(new { error = "unauthorized" });
                     return;
@@ -263,7 +264,11 @@ public sealed class FileShareServer : IAsyncDisposable
         {
             string raw = ctx.Request.Headers["X-File-Name"].ToString();
             string name = SanitizeFileName(Uri.UnescapeDataString(raw));
-            if (name.Length == 0) return Results.BadRequest("missing X-File-Name");
+            if (name.Length == 0)
+            {
+                AppLog.Write($"file share: upload rejected from {ctx.Connection.RemoteIpAddress} (missing X-File-Name)");
+                return Results.BadRequest("missing X-File-Name");
+            }
 
             string final = UniquePath(name);
             string temp = final + ".part";
