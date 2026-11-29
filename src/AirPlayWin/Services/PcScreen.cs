@@ -1,7 +1,4 @@
 using System.Runtime.InteropServices;
-using System.Runtime.InteropServices.WindowsRuntime;
-using Windows.Graphics.Imaging;
-using Windows.Storage.Streams;
 
 namespace AirPlayWin.Services;
 
@@ -17,33 +14,28 @@ public static class PcScreen
     public static List<PcMonitor> ListMonitors() => OnDpiAwareThread(EnumMonitors);
 
     /// <summary>JPEG of monitor <paramref name="index"/> (see <see cref="ListMonitors"/>), scaled to at most <paramref name="maxWidth"/> px wide.</summary>
-    public static async Task<byte[]> CaptureJpegAsync(int index, int maxWidth = 1920, double quality = 0.82)
-    {
-        var (pixels, w, h) = OnDpiAwareThread(() =>
+    public static Task<byte[]> CaptureJpegAsync(int index, int maxWidth = 1920, double quality = 0.82) =>
+        // capture + encode on the DPI-aware thread. WPF/WIC encoding is used because the WinRT
+        // BitmapEncoder path leaked ~2 MB of native memory per frame (≈2 GB after a minute of live view)
+        Task.FromResult(OnDpiAwareThread(() =>
         {
             var monitors = EnumMonitors();
             var m = monitors.FirstOrDefault(x => x.Index == index) ?? monitors.FirstOrDefault(x => x.Primary)
                     ?? throw new InvalidOperationException("no monitor");
-            return (Grab(m.X, m.Y, m.Width, m.Height), m.Width, m.Height);
-        });
-
-        using var bitmap = SoftwareBitmap.CreateCopyFromBuffer(pixels.AsBuffer(), BitmapPixelFormat.Bgra8, w, h, BitmapAlphaMode.Ignore);
-        using var stream = new InMemoryRandomAccessStream();
-        var props = new BitmapPropertySet { { "ImageQuality", new BitmapTypedValue(Math.Clamp(quality, 0.2, 1.0), Windows.Foundation.PropertyType.Single) } };
-        var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.JpegEncoderId, stream, props);
-        encoder.SetSoftwareBitmap(bitmap);
-        if (w > maxWidth)
-        {
-            encoder.BitmapTransform.ScaledWidth = (uint)maxWidth;
-            encoder.BitmapTransform.ScaledHeight = (uint)Math.Max(1, (long)h * maxWidth / w);
-            encoder.BitmapTransform.InterpolationMode = BitmapInterpolationMode.Fant;
-        }
-        await encoder.FlushAsync();
-        var bytes = new byte[stream.Size];
-        stream.Seek(0);
-        await stream.ReadAsync(bytes.AsBuffer(), (uint)stream.Size, InputStreamOptions.None);
-        return bytes;
-    }
+            byte[] pixels = Grab(m.X, m.Y, m.Width, m.Height);
+            System.Windows.Media.Imaging.BitmapSource src = System.Windows.Media.Imaging.BitmapSource.Create(
+                m.Width, m.Height, 96, 96, System.Windows.Media.PixelFormats.Bgr32, null, pixels, m.Width * 4);
+            if (m.Width > maxWidth)
+            {
+                double k = (double)maxWidth / m.Width;
+                src = new System.Windows.Media.Imaging.TransformedBitmap(src, new System.Windows.Media.ScaleTransform(k, k));
+            }
+            var enc = new System.Windows.Media.Imaging.JpegBitmapEncoder { QualityLevel = (int)Math.Round(Math.Clamp(quality, 0.2, 1.0) * 100) };
+            enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(src));
+            using var ms = new MemoryStream();
+            enc.Save(ms);
+            return ms.ToArray();
+        }));
 
     /// <summary>Union of all monitors in physical pixels (what SendInput's absolute coordinates map onto).</summary>
     public static (int X, int Y, int Width, int Height) VirtualDesktop(IReadOnlyList<PcMonitor> monitors)
@@ -114,6 +106,7 @@ public static class PcScreen
             catch (Exception ex) { error = ex; }
             finally { if (prev != IntPtr.Zero) SetThreadDpiAwarenessContext(prev); }
         }) { IsBackground = true, Name = "AirPlayWin screen capture" };
+        t.SetApartmentState(ApartmentState.STA);
         t.Start();
         t.Join();
         if (error is not null) throw error;
