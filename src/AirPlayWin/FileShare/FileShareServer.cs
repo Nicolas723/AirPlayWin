@@ -328,6 +328,9 @@ public sealed class FileShareServer : IAsyncDisposable
                     // AirPlayWin follows the default: reopen its output on the new device right away
                     if (AppAudio is { DeviceId: "" }) AppAudio.SetDevice("");
                 }
+                if (req.App is { } pid && (req.AppVolume is not null || req.AppMuted is not null)
+                    && !Services.PcAudio.SetApp(pid, req.AppVolume is { } av ? (float)(Math.Clamp(av, 0, 100) / 100.0) : null, req.AppMuted))
+                    return Results.NotFound();
                 if (req.Volume is not null || req.Muted is not null)
                     Services.PcAudio.SetMaster(req.Volume is { } v ? (float)(Math.Clamp(v, 0, 100) / 100.0) : null, req.Muted);
                 return Results.Json(AudioState());
@@ -384,12 +387,14 @@ public sealed class FileShareServer : IAsyncDisposable
             app = AppAudio?.DeviceId,          // null = not controllable, "" = follows Windows
             volume = (int)Math.Round(volume * 100),
             muted,
+            apps = Services.PcAudio.ListApps().Select(a => new { id = a.Id, name = a.Name, volume = (int)Math.Round(a.Volume * 100), muted = a.Muted }),
         };
     }
 
     private sealed record MediaRequest(string? Action);
 
-    private sealed record AudioRequest(string? Target, string? Device, double? Volume, bool? Muted);
+    private sealed record AudioRequest(string? Target, string? Device, double? Volume, bool? Muted,
+                                       string? App = null, double? AppVolume = null, bool? AppMuted = null);
 
     // ---------- shared folder ----------
 

@@ -108,6 +108,7 @@ La tarjeta **Audio del PC** cambia el sonido del PC desde el iPhone:
 - **Solo AirPlayWin**: elige por dónde suena lo que envías por AirPlay (altavoces, auriculares, TV…). El resto del PC no cambia. *Igual que Windows* sigue la salida predeterminada.
 - **Todo Windows**: cambia la salida predeterminada de Windows, así que afecta a todo el PC (Spotify, YouTube, juegos…).
 - **Volumen** y **silencio**: el volumen general del PC.
+- **Volumen por app**: un deslizador y un botón de silencio para cada programa que tiene sonido (Spotify, Discord, el navegador, juegos…), como el mezclador de volumen de Windows.
 
 El cambio es inmediato, también con la música sonando. Si conectas unos auriculares nuevos, toca ↻ para actualizar la lista.
 

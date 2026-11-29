@@ -108,6 +108,7 @@ The **Audio del PC** card controls the PC's sound from the iPhone:
 - **Solo AirPlayWin** (AirPlayWin only): choose where AirPlay audio plays (speakers, headphones, TV…). The rest of the PC is unchanged. *Igual que Windows* follows the default output.
 - **Todo Windows** (all of Windows): changes the Windows default output, so it affects the whole PC (Spotify, YouTube, games…).
 - **Volume** and **mute**: the PC's master volume.
+- **Per-app volume**: a slider and mute button for each program that has sound (Spotify, Discord, the browser, games…), like the Windows volume mixer.
 
 Changes apply instantly, even while music is playing. If you plug in new headphones, tap ↻ to refresh the list.
 

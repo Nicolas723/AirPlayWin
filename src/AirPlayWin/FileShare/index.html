@@ -247,6 +247,14 @@
   .vol input { flex: 1; min-width: 0; accent-color: var(--red); height: 32px; }
   .vol .pct { width: 48px; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
   .icon-btn.on { color: var(--red); }
+  .apps-label { margin-top: 16px; }
+  .appvol { display: grid; grid-template-columns: 40px 1fr 44px; grid-template-rows: auto auto; column-gap: 8px; align-items: center; padding: 6px 0; }
+  .appvol + .appvol { border-top: 1px solid var(--line); }
+  .appvol .icon-btn { grid-row: 1 / span 2; width: 40px; height: 40px; }
+  .appvol .an { font-size: 14px; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; grid-column: 2 / span 2; }
+  .appvol input { width: 100%; accent-color: var(--red); height: 26px; margin: 0; }
+  .appvol .pct { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; }
+  .appvol.muted .an, .appvol.muted input { opacity: .45; }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -354,6 +362,8 @@
         <input type="range" id="volRange" min="0" max="100" step="1" value="50">
         <span class="pct" id="volPct">–</span>
       </div>
+      <div class="section-label apps-label" id="appsLabel" hidden>Volumen por app</div>
+      <div id="appVols"></div>
       <p class="hint" id="audioHint"></p>
     </section>
 
@@ -886,6 +896,7 @@ $('#npNext').onclick = () => mediaCmd('next');
 $('#npPrev').onclick = () => mediaCmd('prev');
 setInterval(tickMedia, 1000);
 setInterval(loadMedia, 3000);
+setInterval(() => { if (!appDrag && !volDragging && !audioBusy) loadAudio(); }, 8000);
 
 // ---------- PC audio ----------
 const SPEAKER = '<path d="M11 5 6 9H3v6h3l5 4z"/>';
@@ -936,10 +947,63 @@ function renderAudio() {
   $('#muteBtn').innerHTML = svg(audio.muted ? ICON_MUTED : ICON_VOL, 22);
   $('#muteBtn').classList.toggle('on', audio.muted);
   $('#muteBtn').setAttribute('aria-label', audio.muted ? 'Quitar silencio del PC' : 'Silenciar el PC');
+  renderApps();
   $('#audioHint').textContent = mode === 'app'
     ? 'Cambia solo por dónde suena lo que envías por AirPlay. El resto del PC sigue igual. El volumen es el general del PC.'
     : 'Cambia la salida predeterminada de Windows: afecta a todo el PC (música, vídeos, juegos…). El volumen es el general del PC.';
 }
+// per-app volume: rows are updated in place so a slider being dragged is never rebuilt
+let appDrag = null;
+const appTimers = {};
+function renderApps() {
+  const apps = audio?.apps || [];
+  const box = $('#appVols');
+  $('#appsLabel').hidden = !apps.length;
+  const rows = new Map([...box.children].map(r => [r.dataset.id, r]));
+  const keep = new Set();
+  for (const a of apps) {
+    keep.add(a.id);
+    let row = rows.get(a.id);
+    if (!row) {
+      row = el(`<div class="appvol"><button class="icon-btn" type="button"></button><div class="an"></div>
+        <input type="range" min="0" max="100" step="1"><span class="pct"></span></div>`);
+      row.dataset.id = a.id;
+      const input = row.querySelector('input'), btn = row.querySelector('button');
+      input.setAttribute('aria-label', 'Volumen de ' + a.name);
+      input.oninput = () => {
+        appDrag = a.id;
+        row.querySelector('.pct').textContent = input.value + '%';
+        clearTimeout(appTimers[a.id]);
+        appTimers[a.id] = setTimeout(() => postAudio({ app: a.id, appVolume: +input.value, appMuted: false }).catch(() => {}), 120);
+      };
+      input.onchange = () => {
+        clearTimeout(appTimers[a.id]);
+        postAudio({ app: a.id, appVolume: +input.value, appMuted: false })
+          .catch(() => toast('No se pudo cambiar el volumen de ' + a.name))
+          .finally(() => { appDrag = null; });
+      };
+      btn.onclick = () => {
+        const cur = (audio?.apps || []).find(x => x.id === a.id);
+        postAudio({ app: a.id, appMuted: !cur?.muted }).catch(() => toast('No se pudo silenciar ' + a.name));
+      };
+      box.appendChild(row);
+    }
+    row.querySelector('.an').textContent = a.name;
+    row.classList.toggle('muted', a.muted);
+    const btn = row.querySelector('button');
+    btn.innerHTML = svg(a.muted ? ICON_MUTED : ICON_VOL, 20);
+    btn.classList.toggle('on', a.muted);
+    btn.setAttribute('aria-label', (a.muted ? 'Quitar silencio a ' : 'Silenciar ') + a.name);
+    if (appDrag !== a.id) {
+      row.querySelector('input').value = a.volume;
+      row.querySelector('.pct').textContent = a.volume + '%';
+    }
+  }
+  for (const [id, r] of rows) if (!keep.has(id)) r.remove();
+  // keep the server's order
+  for (const a of apps) box.appendChild(rows.get(a.id) || box.querySelector(`[data-id="${CSS.escape(a.id)}"]`));
+}
+
 async function postAudio(body) {
   const r = await api('/api/audio', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   if (!r.ok) throw new Error(r.status);
