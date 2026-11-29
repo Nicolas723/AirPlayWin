@@ -570,6 +570,32 @@ public sealed class FileShareServer : IAsyncDisposable
             return Results.Json(new { name = Path.GetFileName(target), size });
         });
 
+        // ---------- monitor brightness (DDC/CI) + warm filter ----------
+        app.MapGet("/api/display", () =>
+        {
+            if (RemoteControlAllowed?.Invoke() != true) return Results.Json(new { error = "disabled" }, statusCode: 403);
+            return Results.Json(new
+            {
+                monitors = Services.PcDisplay.List().Select(m => new { i = m.Index, name = m.Name, brightness = m.Brightness }),
+                warm = Services.PcDisplay.Warmth,
+            });
+        });
+
+        app.MapPost("/api/display", async (HttpContext ctx) =>
+        {
+            if (RemoteControlAllowed?.Invoke() != true) return Results.Json(new { error = "disabled" }, statusCode: 403);
+            DisplayRequest? req;
+            try { req = await ctx.Request.ReadFromJsonAsync<DisplayRequest>(); }
+            catch (Exception) { return Results.BadRequest(); }
+            if (req is null) return Results.BadRequest();
+            if (req.Brightness is { } b && req.Index is { } i && !Services.PcDisplay.SetBrightness(i, b))
+                return Results.Json(new { error = "Ese monitor no permite cambiar el brillo (DDC/CI)." }, statusCode: 422);
+            if (req.Warm is { } w && !Services.PcDisplay.SetWarmth(w))
+                return Results.Json(new { error = "El driver gráfico no permite el filtro de color." }, statusCode: 422);
+            if (req.NightLightSettings == true) Services.QuickActions.Run(new Services.QuickAction("", "Luz nocturna", "", "url", "ms-settings:nightlight"));
+            return Results.Json(new { warm = Services.PcDisplay.Warmth });
+        });
+
         // ---------- task manager ----------
         app.MapGet("/api/tasks", () =>
             RemoteControlAllowed?.Invoke() != true ? Results.Json(new { error = "disabled" }, statusCode: 403)
@@ -769,6 +795,8 @@ public sealed class FileShareServer : IAsyncDisposable
     private sealed record WindowRequest(long? Id, string? Action);
 
     private sealed record TaskRequest(string? Name);
+
+    private sealed record DisplayRequest(int? Index, int? Brightness, int? Warm, bool? NightLightSettings);
 
     private sealed record ActionDto(string? Id, string? Name, string? Icon, string? Kind, string? Target);
 

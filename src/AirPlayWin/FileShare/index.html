@@ -333,6 +333,13 @@
   .fs-actions .btn { margin: 0; width: 100%; }
   .fs-progress { font-size: 13px; color: var(--muted); margin-top: 6px; min-height: 18px; }
 
+  .dsl { padding: 10px 0; }
+  .dsl + .dsl { border-top: 1px solid var(--line); }
+  .dsl .row-top { display: flex; justify-content: space-between; font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .dsl .row-top span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 500; }
+  .dsl input { width: 100%; accent-color: var(--red); height: 30px; margin: 0; }
+  .dsl.off input { opacity: .35; }
+
   /* ---------- PC media remote ---------- */
   .np { display: flex; gap: 14px; align-items: center; }
   .np-art { width: 72px; height: 72px; border-radius: 12px; flex: none; background: var(--subtle) center / cover no-repeat;
@@ -779,6 +786,24 @@
     <button class="btn" id="fsUpload" type="button">Subir aquí</button>
   </div>
   <div class="fs-progress" id="fsProgress"></div>
+</div>
+
+<!-- brightness / warm filter -->
+<div class="sheet-wrap" id="displaySheet" hidden>
+  <div class="sheet tall" role="dialog" aria-labelledby="dispTitle">
+    <h3 id="dispTitle">Brillo</h3>
+    <div id="dispList"><div class="skeleton"></div><div class="skeleton"></div></div>
+    <div class="section-label list-label">Luz cálida</div>
+    <div class="dsl" id="warmRow">
+      <div class="row-top"><span>Filtro de luz cálida</span><span id="warmPct">0%</span></div>
+      <input type="range" id="warmRange" min="0" max="100" step="5" value="0" aria-label="Intensidad de la luz cálida">
+    </div>
+    <p class="hint" style="margin:4px 0 12px">Tiñe todas las pantallas de tono cálido para descansar la vista de noche. Se quita al cerrar AirPlayWin.</p>
+    <div class="sheet-actions">
+      <button class="btn secondary" id="nightLightBtn" type="button">Luz nocturna de Windows</button>
+      <button class="btn" id="dispClose" type="button">Cerrar</button>
+    </div>
+  </div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1944,6 +1969,53 @@ $('#fsClose').onclick = () => { $('#filesView').hidden = true; document.body.sty
 $('#ctlGrid').appendChild(el('<button class="btn secondary" id="openFiles" type="button"></button>'));
 $('#openFiles').innerHTML = svg(FOLDER, 20) + 'Archivos';
 $('#openFiles').onclick = openFiles;
+
+// ---------- brightness (DDC/CI) + warm filter ----------
+const dispTimers = {};
+async function displayPost(body) {
+  const r = await api('/api/display', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.error || 'No se pudo'); }
+  return r.json();
+}
+function throttled(key, fn) { clearTimeout(dispTimers[key]); dispTimers[key] = setTimeout(fn, 150); }
+async function openDisplay() {
+  if (!current?.token) return;
+  $('#dispTitle').textContent = 'Brillo · ' + current.name;
+  $('#displaySheet').hidden = false;
+  const box = $('#dispList');
+  box.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div>';
+  try {
+    const r = await api('/api/display');
+    if (r.status === 403) { box.innerHTML = '<p class="hint">El control del PC está desactivado en los ajustes del PC.</p>'; return; }
+    const d = await r.json();
+    box.innerHTML = '';
+    for (const m of d.monitors) {
+      const ok = m.brightness != null;
+      const row = el(`<div class="dsl${ok ? '' : ' off'}"><div class="row-top"><span>${esc(m.name)}</span><span>${ok ? m.brightness + '%' : 'no compatible'}</span></div>
+        <input type="range" min="0" max="100" step="5" value="${ok ? m.brightness : 0}" ${ok ? '' : 'disabled'} aria-label="Brillo de ${esc(m.name)}"></div>`);
+      const input = row.querySelector('input'), pct = row.querySelector('.row-top span:last-child');
+      input.oninput = () => {
+        pct.textContent = input.value + '%';
+        throttled('m' + m.i, () => displayPost({ index: m.i, brightness: +input.value }).catch(e => toast(e.message)));
+      };
+      box.appendChild(row);
+    }
+    if (!d.monitors.some(m => m.brightness != null))
+      box.appendChild(el('<p class="hint" style="margin:6px 0 0">Ningún monitor permite cambiar el brillo desde el PC (DDC/CI). Algunos lo traen desactivado en su menú.</p>'));
+    $('#warmRange').value = d.warm; $('#warmPct').textContent = d.warm + '%';
+  } catch (e) { if (e?.message !== 'unauthorized') box.innerHTML = '<p class="hint">No se pudo cargar.</p>'; }
+}
+$('#warmRange').oninput = () => {
+  const v = +$('#warmRange').value;
+  $('#warmPct').textContent = v + '%';
+  throttled('warm', () => displayPost({ warm: v }).catch(e => toast(e.message)));
+};
+$('#nightLightBtn').onclick = () => displayPost({ nightLightSettings: true }).then(() => toast('Abierta en el PC')).catch(e => toast(e.message));
+$('#dispClose').onclick = () => { $('#displaySheet').hidden = true; };
+$('#displaySheet').onclick = e => { if (e.target.id === 'displaySheet') $('#displaySheet').hidden = true; };
+$('#ctlGrid').appendChild(el('<button class="btn secondary" id="openDisplay" type="button"></button>'));
+$('#openDisplay').innerHTML = svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', 20) + 'Brillo';
+$('#openDisplay').onclick = openDisplay;
 
 // ---------- what the PC is playing ----------
 const ICON_PLAY = '<path d="M7 4.5v15l13-7.5z" fill="currentColor"/>';

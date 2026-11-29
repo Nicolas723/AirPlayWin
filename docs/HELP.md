@@ -142,6 +142,10 @@ The **Acciones** card is a *Stream Deck*-style pad: each button does something o
 
 **Controlar el PC → Archivos** browses the whole PC: it starts with Desktop, Documents, Downloads, Pictures, Videos, Music and the drives. Tap a folder to enter it (← to go back), a file to **open** it on the iPhone or ⬇ to **download** it. **Subir aquí** (upload here) sends files from the iPhone into the current folder. Hidden and system files are not shown.
 
+### Brightness and warm light
+
+**Controlar el PC → Brillo** changes the **brightness of each monitor** that supports DDC/CI (most external monitors; some have it disabled in their menu; laptop panels don't). The **warm light filter** tints all screens warmer at the strength you choose, and is removed when AirPlayWin closes. **Luz nocturna de Windows** opens that setting on the PC.
+
 ### Tasks
 
 **Controlar el PC → Tareas** is a task manager: every open app with its **CPU** and **memory** (processes grouped), with search and sorting by CPU or memory. The **✕** ends a frozen app (asks for confirmation). Windows system processes are protected.

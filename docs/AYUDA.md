@@ -142,6 +142,10 @@ En **Controlar el PC → Ratón y teclado** el iPhone se convierte en touchpad:
 
 **Controlar el PC → Archivos** recorre todo el PC: empieza en Escritorio, Documentos, Descargas, Imágenes, Vídeos, Música y los discos. Toca una carpeta para entrar (← para volver), un archivo para **abrirlo** en el iPhone o ⬇ para **descargarlo**. **Subir aquí** envía archivos del iPhone a la carpeta en la que estés. Los archivos ocultos y del sistema no se muestran.
 
+### Brillo y luz cálida
+
+**Controlar el PC → Brillo** cambia el **brillo de cada monitor** que lo permita por DDC/CI (la mayoría de monitores externos; algunos lo traen desactivado en su menú; las pantallas de portátil no). El **filtro de luz cálida** tiñe todas las pantallas de un tono cálido con la intensidad que elijas, y se quita al cerrar AirPlayWin. **Luz nocturna de Windows** abre esa opción en el PC.
+
 ### Tareas
 
 **Controlar el PC → Tareas** es un administrador de tareas: todas las apps abiertas con su **CPU** y **memoria** (agrupando sus procesos), con buscador y orden por CPU o memoria. La **✕** cierra una app que se colgó (pide confirmación). Los procesos del sistema de Windows están protegidos.

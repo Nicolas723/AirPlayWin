@@ -163,6 +163,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        if (Services.PcDisplay.Warmth > 0) Services.PcDisplay.SetWarmth(0);   // never leave the screens tinted
         _receiver?.Stop();
         _tray?.Dispose();
         base.OnExit(e);
