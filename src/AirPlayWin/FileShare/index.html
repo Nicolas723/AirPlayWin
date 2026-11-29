@@ -327,6 +327,12 @@
   .list-tools { display: flex; gap: 8px; margin-bottom: 8px; }
   .list-tools input { flex: 1; min-width: 0; border-radius: 12px; border: 1px solid var(--line); background: var(--subtle); color: var(--fg); padding: 10px 12px; font: inherit; font-size: 16px; }
 
+  .crumb { font-size: 13px; color: var(--muted); margin: 0 0 8px; word-break: break-all; display: flex; align-items: center; gap: 8px; }
+  .crumb b { color: var(--fg); font-weight: 600; flex: 1; min-width: 0; }
+  .fs-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .fs-actions .btn { margin: 0; width: 100%; }
+  .fs-progress { font-size: 13px; color: var(--muted); margin-top: 6px; min-height: 18px; }
+
   /* ---------- PC media remote ---------- */
   .np { display: flex; gap: 14px; align-items: center; }
   .np-art { width: 72px; height: 72px; border-radius: 12px; flex: none; background: var(--subtle) center / cover no-repeat;
@@ -755,6 +761,24 @@
     <button type="button" role="radio" aria-checked="false" data-s="mem">Por memoria</button>
   </div>
   <div class="wlist" id="taskList"></div>
+</div>
+
+<!-- PC file explorer -->
+<div class="remote" id="filesView" hidden>
+  <div class="remote-head">
+    <h3 id="fsTitle">Archivos del PC</h3>
+    <button class="icon-btn" id="fsClose" type="button" aria-label="Cerrar">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="crumb"><button class="icon-btn" id="fsUp" type="button" aria-label="Subir de carpeta" style="width:36px;height:36px"></button><b id="fsPath">Inicio</b></div>
+  <div class="wlist" id="fsList"></div>
+  <input id="fsPicker" type="file" multiple hidden>
+  <div class="fs-actions" id="fsActions" hidden>
+    <button class="btn secondary" id="fsHome" type="button">Inicio</button>
+    <button class="btn" id="fsUpload" type="button">Subir aquí</button>
+  </div>
+  <div class="fs-progress" id="fsProgress"></div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1840,6 +1864,86 @@ $('#taskClose').onclick = () => { $('#tasksView').hidden = true; document.body.s
 $('#ctlGrid').appendChild(el('<button class="btn secondary" id="openTasks" type="button"></button>'));
 $('#openTasks').innerHTML = svg('<path d="M3 12h4l3-8 4 16 3-8h4"/>', 20) + 'Tareas';
 $('#openTasks').onclick = openTasks;
+
+// ---------- PC file explorer ----------
+let fsPath = '', fsParent = null;
+const PLACE_ICONS = {
+  desktop: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  docs: ICONS.doc, downloads: '<path d="M12 4v12M6 11l6 6 6-6M5 20h14"/>', pictures: ICONS.image, videos: ICONS.video, music: ICONS.audio,
+  drive: '<rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 12h.01M11 12h6"/>',
+};
+const FOLDER = '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>';
+const fsUrl = (path, view) => `${current.url}/api/fs/file?path=${encodeURIComponent(path)}&t=${encodeURIComponent(current.token)}${view ? '&view=1' : ''}`;
+const joinPath = (dir, name) => dir.replace(/\\$/, '') + '\\' + name;
+async function loadFs(path) {
+  const box = $('#fsList');
+  box.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
+  try {
+    const r = await api('/api/fs?path=' + encodeURIComponent(path));
+    const d = await r.json();
+    if (r.status === 403) { box.innerHTML = '<div class="state"><strong>Control desactivado</strong>Actívalo en los ajustes del PC.</div>'; return; }
+    if (!r.ok) { toast(d.error || 'No se pudo abrir'); if (fsPath !== path) return; box.innerHTML = `<div class="state"><strong>${esc(d.error || 'No se pudo abrir')}</strong></div>`; return; }
+    fsPath = d.path; fsParent = d.parent;
+    $('#fsPath').textContent = fsPath || 'Inicio';
+    $('#fsUp').style.visibility = fsPath ? 'visible' : 'hidden';
+    $('#fsActions').hidden = !fsPath;
+    box.innerHTML = '';
+    if (!fsPath) {
+      for (const p of d.places) {
+        const row = el(`<div class="wrow"><div class="av">${svg(PLACE_ICONS[p.kind] || FOLDER, 20)}</div>
+          <button class="meta" type="button"><div class="name">${esc(p.name)}</div><div class="sub">${esc(p.path)}</div></button></div>`);
+        row.querySelector('.meta').onclick = () => loadFs(p.path);
+        box.appendChild(row);
+      }
+      return;
+    }
+    if (!d.entries.length) { box.innerHTML = '<div class="state"><strong>Carpeta vacía</strong></div>'; return; }
+    for (const e of d.entries) {
+      const full = joinPath(fsPath, e.name);
+      const date = new Date(e.modified).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' });
+      const row = el(`<div class="wrow"><div class="av">${svg(e.dir ? FOLDER : ICONS[kind(e.name)], 20)}</div>
+        <button class="meta" type="button"><div class="name">${esc(e.name)}</div><div class="sub">${e.dir ? 'Carpeta' : fmtSize(e.size)} · ${date}</div></button>
+        ${e.dir ? '' : `<a class="icon-btn" href="${fsUrl(full)}" download aria-label="Descargar ${esc(e.name)}">${svg('<path d="M12 4v12M6 11l6 6 6-6M5 20h14"/>', 20)}</a>`}</div>`);
+      row.querySelector('.meta').onclick = () => e.dir ? loadFs(full) : window.open(fsUrl(full, true), '_blank');
+      box.appendChild(row);
+    }
+  } catch (e) { if (e?.message !== 'unauthorized') box.innerHTML = '<div class="state"><strong>No se pudo cargar</strong></div>'; }
+}
+$('#fsUp').innerHTML = svg('<path d="m15 18-6-6 6-6"/>', 20);
+$('#fsUp').onclick = () => loadFs(fsParent || '');
+$('#fsHome').onclick = () => loadFs('');
+$('#fsUpload').onclick = () => $('#fsPicker').click();
+$('#fsPicker').onchange = async () => {
+  const files = [...$('#fsPicker').files]; $('#fsPicker').value = '';
+  const dir = fsPath, pc = current;
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    await new Promise(res => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `${pc.url}/api/fs/upload?path=${encodeURIComponent(dir)}`);
+      xhr.setRequestHeader('X-File-Name', encodeURIComponent(f.name));
+      xhr.setRequestHeader('X-Token', pc.token);
+      xhr.upload.onprogress = e => { if (e.lengthComputable) $('#fsProgress').textContent = `Subiendo ${i + 1} de ${files.length}: ${f.name} · ${Math.round(e.loaded / e.total * 100)}%`; };
+      xhr.onload = () => { if (xhr.status !== 200) toast('No se pudo subir ' + f.name); res(); };
+      xhr.onerror = () => { toast('Error de conexión'); res(); };
+      xhr.send(f);
+    });
+  }
+  $('#fsProgress').textContent = files.length ? `${files.length} archivo${files.length > 1 ? 's' : ''} subido${files.length > 1 ? 's' : ''}` : '';
+  if (fsPath === dir) loadFs(dir);
+};
+function openFiles() {
+  if (!current?.token) return;
+  $('#fsTitle').textContent = 'Archivos · ' + current.name;
+  $('#filesView').hidden = false;
+  document.body.style.overflow = 'hidden';
+  $('#fsProgress').textContent = '';
+  loadFs('');
+}
+$('#fsClose').onclick = () => { $('#filesView').hidden = true; document.body.style.overflow = ''; };
+$('#ctlGrid').appendChild(el('<button class="btn secondary" id="openFiles" type="button"></button>'));
+$('#openFiles').innerHTML = svg(FOLDER, 20) + 'Archivos';
+$('#openFiles').onclick = openFiles;
 
 // ---------- what the PC is playing ----------
 const ICON_PLAY = '<path d="M7 4.5v15l13-7.5z" fill="currentColor"/>';

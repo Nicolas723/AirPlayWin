@@ -138,6 +138,10 @@ En **Controlar el PC → Ratón y teclado** el iPhone se convierte en touchpad:
 
 **Controlar el PC → Ventanas** lista las ventanas abiertas del PC (como Alt+Tab). Toca una para **traerla al frente**, o usa sus botones para **minimizar**, **maximizar** o **cerrar** (si hay cambios sin guardar, la app lo pregunta en el PC).
 
+### Archivos del PC
+
+**Controlar el PC → Archivos** recorre todo el PC: empieza en Escritorio, Documentos, Descargas, Imágenes, Vídeos, Música y los discos. Toca una carpeta para entrar (← para volver), un archivo para **abrirlo** en el iPhone o ⬇ para **descargarlo**. **Subir aquí** envía archivos del iPhone a la carpeta en la que estés. Los archivos ocultos y del sistema no se muestran.
+
 ### Tareas
 
 **Controlar el PC → Tareas** es un administrador de tareas: todas las apps abiertas con su **CPU** y **memoria** (agrupando sus procesos), con buscador y orden por CPU o memoria. La **✕** cierra una app que se colgó (pide confirmación). Los procesos del sistema de Windows están protegidos.

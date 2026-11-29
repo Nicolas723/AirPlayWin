@@ -138,6 +138,10 @@ The **Acciones** card is a *Stream Deck*-style pad: each button does something o
 
 **Controlar el PC → Ventanas** lists the PC's open windows (like Alt+Tab). Tap one to **bring it to the front**, or use its buttons to **minimize**, **maximize** or **close** it (if there are unsaved changes, the app asks on the PC).
 
+### PC files
+
+**Controlar el PC → Archivos** browses the whole PC: it starts with Desktop, Documents, Downloads, Pictures, Videos, Music and the drives. Tap a folder to enter it (← to go back), a file to **open** it on the iPhone or ⬇ to **download** it. **Subir aquí** (upload here) sends files from the iPhone into the current folder. Hidden and system files are not shown.
+
 ### Tasks
 
 **Controlar el PC → Tareas** is a task manager: every open app with its **CPU** and **memory** (processes grouped), with search and sorting by CPU or memory. The **✕** ends a frozen app (asks for confirmation). Windows system processes are protected.

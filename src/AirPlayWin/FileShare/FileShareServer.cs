@@ -502,6 +502,74 @@ public sealed class FileShareServer : IAsyncDisposable
             return Services.PcWindows.Act(id, req.Action) ? Results.Ok() : Results.NotFound();
         });
 
+        // ---------- PC file explorer (whole disks; remote-control permission) ----------
+        app.MapGet("/api/fs", (HttpContext ctx) =>
+        {
+            if (RemoteControlAllowed?.Invoke() != true) return Results.Json(new { error = "disabled" }, statusCode: 403);
+            string path = ctx.Request.Query["path"].ToString();
+            if (path.Length == 0)
+                return Results.Json(new { path = "", parent = (string?)null, places = Services.PcFiles.Places().Select(p => new { name = p.Name, path = p.Path, kind = p.Kind }) });
+            try
+            {
+                string full = Services.PcFiles.Normalize(path);
+                var entries = Services.PcFiles.List(full);
+                return Results.Json(new
+                {
+                    path = full, parent = Services.PcFiles.Parent(full) ?? "",
+                    entries = entries.Select(e => new { name = e.Name, dir = e.IsDir, size = e.Size, modified = new DateTimeOffset(e.Modified).ToUnixTimeMilliseconds() }),
+                });
+            }
+            catch (UnauthorizedAccessException) { return Results.Json(new { error = "Sin permiso para abrir esta carpeta." }, statusCode: 422); }
+            catch (Exception ex) when (ex is DirectoryNotFoundException or ArgumentException or IOException)
+            { return Results.Json(new { error = "La carpeta no existe o no está disponible." }, statusCode: 422); }
+        });
+
+        app.MapGet("/api/fs/file", (HttpContext ctx) =>
+        {
+            if (RemoteControlAllowed?.Invoke() != true) return Results.Json(new { error = "disabled" }, statusCode: 403);
+            try
+            {
+                string full = Services.PcFiles.Normalize(ctx.Request.Query["path"].ToString());
+                if (!File.Exists(full)) return Results.NotFound();
+                bool inline = ctx.Request.Query.ContainsKey("view");
+                return Results.File(full, GetContentType(full), inline ? null : Path.GetFileName(full), enableRangeProcessing: true);
+            }
+            catch (ArgumentException) { return Results.BadRequest(); }
+        });
+
+        app.MapPost("/api/fs/upload", async (HttpContext ctx) =>
+        {
+            if (RemoteControlAllowed?.Invoke() != true) return Results.Json(new { error = "disabled" }, statusCode: 403);
+            string target;
+            try
+            {
+                target = Services.PcFiles.UploadTarget(ctx.Request.Query["path"].ToString(),
+                                                       Uri.UnescapeDataString(ctx.Request.Headers["X-File-Name"].ToString()));
+            }
+            catch (Exception) { return Results.Json(new { error = "Carpeta o nombre no válido." }, statusCode: 422); }
+            string temp = target + ".part";
+            try
+            {
+                await using (var fs = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, System.IO.FileShare.None, 1 << 20, useAsync: true))
+                    await ctx.Request.Body.CopyToAsync(fs, 1 << 20, ctx.RequestAborted);
+                File.Move(temp, target);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                try { File.Delete(temp); } catch { }
+                return Results.Json(new { error = "Sin permiso para escribir en esta carpeta." }, statusCode: 422);
+            }
+            catch
+            {
+                try { File.Delete(temp); } catch { }
+                throw;
+            }
+            long size = new FileInfo(target).Length;
+            AppLog.Write($"file explorer: received {Path.GetFileName(target)} ({size} bytes) into {Path.GetDirectoryName(target)}");
+            FileReceived?.Invoke(Path.GetFileName(target), size);
+            return Results.Json(new { name = Path.GetFileName(target), size });
+        });
+
         // ---------- task manager ----------
         app.MapGet("/api/tasks", () =>
             RemoteControlAllowed?.Invoke() != true ? Results.Json(new { error = "disabled" }, statusCode: 403)
