@@ -111,7 +111,9 @@ public static class PcMedia
             await reader.LoadAsync((uint)stream.Size);
             reader.ReadBytes(buf);
             _art = buf;
-            _artType = string.IsNullOrEmpty(stream.ContentType) ? "image/jpeg" : stream.ContentType;
+            // some apps report a list ("image/jpeg,image/jpe,image/jpg"): keep the first type
+            string type = (stream.ContentType ?? "").Split(',')[0].Trim();
+            _artType = type.StartsWith("image/", StringComparison.OrdinalIgnoreCase) ? type : "image/jpeg";
             _artVersion = Convert.ToHexString(SHA1.HashData(buf))[..12].ToLowerInvariant();
         }
         catch (Exception ex) { AppLog.Write("pc media: thumbnail failed: " + ex.Message); }
