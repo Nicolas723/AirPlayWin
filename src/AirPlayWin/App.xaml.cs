@@ -12,6 +12,9 @@ public partial class App : Application
     private Mutex? _singleInstance;
     private AirPlayReceiver? _receiver;
     private FileShareServer? _share;
+
+    /// <summary>File sharing server (null when disabled); used by the settings window.</summary>
+    public FileShareServer? Share => _share;
     private string? _lastReceivedFolder;
     private MainWindow? _window;
     private Forms.NotifyIcon? _tray;
@@ -44,7 +47,13 @@ public partial class App : Application
 
         var settings = AppSettings.Load();
         _receiver = new AirPlayReceiver();
-        if (settings.FileSharingEnabled) _share = new FileShareServer(settings.ResolveShareFolder(), settings.ReceiverName);
+        if (string.IsNullOrEmpty(settings.InstanceId))
+        {
+            settings.InstanceId = Guid.NewGuid().ToString("N")[..16];
+            settings.Save();
+        }
+        if (settings.FileSharingEnabled)
+            _share = new FileShareServer(settings.ResolveShareFolder(), settings.ReceiverName, settings.InstanceId, AppSettings.FileDevicesPath);
         _window = new MainWindow(_receiver, settings, _share);
         CreateTray(settings.ReceiverName);
 

@@ -15,15 +15,32 @@ namespace AirPlayWin.FileShare;
 public sealed record SharedFile(string Name, long Size, DateTime Modified);
 
 /// <summary>
-/// LAN web server for exchanging files with the iPhone through Safari.
+/// LAN web server / web app for exchanging files with iPhones and iPads.
 /// One shared folder: uploads land there, and everything in it can be downloaded.
-/// Access requires a random per-session key (in the QR URL, then kept in a cookie).
+/// Access: a device pairs once (QR session key or a rotating 6-digit code shown in the app) and gets
+/// a long-lived token. The web app can be added to the iPhone home screen and lists every AirPlayWin
+/// PC on the LAN (mDNS), so files can be sent to any of them without scanning again.
 /// </summary>
 public sealed class FileShareServer : IAsyncDisposable
 {
-    private const string CookieName = "apw_key";
     private readonly string _key = Convert.ToHexString(RandomNumberGenerator.GetBytes(12)).ToLowerInvariant();
     private WebApplication? _app;
+    private readonly string _instanceId;
+    private readonly object _pairGate = new();
+    private string _pairCode = "";
+    private int _failedPairs;
+    private DateTime _failWindowStart, _pairLockedUntil;
+    private Timer? _codeTimer;
+
+    public DeviceTokens Tokens { get; }
+    public LanDiscovery? Discovery { get; private set; }
+    public DateTime PairCodeExpires { get; private set; }
+    public string PairCode { get { lock (_pairGate) return _pairCode; } }
+
+    /// <summary>Raised (on a timer thread) when the pairing code changes.</summary>
+    public event Action<string>? PairCodeChanged;
+    /// <summary>Raised (on a server thread) when a new device pairs: device name.</summary>
+    public event Action<string>? DevicePaired;
 
     public string Folder { get; }
     /// <summary>Receiver name shown on the web page ("Conectado a ...").</summary>
@@ -31,8 +48,11 @@ public sealed class FileShareServer : IAsyncDisposable
     public int Port { get; private set; }
     public IPAddress? Address { get; private set; }
 
-    /// <summary>URL to put in the QR code (includes the access key).</summary>
+    /// <summary>URL to put in the QR code (includes the one-time session key used to pair).</summary>
     public string? Url => Address is null ? null : $"http://{Address}:{Port}/?k={_key}";
+
+    /// <summary>Stable address for the home-screen web app (mDNS host name, survives IP changes).</summary>
+    public string? HostUrl => Discovery is null ? null : $"http://{Discovery.HostName}:{Port}";
 
     /// <summary>Raised (on a server thread) when a file upload completes: (file name, size).</summary>
     public event Action<string, long>? FileReceived;
@@ -42,11 +62,43 @@ public sealed class FileShareServer : IAsyncDisposable
     /// <summary>Raised (on a server thread) when the iPhone sends text for the PC clipboard.</summary>
     public event Action<string>? ClipboardReceived;
 
-    public FileShareServer(string folder, string displayName)
+    public FileShareServer(string folder, string displayName, string instanceId, string tokensPath)
     {
         Folder = folder;
         DisplayName = displayName;
+        _instanceId = instanceId;
+        Tokens = new DeviceTokens(tokensPath);
         Directory.CreateDirectory(folder);
+        RotatePairCode();
+    }
+
+    private void RotatePairCode()
+    {
+        string code;
+        lock (_pairGate)
+        {
+            _pairCode = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
+            PairCodeExpires = DateTime.UtcNow.AddMinutes(2);
+            code = _pairCode;
+        }
+        PairCodeChanged?.Invoke(code);
+    }
+
+    /// <summary>Validates a pairing attempt (QR key or 6-digit code) with brute-force protection.</summary>
+    private bool TryPair(string? key, string? code)
+    {
+        lock (_pairGate)
+        {
+            var now = DateTime.UtcNow;
+            if (key is { Length: > 0 } && CryptographicOperations.FixedTimeEquals(
+                    System.Text.Encoding.ASCII.GetBytes(key), System.Text.Encoding.ASCII.GetBytes(_key)))
+                return true;
+            if (code is not { Length: 6 } || now < _pairLockedUntil) return false;
+            if (code == _pairCode && now < PairCodeExpires) return true;
+            if (now - _failWindowStart > TimeSpan.FromMinutes(1)) { _failWindowStart = now; _failedPairs = 0; }
+            if (++_failedPairs >= 8) _pairLockedUntil = now.AddMinutes(1);
+            return false;
+        }
     }
 
     public async Task StartAsync(int preferredPort)
@@ -60,6 +112,12 @@ public sealed class FileShareServer : IAsyncDisposable
                 await _app.StartAsync();
                 Port = new Uri(_app.Urls.First()).Port;
                 AppLog.Write($"file share: {Url} -> {Folder}");
+                if (Address is not null)
+                {
+                    Discovery = new LanDiscovery(_instanceId, DisplayName, Port, Address);
+                    Discovery.Start();
+                }
+                _codeTimer = new Timer(_ => RotatePairCode(), null, TimeSpan.FromMinutes(2), TimeSpan.FromMinutes(2));
                 return;
             }
             catch (IOException ex)
@@ -85,27 +143,91 @@ public sealed class FileShareServer : IAsyncDisposable
 
         app.Use(async (ctx, next) =>
         {
-            // auth: key from the QR (?k=) is stored in a cookie for later requests
-            string? k = ctx.Request.Query["k"];
-            if (k == _key)
+            string path = ctx.Request.Path.Value ?? "/";
+            bool api = path.StartsWith("/api/", StringComparison.Ordinal) || path.StartsWith("/files/", StringComparison.Ordinal);
+            if (api)
             {
-                ctx.Response.Cookies.Append(CookieName, _key, new CookieOptions { HttpOnly = true, SameSite = SameSiteMode.Strict, MaxAge = TimeSpan.FromDays(1) });
+                // the home-screen web app (served by one PC) talks to every paired PC on the LAN
+                ctx.Response.Headers["Access-Control-Allow-Origin"] = "*";
+                ctx.Response.Headers["Access-Control-Allow-Headers"] = "X-Token, X-File-Name, Content-Type";
+                ctx.Response.Headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
+                ctx.Response.Headers["Access-Control-Max-Age"] = "600";
+                if (HttpMethods.IsOptions(ctx.Request.Method)) { ctx.Response.StatusCode = 204; return; }
             }
-            else if (ctx.Request.Cookies[CookieName] != _key)
+            bool isPublic = path is "/" or "/manifest.webmanifest" or "/icon-180.png" or "/icon-512.png" or "/api/info" or "/api/pair";
+            if (!isPublic)
             {
-                ctx.Response.StatusCode = 403;
-                ctx.Response.ContentType = "text/html; charset=utf-8";
-                await ctx.Response.WriteAsync("<meta name=viewport content='width=device-width'><body style='font-family:system-ui;padding:2em'>" +
-                                              "<h2>Acceso no autorizado</h2><p>Escanea de nuevo el código QR que aparece en AirPlayWin.</p>");
-                return;
+                string? token = ctx.Request.Headers["X-Token"].FirstOrDefault() ?? ctx.Request.Query["t"].FirstOrDefault();
+                if (!Tokens.Validate(token))
+                {
+                    ctx.Response.StatusCode = 401;
+                    await ctx.Response.WriteAsJsonAsync(new { error = "unauthorized" });
+                    return;
+                }
             }
-            ctx.Response.Headers["Cache-Control"] = "no-store";
+            if (!path.EndsWith(".png", StringComparison.Ordinal)) ctx.Response.Headers["Cache-Control"] = "no-store";
             await next();
         });
 
         app.MapGet("/", () => Results.Content(IndexHtml.Value, "text/html; charset=utf-8"));
 
-        app.MapGet("/api/info", () => Results.Json(new { name = DisplayName, machine = Environment.MachineName }));
+        app.MapGet("/manifest.webmanifest", (HttpContext ctx) =>
+        {
+            string? t = ctx.Request.Query["t"].FirstOrDefault();
+            string start = Tokens.Validate(t) ? "/?t=" + Uri.EscapeDataString(t!) : "/";
+            return Results.Json(new
+            {
+                name = "AirPlayWin",
+                short_name = "AirPlayWin",
+                start_url = start,
+                scope = "/",
+                display = "standalone",
+                background_color = "#0a0a0a",
+                theme_color = "#0a0a0a",
+                icons = new object[]
+                {
+                    new { src = "/icon-180.png", sizes = "180x180", type = "image/png" },
+                    new { src = "/icon-512.png", sizes = "512x512", type = "image/png" },
+                },
+            }, contentType: "application/manifest+json");
+        });
+        app.MapGet("/icon-180.png", () => Results.File(Resource("icon-180.png"), "image/png"));
+        app.MapGet("/icon-512.png", () => Results.File(Resource("icon-512.png"), "image/png"));
+
+        app.MapGet("/api/info", () => Results.Json(new
+        {
+            id = _instanceId,
+            name = DisplayName,
+            host = Discovery?.HostName,
+            port = Port,
+            version = Services.UpdateChecker.CurrentVersion.ToString(3),
+        }));
+
+        app.MapPost("/api/pair", async (HttpContext ctx) =>
+        {
+            PairRequest? req;
+            try { req = await ctx.Request.ReadFromJsonAsync<PairRequest>(); }
+            catch (Exception) { return Results.BadRequest(); }
+            if (req is null || !TryPair(req.Key, req.Code?.Trim()))
+                return Results.Json(new { error = "invalid" }, statusCode: 403);
+            string device = string.IsNullOrWhiteSpace(req.Device) ? "iPhone" : req.Device;
+            string token = Tokens.Issue(device);
+            if (!string.IsNullOrEmpty(req.Code)) RotatePairCode();   // codes are single-use
+            AppLog.Write($"file share: paired device '{device}'");
+            DevicePaired?.Invoke(device);
+            return Results.Json(new { token, id = _instanceId, name = DisplayName });
+        });
+
+        app.MapGet("/api/peers", () =>
+        {
+            var list = new List<object>
+            {
+                new { id = _instanceId, name = DisplayName, url = Address is null ? null : $"http://{Address}:{Port}", self = true },
+            };
+            foreach (var peer in Discovery?.Peers ?? [])
+                list.Add(new { id = peer.Id, name = peer.Name, url = peer.BaseUrl, self = false });
+            return Results.Json(list);
+        });
 
         app.MapGet("/api/files", () => Results.Json(ListFiles().Select(f => new
         {
@@ -231,6 +353,17 @@ public sealed class FileShareServer : IAsyncDisposable
         _ => "application/octet-stream",
     };
 
+    private sealed record PairRequest(string? Key, string? Code, string? Device);
+
+    private static byte[] Resource(string name)
+    {
+        using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("AirPlayWin.FileShare." + name)
+                      ?? throw new InvalidOperationException(name + " resource missing");
+        using var ms = new MemoryStream();
+        s.CopyTo(ms);
+        return ms.ToArray();
+    }
+
     private static readonly Lazy<string> IndexHtml = new(() =>
     {
         using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("AirPlayWin.FileShare.index.html")
@@ -262,6 +395,8 @@ public sealed class FileShareServer : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        _codeTimer?.Dispose();
+        Discovery?.Dispose();
         if (_app is not null)
         {
             try { await _app.StopAsync(TimeSpan.FromSeconds(2)); } catch { }

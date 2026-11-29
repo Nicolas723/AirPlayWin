@@ -36,6 +36,8 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="QRCoder" Version="1.6.0" />
     <EmbeddedResource Include="FileShare\index.html" LogicalName="AirPlayWin.FileShare.index.html" />
+    <EmbeddedResource Include="FileShare\icon-180.png" LogicalName="AirPlayWin.FileShare.icon-180.png" />
+    <EmbeddedResource Include="FileShare\icon-512.png" LogicalName="AirPlayWin.FileShare.icon-512.png" />
   </ItemGroup>
 
   <!-- native receiver core, built from native/airplay_core (see README) -->

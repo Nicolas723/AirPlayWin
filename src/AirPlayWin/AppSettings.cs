@@ -30,6 +30,9 @@ public sealed class AppSettings
     public int FileSharingPort { get; set; } = 8090;
     /// <summary>Shared folder; empty = Downloads\AirPlayWin.</summary>
     public string ShareFolder { get; set; } = "";
+    /// <summary>Stable id of this PC for the LAN web app (peer list, pairing).</summary>
+    public string InstanceId { get; set; } = "";
+    public static string FileDevicesPath => Path.Combine(Folder, "file-devices.json");
 
     public string ResolveShareFolder() =>
         string.IsNullOrWhiteSpace(ShareFolder) ? Path.Combine(KnownFolders.Downloads, "AirPlayWin") : ShareFolder;

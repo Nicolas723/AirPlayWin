@@ -25,7 +25,7 @@
 - **Record & screenshot** — save the mirrored screen as MP4 (`Ctrl+R`) or PNG (`Ctrl+S`), into `Videos\AirPlayWin` and `Pictures\AirPlayWin`.
 - **Music** — cover art, title, artist and progress; ⏮ ⏯ ⏭ buttons that control the iPhone; PC-side volume.
 - **Media keys** — the track shows up in the Windows media flyout and the keyboard's media keys control the iPhone.
-- **File sharing** — scan a QR code with the iPhone camera to send photos, videos or any file to the PC, and download whatever you drop into the app.
+- **File sharing app** — scan the QR code once and add the web app to your iPhone home screen. From then on it opens like an app, lists every AirPlayWin PC on your network and sends photos, videos or any file to the one you pick (other PCs pair with a 6-digit code). Files you drop into the PC app can be downloaded too.
 - **Shared clipboard** — send text and links between iPhone and PC from the same web page.
 - **Gallery** — photos and videos from the Photos app are shown on the PC (via mirroring).
 - **Privacy & security** — everything stays on your local network; optional one-time PIN for new devices; per-session key for the file page.
@@ -48,7 +48,7 @@
 3. On the iPhone:
    - **Screen:** Control Center → *Screen Mirroring* → **AirPlay-PC**
    - **Music:** tap the AirPlay icon in any music app → **AirPlay-PC**
-   - **Files:** open AirPlayWin and scan the QR code with the camera
+   - **Files:** scan the QR code in AirPlayWin once, then *Share → Add to Home Screen*
 
 **Requirements:** Windows 10 version 2004 (build 19041) or later, x64. A GPU with H.264 hardware decoding is recommended.
 

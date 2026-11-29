@@ -183,9 +183,19 @@ public partial class MainWindow : Window
             await _share.StartAsync(_settings.FileSharingPort);
             string url = _share.Url ?? "";
             int q = url.IndexOf("/?", StringComparison.Ordinal);
-            ShareUrlText.Text = q > 0 ? url[..q] : "Sin red local";
-            ShareUrlText.ToolTip = url;
+            // show the stable mDNS address (the QR still uses the IP: it works even if .local isn't resolvable)
+            ShareUrlText.Text = _share.HostUrl ?? (q > 0 ? url[..q] : "Sin red local");
+            ShareUrlText.ToolTip = q > 0 ? $"{_share.HostUrl}\n{url[..q]}" : url;
             QrImage.Source = MakeQr(url);
+            ShowPairCode(_share.PairCode);
+            _share.PairCodeChanged += code => Ui(() => ShowPairCode(code));
+            _share.DevicePaired += device => Ui(() =>
+            {
+                LogActivity("\uE8EA", device + " vinculado", "puede enviar archivos sin escanear", live: true);
+                SetStatus($"{device} vinculado", "#3B82F6");
+            });
+            _pairTimer.Tick += (_, _) => UpdatePairCountdown();
+            _pairTimer.Start();
             _share.FileReceived += (name, size) => Ui(() => OnFileReceived(name, size));
             _share.GetPcClipboard = () => Dispatcher.InvokeAsync(() =>
             {
@@ -204,6 +214,21 @@ public partial class MainWindow : Window
             AppLog.Write("file share failed: " + ex);
             ShareUrlText.Text = "No se pudo iniciar: " + ex.Message;
         }
+    }
+
+    private readonly System.Windows.Threading.DispatcherTimer _pairTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+
+    private void ShowPairCode(string code)
+    {
+        PairCodeText.Text = code.Length == 6 ? code[..3] + " " + code[3..] : code;
+        UpdatePairCountdown();
+    }
+
+    private void UpdatePairCountdown()
+    {
+        if (_share is null) return;
+        var left = _share.PairCodeExpires - DateTime.UtcNow;
+        PairCountdown.Text = left > TimeSpan.Zero ? $"{(int)left.TotalMinutes}:{left.Seconds:00}" : "";
     }
 
     private static System.Windows.Media.Imaging.BitmapImage? MakeQr(string text)

@@ -315,7 +315,7 @@
                             </Border>
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="Compartir archivos" FontSize="16" FontWeight="SemiBold"/>
-                                <TextBlock Text="Escanea con la cámara del iPhone" FontSize="12.5" Foreground="{StaticResource Muted}"/>
+                                <TextBlock Text="Escanéalo una vez y añádelo a tu iPhone" FontSize="12.5" Foreground="{StaticResource Muted}"/>
                             </StackPanel>
                         </DockPanel>
                         <Border Background="White" CornerRadius="14" Padding="12" HorizontalAlignment="Center" Margin="0,18,0,0">
@@ -330,6 +330,22 @@
                                 </Button>
                                 <TextBlock x:Name="ShareUrlText" Text="Iniciando…" Foreground="{StaticResource Muted}" FontSize="12.5"
                                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontFamily="Cascadia Mono, Consolas"/>
+                            </DockPanel>
+                        </Border>
+                        <!-- 6-digit code to pair another iPhone from the home-screen app -->
+                        <Border Background="{StaticResource Surface2}" CornerRadius="8" Margin="0,8,0,0" Padding="12,8"
+                                ToolTip="Desde la app del iPhone, toca este PC en «Enviar a» y escribe el código">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock x:Name="PairCodeText" Text="––– –––" FontSize="18" FontWeight="Bold"
+                                               FontFamily="Cascadia Mono, Consolas" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="PairCountdown" Text="" FontSize="11.5" Foreground="{StaticResource Subtle}"
+                                               VerticalAlignment="Center" Margin="10,0,0,0" FontFamily="Cascadia Mono, Consolas"/>
+                                </StackPanel>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Código de vinculación" FontSize="12.5" FontWeight="SemiBold"/>
+                                    <TextBlock Text="Para vincular desde la app" FontSize="11.5" Foreground="{StaticResource Subtle}"/>
+                                </StackPanel>
                             </DockPanel>
                         </Border>
                     </StackPanel>

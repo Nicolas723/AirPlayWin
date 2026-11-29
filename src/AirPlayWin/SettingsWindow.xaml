@@ -93,8 +93,16 @@
                         <DockPanel Margin="0,10">
                             <Button DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Content="Olvidar" Click="ForgetDevices_Click"/>
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Dispositivos emparejados" FontSize="13.5" FontWeight="SemiBold"/>
+                                <TextBlock Text="Dispositivos emparejados (AirPlay)" FontSize="13.5" FontWeight="SemiBold"/>
                                 <TextBlock x:Name="PairedInfo" Text="" FontSize="12" Foreground="{StaticResource Subtle}"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <Rectangle Height="1" Fill="{StaticResource Stroke}"/>
+                        <DockPanel Margin="0,10">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Content="Revocar" Click="ForgetFileDevices_Click"/>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Acceso a archivos desde el iPhone" FontSize="13.5" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="FileDevicesInfo" Text="" FontSize="12" Foreground="{StaticResource Subtle}" TextWrapping="Wrap"/>
                             </StackPanel>
                         </DockPanel>
                     </StackPanel>

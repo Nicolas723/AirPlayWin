@@ -6,7 +6,14 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f4f4f5" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
-<title>AirPlayWin · Archivos</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AirPlayWin">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="icon" href="/icon-180.png">
+<link rel="manifest" id="manifest" href="/manifest.webmanifest">
+<title>AirPlayWin</title>
 <style>
   :root {
     --bg: #f4f4f5;
@@ -21,7 +28,6 @@
     --primary-fg: #ffffff;
     --red: #e5484d;              /* sparing accent */
     --soft: rgba(0, 0, 0, .04);
-    --ok: #0a0a0a;
     --err: #d93036;
     --err-soft: rgba(229, 72, 77, .12);
     --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 8px 24px rgba(0, 0, 0, .06);
@@ -41,7 +47,6 @@
       --primary: #fafafa;        /* white on dark */
       --primary-fg: #0a0a0a;
       --soft: rgba(255, 255, 255, .04);
-      --ok: #fafafa;
       --err: #ff6b70;
       --err-soft: rgba(229, 72, 77, .16);
       --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 10px 30px rgba(0, 0, 0, .45);
@@ -58,19 +63,35 @@
   }
   main { max-width: 640px; margin: 0 auto; min-width: 0; }
   html, body { overflow-x: hidden; }
-  button, a { font: inherit; color: inherit; }
+  button, a, input { font: inherit; color: inherit; }
   :focus-visible { outline: none; box-shadow: var(--focus); }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   svg { flex: none; }
+  [hidden] { display: none !important; }
 
   /* ---------- header ---------- */
-  header { display: flex; align-items: center; gap: 14px; margin: 4px 2px 22px; }
+  header { display: flex; align-items: center; gap: 14px; margin: 4px 2px 18px; }
   .logo { width: 48px; height: 48px; display: block; border-radius: 13px; box-shadow: 0 6px 18px rgba(0, 0, 0, .25); }
   header h1 { font-size: 22px; line-height: 1.2; margin: 0; letter-spacing: -.01em; }
   .conn { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 14px; margin-top: 2px; }
   .conn b { color: var(--fg); font-weight: 600; }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 3px var(--err-soft); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 3px var(--err-soft); flex: none; }
   .dot.off { background: var(--muted); box-shadow: none; }
+
+  /* ---------- device picker ---------- */
+  .devices-label { font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 2px 8px; }
+  .devices { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 14px; margin: 0 -2px; scrollbar-width: none; }
+  .devices::-webkit-scrollbar { display: none; }
+  .chip { display: flex; align-items: center; gap: 10px; flex: none; min-height: 52px; padding: 8px 14px 8px 10px; border-radius: 14px;
+          border: 1.5px solid var(--card-border); background: var(--card); cursor: pointer; text-align: left; box-shadow: var(--shadow);
+          transition: border-color .15s ease, transform .15s ease; }
+  .chip:active { transform: scale(.97); }
+  .chip.sel { border-color: var(--fg); }
+  .chip .ic { width: 34px; height: 34px; border-radius: 10px; background: var(--subtle); display: grid; place-items: center; }
+  .chip.sel .ic { background: var(--primary); color: var(--primary-fg); }
+  .chip .nm { font-weight: 600; font-size: 15px; max-width: 46vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .chip .st { font-size: 12px; color: var(--muted); display: block; }
+  .chip .st.lock { color: var(--red); }
 
   /* ---------- cards ---------- */
   .card { background: var(--card); border: 1px solid var(--card-border); border-radius: var(--radius);
@@ -78,6 +99,12 @@
   .card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; min-height: 44px; }
   .card-head h2 { font-size: 17px; margin: 0; letter-spacing: -.01em; flex: 1; }
   .badge { font-size: 12px; font-weight: 600; color: var(--fg); background: var(--subtle); padding: 2px 9px; border-radius: 999px; }
+
+  .install { display: flex; gap: 14px; align-items: flex-start; }
+  .install .ic { width: 44px; height: 44px; border-radius: 12px; background: var(--subtle); display: grid; place-items: center; flex: none; }
+  .install p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+  .install b { color: var(--fg); }
+  .share-ic { display: inline-block; vertical-align: -3px; }
 
   /* ---------- upload zone ---------- */
   .drop {
@@ -97,8 +124,7 @@
   .list { margin-top: 6px; }
   .row { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
   .row + .row { border-top: 1px solid var(--line); }
-  .tile { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; flex: none;
-          background: var(--subtle); color: var(--fg); }
+  .tile { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; flex: none; background: var(--subtle); color: var(--fg); }
   .meta { flex: 1; min-width: 0; }
   .name { font-weight: 550; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sub { color: var(--muted); font-size: 13px; }
@@ -113,7 +139,6 @@
   .icon-btn:active { transform: scale(.94); }
   .icon-btn.primary { color: var(--fg); }
   .icon-btn[disabled] { opacity: .4; pointer-events: none; }
-  [hidden] { display: none !important; }
   .summary { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin: 16px 0 2px; }
 
   /* ---------- media grid ---------- */
@@ -125,10 +150,9 @@
   .media .dl span { width: 28px; height: 28px; border-radius: 50%; background: rgba(0, 0, 0, .55); display: grid; place-items: center;
                     backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
   .section-label { font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 4px 0 8px; }
-  .section-label + .grid { margin-top: 0; }
   .list-label { margin-top: 14px; }
 
-  /* ---------- states ---------- */
+  /* ---------- states / buttons ---------- */
   .skeleton { height: 46px; border-radius: 12px; background: linear-gradient(90deg, var(--subtle) 0%, var(--card) 50%, var(--subtle) 100%);
               background-size: 200% 100%; animation: shimmer 1.3s infinite linear; margin: 10px 0; }
   @keyframes shimmer { to { background-position: -200% 0; } }
@@ -138,20 +162,36 @@
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; margin-top: 14px;
          border-radius: 12px; border: 0; background: var(--primary); color: var(--primary-fg); font-weight: 600; cursor: pointer; }
   .btn:hover { opacity: .88; }
+  .btn.secondary { background: var(--subtle); color: var(--fg); }
+  .btn[disabled] { opacity: .5; pointer-events: none; }
 
   .clip { width: 100%; resize: vertical; min-height: 84px; border-radius: 12px; border: 1px solid var(--line); background: var(--subtle);
           color: var(--fg); font: inherit; padding: 12px; }
   .clip:focus { outline: none; box-shadow: var(--focus); }
   .clip-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .clip-actions .btn { width: 100%; }
-  .btn.secondary { background: var(--subtle); color: var(--fg); }
   .hint { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
   footer { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--muted); font-size: 12px; margin-top: 8px; text-align: center; }
+
+  /* ---------- pairing sheet ---------- */
+  .sheet-wrap { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); display: flex; align-items: flex-end; justify-content: center;
+                z-index: 20; padding: 12px; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .sheet { width: 100%; max-width: 480px; background: var(--card); border-radius: 22px; padding: 22px 20px 18px; box-shadow: 0 20px 60px rgba(0, 0, 0, .35);
+           animation: up .28s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes up { from { transform: translateY(30px); opacity: 0; } }
+  .sheet h3 { margin: 0 0 6px; font-size: 19px; }
+  .sheet p { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+  .code { width: 100%; text-align: center; font-size: 30px; letter-spacing: .35em; font-weight: 700; padding: 12px 8px 12px calc(8px + .35em);
+          border-radius: 14px; border: 1.5px solid var(--line); background: var(--subtle); color: var(--fg); font-variant-numeric: tabular-nums; }
+  .code:focus { outline: none; border-color: var(--fg); }
+  .sheet .err { color: var(--err); font-size: 13px; min-height: 20px; margin: 8px 0 0; text-align: center; }
+  .sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .sheet-actions .btn { width: 100%; }
 
   .toast { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translate(-50%, 140%);
            background: var(--fg); color: var(--bg); padding: 12px 18px; border-radius: 14px; font-size: 14px; font-weight: 600;
            box-shadow: 0 10px 30px rgba(0, 0, 0, .25); display: flex; align-items: center; gap: 8px; transition: transform .35s cubic-bezier(.2, .8, .2, 1);
-           max-width: calc(100vw - 32px); visibility: hidden; }
+           max-width: calc(100vw - 32px); visibility: hidden; z-index: 30; }
   .toast.show { transform: translate(-50%, 0); visibility: visible; }
 
   @media (prefers-reduced-motion: reduce) {
@@ -170,62 +210,112 @@
     </svg>
     <div>
       <h1>AirPlayWin</h1>
-      <div class="conn" id="conn"><span class="dot" id="dot"></span><span id="connText">Conectando…</span></div>
+      <div class="conn"><span class="dot off" id="dot"></span><span id="connText">Conectando…</span></div>
     </div>
   </header>
 
-  <section class="card" aria-labelledby="sendTitle">
-    <h2 id="sendTitle" class="sr-only">Enviar al PC</h2>
-    <input id="picker" type="file" multiple hidden>
-    <button class="drop" id="drop" type="button" aria-describedby="dropSub">
-      <span class="drop-icon" aria-hidden="true">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 16V4M6.5 9.5 12 4l5.5 5.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
-      </span>
-      <span class="drop-title">Enviar al PC</span>
-      <span class="drop-sub" id="dropSub">Fotos, vídeos o cualquier archivo. Se guardan en Descargas\AirPlayWin.</span>
-    </button>
-    <div class="summary" id="summary" hidden><span id="summaryText"></span><span id="summarySize"></span></div>
-    <div class="list" id="queue" aria-live="polite"></div>
-  </section>
+  <!-- where to send -->
+  <div class="devices-label" id="devicesLabel" hidden>Enviar a</div>
+  <div class="devices" id="devices" role="listbox" aria-label="Dispositivos disponibles"></div>
 
-  <section class="card" aria-labelledby="clipTitle">
-    <div class="card-head"><h2 id="clipTitle">Portapapeles</h2></div>
-    <label class="sr-only" for="clipText">Texto para compartir</label>
-    <textarea id="clipText" class="clip" rows="3" placeholder="Escribe o pega un texto o enlace…"></textarea>
-    <div class="clip-actions">
-      <button class="btn secondary" id="clipFromPc" type="button">${svg('<path d="M12 4v12M6 11l6 6 6-6M5 20h14"/>', 18)}Traer del PC</button>
-      <button class="btn" id="clipToPc" type="button">${svg('<path d="M12 20V8M6 13l6-6 6 6M5 4h14"/>', 18)}Enviar al PC</button>
-    </div>
-    <p class="hint" id="clipHint">Lo que envíes se copia al portapapeles del PC.</p>
-  </section>
-
-  <section class="card" aria-labelledby="pcTitle">
-    <div class="card-head">
-      <h2 id="pcTitle">En el PC</h2>
-      <span class="badge" id="count" hidden></span>
-      <button class="icon-btn" id="refreshBtn" type="button" aria-label="Actualizar lista">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+  <!-- add to home screen (iOS Safari only) -->
+  <section class="card" id="installCard" hidden>
+    <div class="install">
+      <div class="ic" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 7v6M9 10h6"/></svg>
+      </div>
+      <div style="flex:1">
+        <b>Úsalo como una app</b>
+        <p>Toca <svg class="share-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Compartir"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg>
+          <b>Compartir</b> y luego <b>«Añadir a pantalla de inicio»</b>. La próxima vez ábrelo desde su icono, sin escanear nada.</p>
+      </div>
+      <button class="icon-btn" id="installClose" type="button" aria-label="Cerrar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
     </div>
-    <div id="files">
-      <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+  </section>
+
+  <div id="app" hidden>
+    <section class="card" aria-labelledby="sendTitle">
+      <h2 id="sendTitle" class="sr-only">Enviar</h2>
+      <input id="picker" type="file" multiple hidden>
+      <button class="drop" id="drop" type="button" aria-describedby="dropSub">
+        <span class="drop-icon" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 16V4M6.5 9.5 12 4l5.5 5.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+        </span>
+        <span class="drop-title" id="dropTitle">Enviar al PC</span>
+        <span class="drop-sub" id="dropSub">Fotos, vídeos o cualquier archivo. Se guardan en Descargas\AirPlayWin.</span>
+      </button>
+      <div class="summary" id="summary" hidden><span id="summaryText"></span></div>
+      <div class="list" id="queue" aria-live="polite"></div>
+    </section>
+
+    <section class="card" aria-labelledby="clipTitle">
+      <div class="card-head"><h2 id="clipTitle">Portapapeles</h2></div>
+      <label class="sr-only" for="clipText">Texto para compartir</label>
+      <textarea id="clipText" class="clip" rows="3" placeholder="Escribe o pega un texto o enlace…"></textarea>
+      <div class="clip-actions">
+        <button class="btn secondary" id="clipFromPc" type="button"></button>
+        <button class="btn" id="clipToPc" type="button"></button>
+      </div>
+      <p class="hint" id="clipHint">Lo que envíes se copia al portapapeles del PC.</p>
+    </section>
+
+    <section class="card" aria-labelledby="pcTitle">
+      <div class="card-head">
+        <h2 id="pcTitle">En el PC</h2>
+        <span class="badge" id="count" hidden></span>
+        <button class="icon-btn" id="refreshBtn" type="button" aria-label="Actualizar lista">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+        </button>
+      </div>
+      <div id="files"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+    </section>
+  </div>
+
+  <!-- not paired yet with the PC serving this page -->
+  <section class="card" id="needPair" hidden>
+    <div class="state">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+      <strong>Vincula este dispositivo</strong>
+      Escanea el código QR de AirPlayWin en el PC, o escribe el código de 6 dígitos que aparece en él.
+      <br><button class="btn" id="needPairBtn" type="button">Escribir código</button>
     </div>
   </section>
 
   <footer>
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
-    Enlace privado de esta sesión · solo en tu red local
+    Dispositivo vinculado · solo en tu red local
   </footer>
 </main>
+
+<!-- pairing sheet -->
+<div class="sheet-wrap" id="sheet" hidden>
+  <form class="sheet" id="pairForm" autocomplete="off">
+    <h3 id="pairTitle">Vincular</h3>
+    <p id="pairText">Escribe el código de 6 dígitos que aparece en AirPlayWin, en ese PC.</p>
+    <label class="sr-only" for="pairCode">Código</label>
+    <input class="code" id="pairCode" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="000000">
+    <div class="err" id="pairErr" role="alert"></div>
+    <div class="sheet-actions">
+      <button class="btn secondary" type="button" id="pairCancel">Cancelar</button>
+      <button class="btn" type="submit" id="pairOk">Vincular</button>
+    </div>
+  </form>
+</div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 const $ = s => document.querySelector(s);
-const picker = $('#picker'), drop = $('#drop'), queueEl = $('#queue'), filesEl = $('#files');
+const ORIGIN = location.origin;
+const STAY = new URLSearchParams(location.search).has('stay');   // read before the URL is rewritten
+const DEVICE = /iPad/.test(navigator.userAgent) ? 'iPad' : /iPhone/.test(navigator.userAgent) ? 'iPhone' : 'Navegador';
 
 // ---------- helpers ----------
 const ICONS = {
@@ -235,6 +325,8 @@ const ICONS = {
   doc:   '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
   zip:   '<path d="M21 8v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8"/><path d="M1 3h22v5H1zM10 12h4"/>',
   other: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',
+  pc:    '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  lock:  '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
 };
 const svg = (paths, size = 22, sw = 2) =>
   `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
@@ -263,19 +355,179 @@ function toast(msg) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
 }
-
-// ---------- connection header ----------
-async function loadInfo() {
-  try {
-    const r = await fetch('/api/info', { cache: 'no-store' });
-    const info = await r.json();
-    $('#connText').innerHTML = 'Conectado a <b>' + esc(info.name) + '</b>';
-    $('#dot').classList.remove('off');
-  } catch { setOffline(); }
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem('apw.' + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('apw.' + k, JSON.stringify(v)); } catch {} },
+};
+async function fetchT(url, opts = {}, ms = 4000) {
+  // the timer races the request: a stuck name lookup (e.g. an unreachable *.local) can ignore abort()
+  const c = new AbortController(); let t;
+  const timeout = new Promise((_, reject) => { t = setTimeout(() => { c.abort(); reject(new Error('timeout')); }, ms); });
+  try { return await Promise.race([fetch(url, { cache: 'no-store', ...opts, signal: c.signal }), timeout]); }
+  finally { clearTimeout(t); }
 }
-function setOffline() { $('#connText').textContent = 'Sin conexión con el PC'; $('#dot').classList.add('off'); }
+
+// ---------- PCs: tokens per PC id, the one this page came from is "origin" ----------
+let pcs = [];                       // [{id, name, url, token, self}]
+let current = null;                 // selected pc
+let originInfo = null;
+const tokens = () => store.get('tokens', {});      // id -> token
+function saveToken(id, token) { const t = tokens(); if (token) t[id] = token; else delete t[id]; store.set('tokens', t); }
+
+async function boot() {
+  const params = new URLSearchParams(location.search);
+  try {
+    originInfo = await (await fetchT('/api/info')).json();
+  } catch { setStatus(null); return; }
+
+  if (params.get('t')) saveToken(originInfo.id, params.get('t'));
+  if (!tokens()[originInfo.id] && params.get('k')) {
+    // first visit from the QR code: pair with the session key
+    try {
+      const r = await fetchT('/api/pair', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                             body: JSON.stringify({ key: params.get('k'), device: DEVICE }) });
+      if (r.ok) { saveToken(originInfo.id, (await r.json()).token); toast('Dispositivo vinculado'); }
+    } catch {}
+  }
+  const token = tokens()[originInfo.id];
+  if (token) {
+    // keep the token in the address so "Add to Home Screen" saves a working link
+    history.replaceState(null, '', '/?t=' + encodeURIComponent(token));
+    $('#manifest').href = '/manifest.webmanifest?t=' + encodeURIComponent(token);
+    if (await moveToStableHost(token)) return;
+  }
+  pcs = [{ id: originInfo.id, name: originInfo.name, url: ORIGIN, token, self: true }];
+  current = pcs[0];
+  showInstallHint();
+  await loadPeers();
+  const wanted = store.get('selected', null);
+  select(pcs.find(p => p.id === wanted && p.token) || pcs[0], true);
+  setInterval(loadPeers, 15000);
+  setInterval(() => refresh(), 5000);
+}
+
+// Opened by IP (from the QR): if the mDNS name works, continue there so the home-screen icon survives IP changes.
+async function moveToStableHost(token) {
+  // ?stay=1 keeps the IP address (diagnostics / networks that block *.local names)
+  if (navigator.standalone || !originInfo.host || location.hostname === originInfo.host
+      || STAY) return false;
+  const stable = `http://${originInfo.host}:${originInfo.port}`;
+  try {
+    const r = await fetchT(stable + '/api/info', {}, 1500);
+    if (!r.ok || (await r.json()).id !== originInfo.id) return false;
+  } catch { return false; }
+  location.replace(stable + '/?t=' + encodeURIComponent(token));
+  return true;
+}
+
+async function loadPeers() {
+  const self = pcs.find(p => p.self);
+  if (!self?.token) { renderDevices(); return; }
+  try {
+    const r = await fetchT(ORIGIN + '/api/peers', { headers: { 'X-Token': self.token } });
+    if (r.status === 401) { saveToken(self.id, null); self.token = null; select(self); return; }
+    const list = await r.json();
+    const t = tokens();
+    const next = [self];
+    for (const p of list) if (!p.self && p.url) next.push({ id: p.id, name: p.name, url: p.url, token: t[p.id] || null, self: false });
+    pcs = next;
+    if (current && !pcs.some(p => p.id === current.id)) select(self);
+  } catch {}
+  renderDevices();
+}
+
+function renderDevices() {
+  const box = $('#devices');
+  $('#devicesLabel').hidden = pcs.length < 2 && !!pcs[0]?.token;
+  box.innerHTML = '';
+  for (const p of pcs) {
+    const b = el(`<button class="chip${current && p.id === current.id ? ' sel' : ''}" role="option" type="button"
+        aria-selected="${current && p.id === current.id}">
+      <span class="ic">${svg(p.token ? ICONS.pc : ICONS.lock, 18)}</span>
+      <span><span class="nm">${esc(p.name)}</span>
+      <span class="st${p.token ? '' : ' lock'}">${p.token ? (p.self ? 'Este PC' : 'Vinculado') : 'Toca para vincular'}</span></span></button>`);
+    b.onclick = () => select(p);
+    box.appendChild(b);
+  }
+}
+
+function select(pc, quiet) {
+  if (!pc.token) {
+    openPair(pc, () => select(pc));
+    if (pc.self) { $('#app').hidden = true; $('#needPair').hidden = false; setStatus(pc, 'Sin vincular'); }
+    return;
+  }
+  current = pc;
+  store.set('selected', pc.id);
+  $('#app').hidden = false; $('#needPair').hidden = true;
+  $('#dropTitle').textContent = 'Enviar a ' + pc.name;
+  renderDevices();
+  setStatus(pc);
+  lastJson = '';
+  refresh(true);
+  if (!quiet) toast('Enviando a ' + pc.name);
+}
+
+function setStatus(pc, text) {
+  if (!pc) { $('#connText').textContent = 'Sin conexión con el PC'; $('#dot').classList.add('off'); return; }
+  $('#connText').innerHTML = text ? esc(text) : 'Conectado a <b>' + esc(pc.name) + '</b>';
+  $('#dot').classList.toggle('off', !!text);
+}
+
+// authenticated request to the selected PC
+async function api(path, opts = {}) {
+  const pc = current;
+  const r = await fetchT(pc.url + path, { ...opts, headers: { ...(opts.headers || {}), 'X-Token': pc.token } }, opts.timeout || 6000);
+  if (r.status === 401) { saveToken(pc.id, null); pc.token = null; renderDevices(); select(pc); throw new Error('unauthorized'); }
+  return r;
+}
+const fileUrl = (name, view) => `${current.url}/files/${encodeURIComponent(name)}?t=${encodeURIComponent(current.token)}${view ? '&view=1' : ''}`;
+
+// ---------- pairing sheet ----------
+let pairTarget = null, pairDone = null;
+function openPair(pc, done) {
+  pairTarget = pc; pairDone = done;
+  $('#pairTitle').textContent = 'Vincular con ' + pc.name;
+  $('#pairErr').textContent = '';
+  $('#pairCode').value = '';
+  $('#pairCancel').hidden = pc.self && !pcs.some(p => p.token);
+  $('#sheet').hidden = false;
+  setTimeout(() => $('#pairCode').focus(), 50);
+}
+function closePair() { $('#sheet').hidden = true; pairTarget = null; }
+$('#pairCancel').onclick = closePair;
+$('#needPairBtn').onclick = () => openPair(pcs.find(p => p.self), () => select(pcs.find(p => p.self)));
+$('#pairCode').oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); if (e.target.value.length === 6) $('#pairForm').requestSubmit(); };
+$('#pairForm').onsubmit = async e => {
+  e.preventDefault();
+  const code = $('#pairCode').value;
+  if (code.length !== 6 || !pairTarget) return;
+  $('#pairOk').disabled = true; $('#pairErr').textContent = '';
+  try {
+    const r = await fetchT(pairTarget.url + '/api/pair', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                                          body: JSON.stringify({ code, device: DEVICE }) });
+    if (!r.ok) { $('#pairErr').textContent = 'Código incorrecto o caducado. Mira el código actual en el PC.'; $('#pairCode').select(); return; }
+    const { token } = await r.json();
+    pairTarget.token = token;
+    saveToken(pairTarget.id, token);
+    const done = pairDone;
+    closePair();
+    toast('Vinculado');
+    if (pairTarget?.self || pcs.find(p => p.self)?.token === token) location.replace('/?t=' + encodeURIComponent(token));
+    else done?.();
+  } catch { $('#pairErr').textContent = 'No se puede conectar con ese PC.'; }
+  finally { $('#pairOk').disabled = false; }
+};
+
+// ---------- install hint ----------
+function showInstallHint() {
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  $('#installCard').hidden = !(ios && !navigator.standalone && !store.get('installDismissed', false));
+}
+$('#installClose').onclick = () => { store.set('installDismissed', true); $('#installCard').hidden = true; };
 
 // ---------- uploads ----------
+const picker = $('#picker'), drop = $('#drop'), queueEl = $('#queue'), filesEl = $('#files');
 drop.onclick = () => picker.click();
 picker.onchange = () => { enqueue([...picker.files]); picker.value = ''; };
 ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
@@ -284,14 +536,14 @@ drop.addEventListener('drop', e => enqueue([...e.dataTransfer.files]));
 
 let jobs = [], active = null, batchDone = 0, batchTotal = 0;
 function enqueue(list) {
-  if (!list.length) return;
+  if (!list.length || !current?.token) return;
   if (!active && !jobs.length) { batchDone = 0; batchTotal = 0; }
   for (const f of list) {
     const row = el(`<div class="row">${tile(f.name)}
       <div class="meta"><div class="name">${esc(f.name)}</div>
-        <div class="sub">En cola · ${fmtSize(f.size)}</div><div class="bar"><i></i></div></div>
+        <div class="sub">En cola · ${fmtSize(f.size)} → ${esc(current.name)}</div><div class="bar"><i></i></div></div>
       <button class="icon-btn" type="button" aria-label="Cancelar ${esc(f.name)}">${svg('<path d="M18 6 6 18M6 6l12 12"/>', 20)}</button></div>`);
-    const job = { f, row, xhr: null, cancelled: false };
+    const job = { f, row, xhr: null, pc: current };
     row.querySelector('button').onclick = () => cancel(job);
     queueEl.prepend(row);
     jobs.push(job);
@@ -301,7 +553,6 @@ function enqueue(list) {
   if (!active) next();
 }
 function cancel(job) {
-  job.cancelled = true;
   if (job.xhr) job.xhr.abort();
   else { jobs = jobs.filter(j => j !== job); finish(job, 'fail', 'Cancelado'); batchTotal--; updateSummary(); }
 }
@@ -321,13 +572,14 @@ function next() {
   active = jobs.shift() || null;
   updateSummary();
   if (!active) {
-    if (batchDone) toast(batchDone === 1 ? 'Archivo enviado al PC' : `${batchDone} archivos enviados al PC`);
+    if (batchDone) toast(batchDone === 1 ? 'Archivo enviado' : `${batchDone} archivos enviados`);
     return;
   }
-  const job = active, { f, row } = job, sub = row.querySelector('.sub'), bar = row.querySelector('.bar > i');
+  const job = active, { f, row, pc } = job, sub = row.querySelector('.sub'), bar = row.querySelector('.bar > i');
   const xhr = job.xhr = new XMLHttpRequest();
-  xhr.open('POST', '/api/upload');
+  xhr.open('POST', pc.url + '/api/upload');
   xhr.setRequestHeader('X-File-Name', encodeURIComponent(f.name));
+  xhr.setRequestHeader('X-Token', pc.token);
   const started = Date.now();
   xhr.upload.onprogress = e => {
     if (!e.lengthComputable) return;
@@ -337,61 +589,61 @@ function next() {
     sub.textContent = `${Math.round(p * 100)}% de ${fmtSize(f.size)}${speed}`;
   };
   xhr.onload = () => {
-    if (xhr.status === 200) { batchDone++; finish(job, 'done', 'Enviado · ' + fmtSize(f.size)); refresh(); }
+    if (xhr.status === 200) { batchDone++; finish(job, 'done', `Enviado a ${pc.name} · ${fmtSize(f.size)}`); if (pc === current) refresh(); }
     else finish(job, 'fail', 'Error del servidor (' + xhr.status + ')');
     next();
   };
-  xhr.onerror = () => { finish(job, 'fail', 'Error de conexión'); setOffline(); next(); };
+  xhr.onerror = () => { finish(job, 'fail', 'Error de conexión'); next(); };
   xhr.onabort = () => { finish(job, 'fail', 'Cancelado'); batchTotal--; next(); };
-  sub.textContent = 'Enviando… · ' + fmtSize(f.size);
+  sub.textContent = `Enviando a ${pc.name}… · ${fmtSize(f.size)}`;
   xhr.send(f);
 }
 
-// ---------- files on the PC ----------
+// ---------- files on the selected PC ----------
 let lastJson = '';
 async function refresh(force) {
+  if (!current?.token || document.hidden) return;
   try {
-    const r = await fetch('/api/files', { cache: 'no-store' });
+    const r = await api('/api/files');
     if (!r.ok) throw new Error(r.status);
     const text = await r.text();
-    $('#dot').classList.remove('off');
+    setStatus(current);
     if (text === lastJson && !force) return;   // avoid re-rendering (keeps thumbnails stable)
     lastJson = text;
     render(JSON.parse(text));
   } catch (e) {
-    setOffline();
+    if (e.message === 'unauthorized') return;
+    setStatus(current, 'Sin conexión con ' + current.name);
     lastJson = '';
     filesEl.innerHTML = `<div class="state">${svg('<path d="M1 1l22 22M16.7 11.1A6 6 0 0 1 18 14M5 12.6a10.9 10.9 0 0 1 5.2-2.6M10.7 5.1A16 16 0 0 1 22.6 9M1.4 9a16 16 0 0 1 4.6-3M8.5 16.1a5 5 0 0 1 7 0M12 20h.01"/>', 34, 1.8)}
-      <strong>No se puede conectar con el PC</strong>Comprueba que AirPlayWin siga abierto y que estés en la misma Wi-Fi.<br>
+      <strong>No se puede conectar con ${esc(current.name)}</strong>Comprueba que AirPlayWin siga abierto y que estés en la misma Wi-Fi.<br>
       <button class="btn" type="button" onclick="refresh(true)">${svg('<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>', 18)}Reintentar</button></div>`;
   }
 }
 function render(files) {
   const count = $('#count');
   count.hidden = !files.length; count.textContent = files.length;
+  $('#pcTitle').textContent = 'En ' + current.name;
   if (!files.length) {
     filesEl.innerHTML = `<div class="state">${svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', 38, 1.6)}
-      <strong>La carpeta está vacía</strong>Arrastra archivos a la ventana de AirPlayWin en el PC para traerlos al iPhone.</div>`;
+      <strong>La carpeta está vacía</strong>Arrastra archivos a la ventana de AirPlayWin en el PC para traerlos aquí.</div>`;
     return;
   }
   const images = files.filter(f => kind(f.name) === 'image' && !/\.hei[cf]$/i.test(f.name));
   const others = files.filter(f => !images.includes(f));
   let html = '';
   if (images.length) {
-    html += `<div class="section-label">Fotos</div><div class="grid">` + images.map(f => {
-      const url = '/files/' + encodeURIComponent(f.name);
-      return `<div class="media"><a href="${url}?view=1" target="_blank" rel="noopener" aria-label="Ver ${esc(f.name)}">
-          <img loading="lazy" decoding="async" src="${url}?view=1" alt="${esc(f.name)}"></a>
-        <a class="dl" href="${url}" download aria-label="Descargar ${esc(f.name)}"><span>${svg('<path d="M12 4v12M6 11l6 6 6-6M5 20h14"/>', 16, 2.4).replace('currentColor', '#fff')}</span></a></div>`;
-    }).join('') + `</div>`;
+    html += `<div class="section-label">Fotos</div><div class="grid">` + images.map(f => `<div class="media">
+        <a href="${fileUrl(f.name, true)}" target="_blank" rel="noopener" aria-label="Ver ${esc(f.name)}">
+          <img loading="lazy" decoding="async" src="${fileUrl(f.name, true)}" alt="${esc(f.name)}"></a>
+        <a class="dl" href="${fileUrl(f.name)}" download aria-label="Descargar ${esc(f.name)}"><span>${svg('<path d="M12 4v12M6 11l6 6 6-6M5 20h14"/>', 16, 2.4).replace('currentColor', '#fff')}</span></a></div>`).join('') + `</div>`;
   }
   if (others.length) {
     html += `<div class="section-label ${images.length ? 'list-label' : ''}">Archivos</div><div class="list">` + others.map(f => {
-      const url = '/files/' + encodeURIComponent(f.name);
       const date = new Date(f.modified).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
       return `<div class="row">${tile(f.name)}
         <div class="meta"><div class="name">${esc(f.name)}</div><div class="sub">${fmtSize(f.size)} · ${date}</div></div>
-        <a class="icon-btn primary" href="${url}" download aria-label="Descargar ${esc(f.name)}">${svg('<path d="M12 4v12M6 11l6 6 6-6M5 20h14"/>', 22)}</a></div>`;
+        <a class="icon-btn primary" href="${fileUrl(f.name)}" download aria-label="Descargar ${esc(f.name)}">${svg('<path d="M12 4v12M6 11l6 6 6-6M5 20h14"/>', 22)}</a></div>`;
     }).join('') + `</div>`;
   }
   filesEl.innerHTML = html;
@@ -399,20 +651,20 @@ function render(files) {
 $('#refreshBtn').onclick = () => refresh(true);
 
 // ---------- shared clipboard ----------
-document.querySelectorAll('.clip-actions .btn').forEach(b => b.innerHTML = b.innerHTML.replace(/\$\{svg\('([^']*)', 18\)\}/, (_, p) => svg(p, 18)));
+$('#clipFromPc').innerHTML = svg('<path d="M12 4v12M6 11l6 6 6-6M5 20h14"/>', 18) + 'Traer del PC';
+$('#clipToPc').innerHTML = svg('<path d="M12 20V8M6 13l6-6 6 6M5 4h14"/>', 18) + 'Enviar al PC';
 $('#clipToPc').onclick = async () => {
   const text = $('#clipText').value;
   if (!text.trim()) { $('#clipText').focus(); return; }
   try {
-    const r = await fetch('/api/clip', { method: 'POST', body: text, headers: { 'Content-Type': 'text/plain;charset=utf-8' } });
+    const r = await api('/api/clip', { method: 'POST', body: text, headers: { 'Content-Type': 'text/plain;charset=utf-8' } });
     if (!r.ok) throw 0;
-    toast('Copiado en el portapapeles del PC');
+    toast('Copiado en el portapapeles de ' + current.name);
   } catch { toast('No se pudo enviar'); }
 };
 $('#clipFromPc').onclick = async () => {
   try {
-    const r = await fetch('/api/clip', { cache: 'no-store' });
-    const { text } = await r.json();
+    const { text } = await (await api('/api/clip')).json();
     if (!text) { $('#clipHint').textContent = 'El portapapeles del PC está vacío (o no contiene texto).'; return; }
     const ta = $('#clipText');
     ta.value = text;
@@ -423,10 +675,8 @@ $('#clipFromPc').onclick = async () => {
   } catch { toast('No se pudo leer el portapapeles del PC'); }
 };
 
-loadInfo();
-refresh(true);
-setInterval(refresh, 5000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { loadInfo(); refresh(true); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { loadPeers(); refresh(true); } });
+boot();
 </script>
 </body>
 </html>

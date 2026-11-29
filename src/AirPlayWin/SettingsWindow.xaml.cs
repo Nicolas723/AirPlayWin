@@ -25,6 +25,7 @@ public partial class SettingsWindow : Window
         RequirePin.IsChecked = settings.RequirePin;
         VersionText.Text = $"AirPlayWin {UpdateChecker.CurrentVersion.ToString(3)}";
         UpdatePairedInfo();
+        UpdateFileDevicesInfo();
 
         Loaded += async (_, _) =>
         {
@@ -51,6 +52,20 @@ public partial class SettingsWindow : Window
         }
         catch (IOException) { }
         PairedInfo.Text = n == 0 ? "Ninguno" : n == 1 ? "1 dispositivo" : $"{n} dispositivos";
+    }
+
+    private void UpdateFileDevicesInfo()
+    {
+        var tokens = ((App)Application.Current).Share?.Tokens;
+        int n = tokens?.Count ?? 0;
+        FileDevicesInfo.Text = n == 0 ? "Ningún dispositivo vinculado"
+            : (n == 1 ? "1 dispositivo vinculado" : $"{n} dispositivos vinculados") + " · tendrán que volver a vincularse";
+    }
+
+    private void ForgetFileDevices_Click(object sender, RoutedEventArgs e)
+    {
+        ((App)Application.Current).Share?.Tokens.Clear();
+        UpdateFileDevicesInfo();
     }
 
     private void ForgetDevices_Click(object sender, RoutedEventArgs e)

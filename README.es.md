@@ -25,7 +25,7 @@
 - **Grabar y capturar** — guarda la pantalla duplicada en MP4 (`Ctrl+R`) o PNG (`Ctrl+S`), en `Vídeos\AirPlayWin` e `Imágenes\AirPlayWin`.
 - **Música** — carátula, título, artista y progreso; botones ⏮ ⏯ ⏭ que controlan el iPhone; volumen en el PC.
 - **Teclas multimedia** — la canción aparece en el panel multimedia de Windows y las teclas del teclado controlan el iPhone.
-- **Compartir archivos** — escanea un QR con la cámara del iPhone para enviar fotos, vídeos o cualquier archivo al PC, y descarga lo que arrastres a la app.
+- **App para compartir archivos** — escanea el QR una sola vez y añade la web app a la pantalla de inicio del iPhone. Desde entonces se abre como una app, muestra todos los PCs con AirPlayWin de tu red y envía fotos, vídeos o cualquier archivo al que elijas (otros PCs se vinculan con un código de 6 dígitos). También puedes descargar lo que arrastres a la app del PC.
 - **Portapapeles compartido** — pasa textos y enlaces entre iPhone y PC desde la misma página.
 - **Galería** — las fotos y vídeos de la app Fotos se ven en el PC (mediante duplicación).
 - **Privacidad y seguridad** — todo queda en tu red local; PIN opcional para dispositivos nuevos; clave única por sesión para la página de archivos.
@@ -48,7 +48,7 @@
 3. En el iPhone:
    - **Pantalla:** Centro de control → *Duplicar pantalla* → **AirPlay-PC**
    - **Música:** icono de AirPlay en cualquier app de música → **AirPlay-PC**
-   - **Archivos:** abre AirPlayWin y escanea el QR con la cámara
+   - **Archivos:** escanea una vez el QR de AirPlayWin y luego *Compartir → Añadir a pantalla de inicio*
 
 **Requisitos:** Windows 10 versión 2004 (compilación 19041) o posterior, x64. Se recomienda una GPU con decodificación H.264 por hardware.
 
