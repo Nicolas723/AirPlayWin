@@ -219,7 +219,7 @@ Select photos/files → **Share** → **Send to PC**. The first time, iOS asks p
 
 With **Tailscale** (free) the iPhone app works from anywhere: it is a private network between your own devices, so **the PC is not exposed to the internet**. AirPlay itself (mirroring and music) stays local-network only.
 
-1. Install Tailscale on the PC ([tailscale.com/download](https://tailscale.com/download/windows)) and sign in.
+1. On the PC: **More settings → Remote access → Instalar Tailscale**. AirPlayWin downloads the official installer, checks its signature, installs it (accept the Windows prompt) and opens the sign-in. Sign in with your account (Google, Microsoft, Apple…).
 2. Install **Tailscale** on the iPhone from the App Store and sign in with **the same account**.
 3. With the iPhone already paired at home: in the app, **Más → Fuera de casa → Abrir la dirección remota**, then in Safari **Share → Add to Home Screen**. You can also scan the **QR para el iPhone** from **More settings → Remote access** on the PC.
 4. That new icon works at home and away (with Tailscale on in the iPhone).

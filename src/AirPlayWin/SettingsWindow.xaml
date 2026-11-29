@@ -103,13 +103,14 @@
                         <TextBox x:Name="TsAddress" IsReadOnly="True" BorderThickness="0" Background="Transparent" FontFamily="Consolas" FontSize="12.5"
                                  Foreground="{StaticResource Fg}" CaretBrush="{StaticResource Fg}" Margin="0,6,0,0" Visibility="Collapsed"/>
                         <WrapPanel Margin="0,10,0,0">
-                            <Button x:Name="TsInstall" Style="{StaticResource PrimaryButton}" Content="Descargar Tailscale" Margin="0,0,8,6" Click="TsInstall_Click" Visibility="Collapsed"/>
+                            <Button x:Name="TsInstall" Style="{StaticResource PrimaryButton}" Content="Instalar Tailscale" Margin="0,0,8,6" Click="TsInstall_Click" Visibility="Collapsed"/>
+                            <Button x:Name="TsLogin" Style="{StaticResource PrimaryButton}" Content="Iniciar sesión" Margin="0,0,8,6" Click="TsLogin_Click" Visibility="Collapsed"/>
                             <Button x:Name="TsQr" Style="{StaticResource PrimaryButton}" Content="QR para el iPhone" Margin="0,0,8,6" Click="TsQr_Click" Visibility="Collapsed"/>
                             <Button x:Name="TsHttps" Style="{StaticResource FlatButton}" Content="Activar HTTPS" Margin="0,0,8,6" Click="TsHttps_Click" Visibility="Collapsed"/>
                             <Button x:Name="TsRefresh" Style="{StaticResource FlatButton}" Content="Comprobar" Margin="0,0,8,6" Click="TsRefresh_Click"/>
                         </WrapPanel>
                         <TextBlock FontSize="12" Foreground="{StaticResource Subtle}" TextWrapping="Wrap" Margin="0,4,0,0"
-                                   Text="Red privada entre tus dispositivos: usa la app del iPhone fuera de casa sin exponer el PC a internet. Instala Tailscale en el PC y en el iPhone con la misma cuenta. AirPlay (duplicar y música) sigue siendo solo en la red local."/>
+                                   Text="Red privada entre tus dispositivos: usa la app del iPhone fuera de casa sin exponer el PC a internet. Es opcional y gratuito: AirPlayWin lo descarga del sitio oficial e instala por ti. Luego instala Tailscale en el iPhone (App Store) con la misma cuenta. AirPlay (duplicar y música) sigue siendo solo en la red local."/>
                     </StackPanel>
                 </Border>
 

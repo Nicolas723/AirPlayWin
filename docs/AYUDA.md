@@ -225,7 +225,7 @@ Selecciona fotos o archivos → **Compartir** → **Enviar al PC**. La primera v
 
 Con **Tailscale** (gratis) la app del iPhone funciona desde cualquier sitio: es una red privada entre tus propios dispositivos, así que **el PC no queda expuesto a internet**. Lo de AirPlay (duplicar pantalla y música) sigue siendo solo en la red local.
 
-1. Instala Tailscale en el PC ([tailscale.com/download](https://tailscale.com/download/windows)) e inicia sesión.
+1. En el PC: **Más ajustes → Acceso desde fuera → Instalar Tailscale**. AirPlayWin descarga el instalador oficial, comprueba su firma, lo instala (acepta el permiso de Windows) y abre el inicio de sesión. Inicia sesión con tu cuenta (Google, Microsoft, Apple…).
 2. Instala **Tailscale** en el iPhone desde la App Store e inicia sesión con **la misma cuenta**.
 3. Con el iPhone ya vinculado en casa: en la app, **Más → Fuera de casa → Abrir la dirección remota**, y en Safari **Compartir → «Añadir a pantalla de inicio»**. También puedes escanear el **QR para el iPhone** de **Más ajustes → Acceso desde fuera** en el PC.
 4. Ese nuevo icono funciona en casa y fuera (con Tailscale activo en el iPhone).

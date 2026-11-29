@@ -88,6 +88,102 @@ public static class Tailscale
         return json.Contains($"127.0.0.1:{port}\"", StringComparison.Ordinal) || json.Contains($"localhost:{port}\"", StringComparison.Ordinal);
     }
 
+    // ---------- optional in-app install ----------
+
+    /// <summary>Official installer (redirects to the current stable version).</summary>
+    public const string MsiUrl = "https://pkgs.tailscale.com/stable/tailscale-setup-latest-amd64.msi";
+
+    /// <summary>
+    /// Downloads the official MSI, checks its Authenticode signature (trusted chain + signer "Tailscale Inc.")
+    /// and installs it (Windows asks for permission). Returns null on success or an error message.
+    /// </summary>
+    public static async Task<string?> InstallAsync(IProgress<string>? progress, CancellationToken ct = default)
+    {
+        string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AirPlayWin", "downloads");
+        Directory.CreateDirectory(dir);
+        string msi = Path.Combine(dir, "tailscale-setup.msi");
+        try
+        {
+            using (var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromMinutes(10) })
+            {
+                http.DefaultRequestHeaders.UserAgent.ParseAdd("AirPlayWin");
+                using var resp = await http.GetAsync(MsiUrl, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, ct);
+                resp.EnsureSuccessStatusCode();
+                long total = resp.Content.Headers.ContentLength ?? -1;
+                await using var src = await resp.Content.ReadAsStreamAsync(ct);
+                await using var dst = File.Create(msi);
+                var buf = new byte[1 << 16];
+                long done = 0; int n, lastPct = -1;
+                while ((n = await src.ReadAsync(buf, ct)) > 0)
+                {
+                    await dst.WriteAsync(buf.AsMemory(0, n), ct);
+                    done += n;
+                    int pct = total > 0 ? (int)(done * 100 / total) : -1;
+                    if (pct != lastPct) { lastPct = pct; progress?.Report(pct >= 0 ? $"Descargando Tailscale… {pct} %" : "Descargando Tailscale…"); }
+                }
+            }
+
+            progress?.Report("Comprobando la firma del instalador…");
+            if (!Authenticode.IsTrusted(msi, out string signer) || !signer.Contains("Tailscale Inc", StringComparison.OrdinalIgnoreCase))
+            {
+                AppLog.Write($"tailscale: installer signature rejected (signer '{signer}')");
+                return "El instalador descargado no tiene una firma válida de Tailscale: se descartó.";
+            }
+
+            progress?.Report("Instalando Tailscale (acepta el permiso de Windows)…");
+            using var p = Process.Start(new ProcessStartInfo("msiexec.exe", $"/i \"{msi}\" /passive /norestart") { UseShellExecute = true })!;
+            await p.WaitForExitAsync(ct);
+            AppLog.Write($"tailscale: msiexec exit {p.ExitCode}");
+            return p.ExitCode switch
+            {
+                0 or 3010 => null,                                   // 3010 = success, restart recommended
+                1 or 1602 or 1625 => "No se completó: hay que aceptar el permiso de Windows (UAC). Inténtalo de nuevo.",
+                _ => $"El instalador terminó con el código {p.ExitCode}.",
+            };
+        }
+        catch (System.ComponentModel.Win32Exception) { return "Instalación cancelada (no se aceptó el permiso de Windows)."; }
+        catch (OperationCanceledException) { return "Cancelado."; }
+        catch (Exception ex) { AppLog.Write("tailscale install failed: " + ex.Message); return "No se pudo descargar o instalar: " + ex.Message; }
+        finally { try { File.Delete(msi); } catch (Exception) { } }
+    }
+
+    /// <summary>Starts the sign-in: opens Tailscale's login page in the browser. Returns null or an error.</summary>
+    public static async Task<string?> LoginAsync()
+    {
+        var exe = ExePath;
+        if (exe is null) return "Tailscale no está instalado.";
+        // the tray app (tailscale-ipn) keeps the connection up and shows the status in the notification area
+        string ipn = Path.Combine(Path.GetDirectoryName(exe)!, "tailscale-ipn.exe");
+        if (File.Exists(ipn) && Process.GetProcessesByName("tailscale-ipn").Length == 0)
+            try { Process.Start(new ProcessStartInfo(ipn) { UseShellExecute = true })?.Dispose(); } catch (Exception) { }
+
+        // "tailscale login" prints the authentication URL and waits until the user signs in
+        try
+        {
+            var p = Process.Start(new ProcessStartInfo(exe, "login --timeout=10m")
+            {
+                CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true,
+            })!;
+            var url = new TaskCompletionSource<string?>();
+            void Scan(string? line)
+            {
+                var m = line is null ? null : System.Text.RegularExpressions.Regex.Match(line, @"https://login\.tailscale\.com/\S+");
+                if (m is { Success: true }) url.TrySetResult(m.Value);
+            }
+            p.OutputDataReceived += (_, e) => Scan(e.Data);
+            p.ErrorDataReceived += (_, e) => Scan(e.Data);
+            p.BeginOutputReadLine();
+            p.BeginErrorReadLine();
+            _ = p.WaitForExitAsync().ContinueWith(_ => { url.TrySetResult(null); p.Dispose(); });
+            var found = await Task.WhenAny(url.Task, Task.Delay(TimeSpan.FromSeconds(20)));
+            string? link = found == url.Task ? url.Task.Result : null;
+            if (link is null) return (await GetStatusAsync(0)).Running ? null : "Tailscale no devolvió el enlace de inicio de sesión. Ábrelo desde su icono en la bandeja.";
+            AppLinks.Open(link);
+            return null;
+        }
+        catch (Exception ex) { return "No se pudo iniciar sesión: " + ex.Message; }
+    }
+
     private static string Trim(string s) => s.Length > 300 ? s[..300] + "…" : s.Replace('\n', ' ');
 
     private static async Task<(int Code, string Output)> RunAsync(string args, TimeSpan? timeout = null)

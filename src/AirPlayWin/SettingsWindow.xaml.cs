@@ -120,19 +120,46 @@ public partial class SettingsWindow : Window
         _ts = await Tailscale.GetStatusAsync(SharePort);
         string? url = _ts.BaseUrl(SharePort);
         TsInstall.Visibility = _ts.Installed ? Visibility.Collapsed : Visibility.Visible;
+        TsLogin.Visibility = _ts.Installed && !_ts.Running ? Visibility.Visible : Visibility.Collapsed;
         TsQr.Visibility = _ts.Running ? Visibility.Visible : Visibility.Collapsed;
         TsHttps.Visibility = _ts.Running ? Visibility.Visible : Visibility.Collapsed;
         TsHttps.Content = _ts.HttpsServing ? "Desactivar HTTPS" : "Activar HTTPS";
         TsAddress.Visibility = url is null ? Visibility.Collapsed : Visibility.Visible;
         TsAddress.Text = url ?? "";
-        TsStatus.Text = !_ts.Installed ? "No está instalado en este PC."
-            : _ts.State == "NeedsLogin" ? "Instalado, pero falta iniciar sesión: abre Tailscale desde la bandeja del sistema."
-            : !_ts.Running ? "Instalado, pero desconectado: actívalo desde la bandeja del sistema."
+        TsStatus.Text = !_ts.Installed ? "No está instalado en este PC. «Instalar Tailscale» lo descarga del sitio oficial (unos 40 MB)."
+            : _ts.State == "NeedsLogin" ? "Instalado. Falta iniciar sesión con tu cuenta (Google, Microsoft, Apple…)."
+            : !_ts.Running ? "Instalado, pero desconectado: inicia sesión o actívalo desde su icono en la bandeja."
             : _ts.HttpsServing ? "Conectado · con HTTPS (necesario para las notificaciones)."
             : "Conectado. Escanea el QR con el iPhone (con Tailscale activo) para usar la app desde cualquier sitio.";
     }
 
-    private void TsInstall_Click(object sender, RoutedEventArgs e) => AppLinks.Open(Tailscale.DownloadUrl);
+    private async void TsInstall_Click(object sender, RoutedEventArgs e)
+    {
+        TsInstall.IsEnabled = TsRefresh.IsEnabled = false;
+        try
+        {
+            string? error = await Tailscale.InstallAsync(new Progress<string>(t => TsStatus.Text = t));
+            if (error is not null) { TsStatus.Text = error; return; }
+            TsStatus.Text = "Tailscale instalado. Abriendo el inicio de sesión…";
+            await Task.Delay(1500);   // let the Tailscale service start
+            string? loginError = await Tailscale.LoginAsync();
+            if (loginError is not null) TsStatus.Text = loginError;
+        }
+        finally { TsInstall.IsEnabled = TsRefresh.IsEnabled = true; }
+        await Task.Delay(1000);
+        await RefreshTailscaleAsync();
+    }
+
+    private async void TsLogin_Click(object sender, RoutedEventArgs e)
+    {
+        TsLogin.IsEnabled = false;
+        try
+        {
+            string? error = await Tailscale.LoginAsync();
+            TsStatus.Text = error ?? "Inicia sesión en el navegador y luego pulsa «Comprobar».";
+        }
+        finally { TsLogin.IsEnabled = true; }
+    }
 
     private async void TsRefresh_Click(object sender, RoutedEventArgs e) => await RefreshTailscaleAsync();
 
