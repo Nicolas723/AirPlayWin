@@ -98,6 +98,10 @@ The PC announces itself as **`<name>-airplaywin.local`** (shown in the *File sha
 
 > The iPhone app is loaded from the PC you installed it from: **that PC must be on** to open it.
 
+### Playing on the PC
+
+The **Sonando en el PC** card shows what Windows is playing (Spotify, Apple Music, YouTube in the browser, VLC…) with artwork and time, plus **previous**, **play/pause** and **next** buttons. It appears automatically when something is playing or paused on the PC.
+
 ### PC audio
 
 The **Audio del PC** card controls the PC's sound from the iPhone:

@@ -98,6 +98,10 @@ El PC se anuncia en la red como **`<nombre>-airplaywin.local`** (lo ves en la ta
 
 > La app del iPhone se carga desde el PC con el que la instalaste: **ese PC tiene que estar encendido** para abrirla.
 
+### Sonando en el PC
+
+La tarjeta **Sonando en el PC** muestra lo que reproduce Windows (Spotify, Apple Music, YouTube en el navegador, VLC…) con su carátula y tiempo, y tiene botones de **anterior**, **reproducir/pausar** y **siguiente**. Aparece sola cuando algo suena o está en pausa en el PC.
+
 ### Audio del PC
 
 La tarjeta **Audio del PC** cambia el sonido del PC desde el iPhone:

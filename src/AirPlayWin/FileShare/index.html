@@ -207,6 +207,25 @@
            max-width: calc(100vw - 32px); visibility: hidden; z-index: 30; }
   .toast.show { transform: translate(-50%, 0); visibility: visible; }
 
+  /* ---------- PC media remote ---------- */
+  .np { display: flex; gap: 14px; align-items: center; }
+  .np-art { width: 72px; height: 72px; border-radius: 12px; flex: none; background: var(--subtle) center / cover no-repeat;
+            display: grid; place-items: center; color: var(--muted); box-shadow: 0 4px 14px rgba(0, 0, 0, .18); }
+  .np-art.has { color: transparent; }
+  .np-meta { flex: 1; min-width: 0; }
+  .np-title { font-weight: 650; font-size: 16px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .np-artist { color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .np-app { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--muted);
+            background: var(--subtle); border-radius: 999px; padding: 2px 9px; margin-top: 5px; }
+  .np-app i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+  .np-app.on i { background: var(--red); }
+  .np-time { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .np-time .bar { flex: 1; margin: 0; }
+  .np-ctl { display: flex; justify-content: center; align-items: center; gap: 22px; margin-top: 10px; }
+  .np-ctl .icon-btn { width: 52px; height: 52px; color: var(--fg); border-radius: 50%; }
+  .np-ctl .icon-btn.big { width: 64px; height: 64px; background: var(--primary); color: var(--primary-fg); }
+  .np-ctl .icon-btn.big:hover { background: var(--primary); opacity: .9; }
+
   /* ---------- PC audio ---------- */
   .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border-radius: 13px; background: var(--subtle); }
   .seg button { min-height: 40px; border: 0; border-radius: 10px; background: transparent; font-weight: 600; font-size: 14px; color: var(--muted); cursor: pointer;
@@ -296,6 +315,24 @@
         <button class="btn" id="clipToPc" type="button"></button>
       </div>
       <p class="hint" id="clipHint">Lo que envíes se copia al portapapeles del PC.</p>
+    </section>
+
+    <section class="card" id="mediaCard" aria-labelledby="mediaTitle" hidden>
+      <div class="card-head"><h2 id="mediaTitle">Sonando en el PC</h2></div>
+      <div class="np">
+        <div class="np-art" id="npArt" aria-hidden="true"></div>
+        <div class="np-meta">
+          <div class="np-title" id="npTitle"></div>
+          <div class="np-artist" id="npArtist"></div>
+          <span class="np-app" id="npApp"><i></i><span></span></span>
+        </div>
+      </div>
+      <div class="np-time" id="npTime" hidden><span id="npPos">0:00</span><div class="bar"><i id="npBar"></i></div><span id="npDur">0:00</span></div>
+      <div class="np-ctl">
+        <button class="icon-btn" id="npPrev" type="button" aria-label="Anterior"></button>
+        <button class="icon-btn big" id="npPlay" type="button" aria-label="Reproducir o pausar"></button>
+        <button class="icon-btn" id="npNext" type="button" aria-label="Siguiente"></button>
+      </div>
     </section>
 
     <section class="card" id="audioCard" aria-labelledby="audioTitle" hidden>
@@ -563,6 +600,7 @@ function select(pc, quiet) {
   lastJson = '';
   refresh(true);
   audio = null; $('#audioCard').hidden = true; loadAudio();
+  media = null; mediaArt = ''; $('#mediaCard').hidden = true; loadMedia();
   if (!quiet) toast('Enviando a ' + pc.name);
 }
 
@@ -773,6 +811,82 @@ $('#clipFromPc').onclick = async () => {
   } catch { toast('No se pudo leer el portapapeles del PC'); }
 };
 
+// ---------- what the PC is playing ----------
+const ICON_PLAY = '<path d="M7 4.5v15l13-7.5z" fill="currentColor"/>';
+const ICON_PAUSE = '<rect x="6" y="4.5" width="4" height="15" rx="1" fill="currentColor"/><rect x="14" y="4.5" width="4" height="15" rx="1" fill="currentColor"/>';
+const ICON_NOTE = '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>';
+let media = null, mediaAt = 0, mediaArt = '', mediaBusy = false;
+$('#npPrev').innerHTML = svg('<path d="M18 5v14L8 12z" fill="currentColor"/><path d="M6 5v14"/>', 26);
+$('#npNext').innerHTML = svg('<path d="M6 5v14l10-7z" fill="currentColor"/><path d="M18 5v14"/>', 26);
+const fmtTime = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+async function loadMedia() {
+  if (!current?.token || document.hidden || mediaBusy) return;
+  const pc = current;
+  try {
+    const r = await api('/api/media');
+    if (!r.ok) throw new Error(r.status);
+    const m = await r.json();
+    if (pc !== current) return;
+    media = m.none ? null : m; mediaAt = Date.now();
+    renderMedia();
+  } catch (e) { if (e?.message !== 'unauthorized') { media = null; renderMedia(); } }
+}
+function renderMedia() {
+  const card = $('#mediaCard');
+  if (!media) { card.hidden = true; return; }
+  card.hidden = false;
+  $('#npTitle').textContent = media.title || 'Sin título';
+  $('#npArtist').textContent = [media.artist, media.album].filter(Boolean).join(' · ');
+  $('#npApp span').textContent = media.app;
+  $('#npApp').classList.toggle('on', media.playing);
+  const art = $('#npArt');
+  if (media.art && media.art !== mediaArt) {
+    mediaArt = media.art;
+    art.style.backgroundImage = `url("${current.url}/api/media/art?t=${encodeURIComponent(current.token)}&v=${media.art}")`;
+  } else if (!media.art) { mediaArt = ''; art.style.backgroundImage = ''; }
+  art.classList.toggle('has', !!media.art);
+  if (!media.art) art.innerHTML = svg(ICON_NOTE, 28, 1.8); else art.innerHTML = '';
+  $('#npPlay').innerHTML = svg(media.playing ? ICON_PAUSE : ICON_PLAY, 28);
+  $('#npPlay').setAttribute('aria-label', media.playing ? 'Pausar' : 'Reproducir');
+  $('#npPlay').disabled = !media.canPlayPause;
+  $('#npPrev').disabled = !media.canPrev;
+  $('#npNext').disabled = !media.canNext;
+  tickMedia();
+}
+function tickMedia() {
+  const show = !!(media && media.duration);
+  $('#npTime').hidden = !show;
+  if (!show) return;
+  let pos = media.position || 0;
+  if (media.playing) pos += (Date.now() - mediaAt) / 1000;
+  pos = Math.min(pos, media.duration);
+  $('#npPos').textContent = fmtTime(pos);
+  $('#npDur').textContent = fmtTime(media.duration);
+  $('#npBar').style.width = (pos / media.duration * 100).toFixed(2) + '%';
+}
+async function mediaCmd(action) {
+  if (!media) return;
+  mediaBusy = true;
+  if (action === 'playpause') {   // optimistic: the PC reports the new state a moment later
+    media.position = (media.position || 0) + (media.playing ? (Date.now() - mediaAt) / 1000 : 0);
+    mediaAt = Date.now(); media.playing = !media.playing; renderMedia();
+  }
+  try {
+    const r = await api('/api/media', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }) });
+    if (!r.ok) toast(media.app + ' no aceptó la orden');
+  } catch (e) { if (e.message !== 'unauthorized') toast('No se pudo enviar la orden'); }
+  finally {
+    mediaBusy = false;
+    setTimeout(loadMedia, 350);
+    setTimeout(loadMedia, 1200);
+  }
+}
+$('#npPlay').onclick = () => mediaCmd('playpause');
+$('#npNext').onclick = () => mediaCmd('next');
+$('#npPrev').onclick = () => mediaCmd('prev');
+setInterval(tickMedia, 1000);
+setInterval(loadMedia, 3000);
+
 // ---------- PC audio ----------
 const SPEAKER = '<path d="M11 5 6 9H3v6h3l5 4z"/>';
 const ICON_VOL = SPEAKER + '<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>';
@@ -889,7 +1003,7 @@ document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
   toast(ok ? 'Copiado' : 'Mantén pulsado el campo y elige «Copiar»');
 });
 
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { loadPeers(); refresh(true); loadAudio(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { loadPeers(); refresh(true); loadAudio(); loadMedia(); } });
 boot();
 </script>
 </body>

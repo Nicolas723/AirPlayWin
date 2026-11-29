@@ -271,6 +271,35 @@ public sealed class FileShareServer : IAsyncDisposable
             return Results.Ok();
         });
 
+        // ---------- what the PC is playing (Windows media controls) ----------
+        app.MapGet("/api/media", async () =>
+        {
+            try
+            {
+                var m = await Services.PcMedia.GetStateAsync();
+                return m is null ? Results.Json(new { none = true }) : Results.Json(new
+                {
+                    none = false, app = m.App, title = m.Title, artist = m.Artist, album = m.Album, playing = m.Playing,
+                    canPlayPause = m.CanPlayPause, canNext = m.CanNext, canPrev = m.CanPrevious,
+                    position = m.Position, duration = m.Duration, art = m.ArtVersion,
+                });
+            }
+            catch (Exception ex) { AppLog.Write("pc media: state failed: " + ex.Message); return Results.Json(new { none = true }); }
+        });
+
+        app.MapGet("/api/media/art", () =>
+            Services.PcMedia.Art is { } art ? Results.File(art.Data, art.Type) : Results.NotFound());
+
+        app.MapPost("/api/media", async (HttpContext ctx) =>
+        {
+            MediaRequest? req;
+            try { req = await ctx.Request.ReadFromJsonAsync<MediaRequest>(); }
+            catch (Exception) { return Results.BadRequest(); }
+            if (req?.Action is not ("playpause" or "next" or "prev")) return Results.BadRequest();
+            try { return await Services.PcMedia.CommandAsync(req.Action) ? Results.Ok() : Results.Conflict(); }
+            catch (Exception ex) { AppLog.Write("pc media: command failed: " + ex.Message); return Results.Problem("media command failed"); }
+        });
+
         // ---------- PC audio: AirPlayWin output, Windows default output, master volume ----------
         app.MapGet("/api/audio", () =>
         {
@@ -357,6 +386,8 @@ public sealed class FileShareServer : IAsyncDisposable
             muted,
         };
     }
+
+    private sealed record MediaRequest(string? Action);
 
     private sealed record AudioRequest(string? Target, string? Device, double? Volume, bool? Muted);
 
