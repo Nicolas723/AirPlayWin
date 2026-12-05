@@ -9,7 +9,9 @@ namespace AirPlayWin;
 public partial class App : Application
 {
     private const string MutexName = "AirPlayWin.SingleInstance";
+    private const string ActivateEventName = "AirPlayWin.Activate";
     private Mutex? _singleInstance;
+    private EventWaitHandle? _activateSignal;
     private AirPlayReceiver? _receiver;
     private FileShareServer? _share;
 
@@ -31,11 +33,12 @@ public partial class App : Application
         catch (AbandonedMutexException) { acquired = true; }
         if (!acquired)
         {
-            MessageBox.Show("AirPlayWin ya se está ejecutando (mira el icono junto al reloj).", "AirPlayWin",
-                            MessageBoxButton.OK, MessageBoxImage.Information);
+            // already running: ask that instance to show its window, then leave quietly
+            SignalRunningInstance();
             Shutdown();
             return;
         }
+        ListenForActivation();
 
         AppLog.Init();
         if (!NativeRuntime.Setup(out string error))
@@ -84,6 +87,45 @@ public partial class App : Application
             _window.Show();
         }
     }
+
+    /// <summary>Second launch: let the running instance take the foreground and wake it up.</summary>
+    private static void SignalRunningInstance()
+    {
+        // this process was started by the user, so it may hand over the right to change the foreground window
+        AllowSetForegroundWindow(ASFW_ANY);
+        try
+        {
+            using var signal = EventWaitHandle.OpenExisting(ActivateEventName);
+            signal.Set();
+        }
+        catch (WaitHandleCannotBeOpenedException) { /* the other instance is still starting or closing */ }
+        catch (UnauthorizedAccessException) { /* running elevated in another context */ }
+    }
+
+    /// <summary>First instance: a background thread waits for later launches and brings the window back.</summary>
+    private void ListenForActivation()
+    {
+        _activateSignal = new EventWaitHandle(false, EventResetMode.AutoReset, ActivateEventName);
+        var signal = _activateSignal;
+        var t = new Thread(() =>
+        {
+            try
+            {
+                while (signal.WaitOne())
+                {
+                    if (_shuttingDown) return;
+                    Dispatcher.BeginInvoke(() => _window?.BringToFront());
+                }
+            }
+            catch (ObjectDisposedException) { }
+        }) { IsBackground = true, Name = "AirPlayWin single-instance" };
+        t.Start();
+    }
+
+    private volatile bool _shuttingDown;
+    private const int ASFW_ANY = -1;
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool AllowSetForegroundWindow(int processId);
 
     private void CreateTray(string receiverName)
     {
@@ -154,6 +196,9 @@ public partial class App : Application
         StopShare();
         _tray?.Dispose();
         _tray = null;
+        _shuttingDown = true;
+        _activateSignal?.Dispose();
+        _activateSignal = null;
         _singleInstance?.ReleaseMutex();
         Process.Start(new ProcessStartInfo(Environment.ProcessPath!, "--restarted") { UseShellExecute = false });
         if (_window is not null) _window.AllowClose = true;
@@ -163,6 +208,8 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _shuttingDown = true;
+        _activateSignal?.Dispose();
         if (Services.PcDisplay.Warmth > 0) Services.PcDisplay.SetWarmth(0);   // never leave the screens tinted
         _receiver?.Stop();
         _tray?.Dispose();

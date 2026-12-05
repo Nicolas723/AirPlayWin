@@ -833,6 +833,7 @@
 const $ = s => document.querySelector(s);
 const ORIGIN = location.origin;
 const STAY = new URLSearchParams(location.search).has('stay');   // read before the URL is rewritten
+const ARRIVED_BY_FALLBACK = new URLSearchParams(location.search).has('fb');   // we were redirected here: never bounce back
 const OPEN_SHORTCUT = location.hash === '#atajo';                 // deep link: open the Shortcut setup
 const DEVICE = /iPad/.test(navigator.userAgent) ? 'iPad' : /iPhone/.test(navigator.userAgent) ? 'iPhone' : 'Navegador';
 
@@ -896,8 +897,9 @@ function saveToken(id, token) { const t = tokens(); if (token) t[id] = token; el
 async function boot() {
   const params = new URLSearchParams(location.search);
   try {
-    originInfo = await (await fetchT('/api/info')).json();
-  } catch { setStatus(null); return; }
+    originInfo = await (await fetchT('/api/info', {}, FALLBACK_MS)).json();
+  } catch { if (!goToOtherAddress()) setStatus(null); return; }
+  fallbackLocked = false;   // connected: a later failure is a new situation (left home, Tailscale off…)
 
   if (params.get('t')) saveToken(originInfo.id, params.get('t'));
   if (!tokens()[originInfo.id] && params.get('k')) {
@@ -924,7 +926,55 @@ async function boot() {
   if (OPEN_SHORTCUT && current?.token) $('#shortcutBtn').click();
   setInterval(loadPeers, 15000);
   setInterval(() => refresh(), 5000);
+  rememberAddresses();
 }
+
+// ---------- one icon at home and away: automatic fallback between the LAN and Tailscale addresses ----------
+// The other address is remembered while connected (outside, the PC can't be asked). The redirect carries this
+// iPhone's credential, so the other origin (its own storage) is paired at once, without the 6-digit code.
+const FALLBACK_MS = 5000;
+let fallbackLocked = ARRIVED_BY_FALLBACK;
+function otherAddress() {
+  const a = store.get('alt', null);
+  if (!a) return null;
+  if (ORIGIN === a.remote) return a.lan;
+  return a.remote && a.remote !== ORIGIN ? a.remote : null;
+}
+function goToOtherAddress() {
+  const a = store.get('alt', null), target = otherAddress();
+  const token = a && tokens()[a.id];
+  if (fallbackLocked || !target || !token) return false;
+  fallbackLocked = true;
+  setStatus(null, 'Sin conexión: probando la otra dirección…');
+  location.replace(`${target}/?t=${encodeURIComponent(token)}&fb=1`);
+  return true;
+}
+async function rememberAddresses() {
+  if (!originInfo) return;
+  const prev = store.get('alt', null);
+  const a = prev && prev.id === originInfo.id ? { ...prev } : { id: originInfo.id };
+  const lanName = originInfo.host ? `http://${originInfo.host}:${originInfo.port}` : null;
+  if (onTailnet(location.hostname)) {
+    a.remote = ORIGIN;
+    a.lan = a.lan || lanName;
+  } else {
+    a.lan = location.hostname === originInfo.host ? ORIGIN : (lanName || ORIGIN);
+    const self = pcs.find(p => p.self);
+    if (self?.token) {
+      try {
+        const info = await (await fetchT(ORIGIN + '/api/remote', { headers: { 'X-Token': self.token } }, 15000)).json();
+        if (info.running && info.url) a.remote = info.url;
+      } catch {}
+    }
+  }
+  store.set('alt', a);
+}
+// the app was left open and the iPhone moved (left home, Tailscale switched off…): check when it comes back
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden || !originInfo) return;
+  try { await fetchT(ORIGIN + '/api/info', {}, FALLBACK_MS); fallbackLocked = false; }
+  catch { goToOtherAddress(); }
+});
 
 // Opened by IP (from the QR): if the mDNS name works, continue there so the home-screen icon survives IP changes.
 async function moveToStableHost(token) {
@@ -994,7 +1044,7 @@ function select(pc, quiet) {
 }
 
 function setStatus(pc, text) {
-  if (!pc) { $('#connText').textContent = 'Sin conexión con el PC'; $('#dot').classList.add('off'); return; }
+  if (!pc) { $('#connText').textContent = text || 'Sin conexión con el PC'; $('#dot').classList.add('off'); return; }
   $('#connText').innerHTML = text ? esc(text) : 'Conectado a <b>' + esc(pc.name) + '</b>';
   $('#dot').classList.toggle('off', !!text);
 }
@@ -1679,7 +1729,8 @@ async function openRemoteSheet() {
     $('#rmOpen').href = link; $('#rmOpen').hidden = false;
     $('#rmState').textContent = onTailnet(location.hostname)
       ? 'Ya estás usando la dirección remota: añádela a la pantalla de inicio si aún no lo hiciste.'
-      : info.https ? 'Listo, con HTTPS.' : 'Listo. (Activa HTTPS en el PC para recibir notificaciones.)';
+      : info.https ? 'Listo, con HTTPS. Usa este icono como el único: funciona en casa y fuera, y si Tailscale está apagado salta solo a la dirección de casa.'
+                   : 'Listo. Con HTTPS activado en el PC, el icono remoto funcionaría siempre (también al abrirlo en frío) y recibirías notificaciones.';
   } catch { $('#rmState').textContent = 'No se pudo consultar el PC.'; }
 }
 $('#rmAppStore').innerHTML = svg('<path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/>', 18) + 'Tailscale en el iPhone (App Store)';

@@ -694,14 +694,67 @@ public partial class MainWindow : Window
         StatusDot.Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(mapped));
     }
 
+    /// <summary>Shows the window from the tray / minimized / hidden state, inside a visible monitor, in front.</summary>
     public void BringToFront()
     {
-        Show();
-        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        if (!IsVisible) Show();
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (WindowState == WindowState.Minimized || NativeWin.IsIconic(hwnd))
+        {
+            WindowState = WindowState.Normal;
+            NativeWin.ShowWindow(hwnd, NativeWin.SW_RESTORE);
+        }
+        EnsureOnScreen(hwnd);
         Activate();
         Topmost = true;   // reliable foreground without stealing permanently
         Topmost = false;
+        NativeWin.SetForegroundWindow(hwnd);
         Focus();
+    }
+
+    /// <summary>
+    /// Moves the window back into a monitor's work area when (most of) it is outside every monitor: a
+    /// disconnected/turned-off screen, or WPF keeping the -32000 "minimized" position after Hide()/Show().
+    /// </summary>
+    private void EnsureOnScreen(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero || _fullscreen) return;
+        if (!NativeWin.GetWindowRect(hwnd, out var r)) return;
+        IntPtr mon = NativeWin.MonitorFromRect(ref r, NativeWin.MONITOR_DEFAULTTONEAREST);
+        var info = new NativeWin.MONITORINFO { cbSize = System.Runtime.InteropServices.Marshal.SizeOf<NativeWin.MONITORINFO>() };
+        if (!NativeWin.GetMonitorInfo(mon, ref info)) return;
+        var work = info.rcWork;
+        int w = r.Right - r.Left, h = r.Bottom - r.Top;
+        int ix = Math.Max(0, Math.Min(r.Right, work.Right) - Math.Max(r.Left, work.Left));
+        int iy = Math.Max(0, Math.Min(r.Bottom, work.Bottom) - Math.Max(r.Top, work.Top));
+        bool titleBarReachable = r.Top >= work.Top - 8 && r.Top < work.Bottom - 40 && ix >= 120;
+        if (w > 0 && h > 0 && (long)ix * iy >= (long)w * h / 2 && titleBarReachable) return;   // already visible enough
+
+        if (WindowState == WindowState.Maximized) WindowState = WindowState.Normal;
+        int ww = Math.Min(Math.Max(w, 480), work.Right - work.Left);
+        int wh = Math.Min(Math.Max(h, 360), work.Bottom - work.Top);
+        int x = work.Left + (work.Right - work.Left - ww) / 2;
+        int y = work.Top + (work.Bottom - work.Top - wh) / 2;
+        NativeWin.SetWindowPos(hwnd, IntPtr.Zero, x, y, ww, wh, NativeWin.SWP_NOZORDER | NativeWin.SWP_NOACTIVATE);
+        AppLog.Write($"window was off-screen ({r.Left},{r.Top} {w}x{h}); moved to {x},{y} {ww}x{wh}");
+    }
+
+    private static class NativeWin
+    {
+        public const int SW_RESTORE = 9;
+        public const uint MONITOR_DEFAULTTONEAREST = 2, SWP_NOZORDER = 0x0004, SWP_NOACTIVATE = 0x0010;
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        public struct RECT { public int Left, Top, Right, Bottom; }
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        public struct MONITORINFO { public int cbSize; public RECT rcMonitor, rcWork; public uint dwFlags; }
+        [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern IntPtr MonitorFromRect(ref RECT r, uint flags);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool GetMonitorInfo(IntPtr mon, ref MONITORINFO info);
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
     }
 
     private void ToggleFullscreen()
