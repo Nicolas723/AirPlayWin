@@ -37,7 +37,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y make patch perl nasm
 
       - name: Install Android build components
-        run: sdkmanager "platforms;android-37" "build-tools;37.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
 
       - name: Configure release signing
         env:

@@ -15,7 +15,7 @@ val allAbis = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
 
 android {
     namespace = "io.github.jqssun.airplay"
-    compileSdk = 37
+    compileSdk = 36
     ndkVersion = "27.0.12077973"
 
     if (localProps.containsKey("storeFile")) {
@@ -32,7 +32,7 @@ android {
     defaultConfig {
         applicationId = "com.nicolas723.airplaywin"
         minSdk = 24
-        targetSdk = 37
+        targetSdk = 36
         versionCode = 10402
         versionName = "1.4.2"
 

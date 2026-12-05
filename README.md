@@ -102,7 +102,7 @@ iPhone ──AirPlay──► airplay_core.dll   C/C++ · UxPlay (patched) · GS
 
 Requirements: [MSYS2](https://www.msys2.org/) at `C:\msys64`, [.NET 10 SDK](https://dotnet.microsoft.com/), Python 3 and (for the installer) [Inno Setup 6](https://jrsoftware.org/isinfo.php).
 
-To build the Android APK, install JDK 17 and Android SDK API 37 with NDK 27 and CMake 3.22, then run:
+To build the Android APK, install JDK 17 and Android SDK API 36 with NDK 27 and CMake 3.22, then run:
 
 ```powershell
 git submodule update --init --recursive
