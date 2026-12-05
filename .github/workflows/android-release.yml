@@ -3,6 +3,12 @@ name: Android release APK
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build and upload the Android APK to
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -24,6 +30,8 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Install native build tools
         run: sudo apt-get update && sudo apt-get install -y make patch perl nasm
@@ -49,13 +57,14 @@ jobs:
       - name: Upload APK to GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version="${RELEASE_TAG#v}"
           apk="AirPlayWin-${version}-android.apk"
           cp android/app/build/outputs/apk/release/app-release.apk "$apk"
           mkdir -p "$RUNNER_TEMP/release-assets"
-          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/release-assets"
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/release-assets"
           cp "$apk" "$RUNNER_TEMP/release-assets/"
           cd "$RUNNER_TEMP/release-assets"
           sha256sum AirPlayWin-* > SHA256SUMS.txt
-          gh release upload "$GITHUB_REF_NAME" "$apk" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
+          gh release upload "$RELEASE_TAG" "$apk" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
