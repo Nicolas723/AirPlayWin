@@ -466,16 +466,28 @@ public sealed class FileShareServer : IAsyncDisposable
         {
             if (RemoteControlAllowed?.Invoke() != true || !ctx.WebSockets.IsWebSocketRequest) { ctx.Response.StatusCode = 403; return; }
             int.TryParse(ctx.Request.Query["i"], out int index);
-            int maxW = int.TryParse(ctx.Request.Query["w"], out int w) ? Math.Clamp(w, 320, 2560) : 1280;
+            string qualityProfile = ctx.Request.Query["q"].FirstOrDefault() ?? "balanced";
+            qualityProfile = qualityProfile is "smooth" or "balanced" or "sharp" or "max" ? qualityProfile : "balanced";
+            (int fps, double jpegQuality) = qualityProfile switch
+            {
+                "smooth" => (24, 0.5),
+                "sharp" => (12, 0.78),
+                "max" => (0, 0.82), // native monitor width; no artificial frame interval
+                _ => (18, 0.66),
+            };
             var monitors = Services.PcScreen.ListMonitors();
             var monitor = monitors.FirstOrDefault(m => m.Index == index) ?? monitors.First(m => m.Primary);
+            int requestedW = int.TryParse(ctx.Request.Query["w"], out int w) ? w : 1280;
+            int maxW = qualityProfile == "max"
+                ? monitor.Width
+                : Math.Clamp(requestedW, Math.Min(320, monitor.Width), Math.Min(2560, monitor.Width));
             var desktop = Services.PcScreen.VirtualDesktop(monitors);
 
             using var ws = await ctx.WebSockets.AcceptWebSocketAsync();
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(ctx.RequestAborted);
             var ack = new SemaphoreSlim(1, 1);
             var input = new Services.PcInput();
-            AppLog.Write($"screen mirror: started ({monitor.Name}, {maxW}px) from {ctx.Connection.RemoteIpAddress}");
+            AppLog.Write($"screen mirror: started ({monitor.Name}, {maxW}px, {qualityProfile}/{(fps == 0 ? "uncapped" : fps.ToString())} fps) from {ctx.Connection.RemoteIpAddress}");
 
             var receive = Task.Run(async () =>
             {
@@ -503,14 +515,14 @@ public sealed class FileShareServer : IAsyncDisposable
 
             try
             {
-                var minFrame = TimeSpan.FromMilliseconds(66);   // at most ~15 fps
+                var minFrame = fps > 0 ? TimeSpan.FromSeconds(1d / fps) : TimeSpan.Zero;
                 while (!cts.IsCancellationRequested && ws.State == System.Net.WebSockets.WebSocketState.Open)
                 {
                     // wait for the previous frame's ack (2 s timeout recovers from a lost ack)
                     await ack.WaitAsync(TimeSpan.FromSeconds(2), cts.Token);
                     var started = System.Diagnostics.Stopwatch.StartNew();
                     byte[] jpg;
-                    try { jpg = await Services.PcScreen.CaptureJpegAsync(monitor.Index, maxW, 0.6); }
+                    try { jpg = await Services.PcScreen.CaptureJpegAsync(monitor.Index, maxW, jpegQuality); }
                     catch (InvalidOperationException) { await Task.Delay(1000, cts.Token); if (ack.CurrentCount == 0) ack.Release(); continue; }   // locked screen
                     await ws.SendAsync(jpg, System.Net.WebSockets.WebSocketMessageType.Binary, true, cts.Token);
                     var left = minFrame - started.Elapsed;

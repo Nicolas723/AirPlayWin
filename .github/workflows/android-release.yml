@@ -1,0 +1,56 @@
+name: Android release APK
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out project and native dependencies
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install native build tools
+        run: sudo apt-get update && sudo apt-get install -y make patch perl nasm
+
+      - name: Install Android build components
+        run: sdkmanager "platforms;android-37" "build-tools;37.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
+
+      - name: Configure release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_BASE64"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/airplaywin-release.jks"
+          printf 'sdk.dir=%s\nstoreFile=%s\nstorePassword=%s\nkeyAlias=airplaywin\nkeyPassword=%s\n' \
+            "$ANDROID_HOME" "$RUNNER_TEMP/airplaywin-release.jks" "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" \
+            > android/local.properties
+
+      - name: Build release APK
+        working-directory: android
+        run: bash ./gradlew assembleRelease --no-daemon
+
+      - name: Upload APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          apk="AirPlayWin-${version}-android.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$apk"
+          gh release upload "$GITHUB_REF_NAME" "$apk" --repo "$GITHUB_REPOSITORY" --clobber

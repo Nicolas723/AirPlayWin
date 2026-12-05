@@ -82,6 +82,14 @@
   .devices-label { font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 2px 8px; }
   .devices { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 14px; margin: 0 -2px; scrollbar-width: none; }
   .devices::-webkit-scrollbar { display: none; }
+  .app-nav { position: fixed; z-index: 15; left: 50%; bottom: 0; transform: translateX(-50%); width: min(100%, 672px);
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 8px 10px max(8px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+  .app-nav button { min-height: 52px; border: 0; border-radius: 13px; background: transparent; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 11px; font-weight: 600; }
+  .app-nav button[aria-current="page"] { color: var(--fg); background: var(--subtle); }
+  .app-nav svg { width: 20px; height: 20px; }
+  [data-page]:not(.page-active) { display: none !important; }
+  body { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
   .chip { display: flex; align-items: center; gap: 10px; flex: none; min-height: 52px; padding: 8px 14px 8px 10px; border-radius: 14px;
           border: 1.5px solid var(--card-border); background: var(--card); cursor: pointer; text-align: left; box-shadow: var(--shadow);
           transition: border-color .15s ease, transform .15s ease; }
@@ -265,6 +273,7 @@
   .mon button { flex: none; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--card-border); background: var(--card);
                 font-weight: 600; font-size: 13px; color: var(--muted); }
   .mon button[aria-checked="true"] { background: var(--primary); color: var(--primary-fg); border-color: transparent; }
+  .stream-profile { width: 100%; min-height: 42px; padding: 0 12px; margin-bottom: 8px; border: 1px solid var(--card-border); border-radius: 12px; background: var(--card); color: var(--fg); }
   .shot-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
   .shot.control { border-color: var(--red); }
   .shot.control img { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -432,7 +441,14 @@
   </section>
 
   <div id="app" hidden>
-    <section class="card" aria-labelledby="sendTitle">
+    <section class="card" data-page="home" aria-labelledby="homeTitle">
+      <div class="card-head"><h2 id="homeTitle">¿Qué quieres hacer?</h2></div>
+      <div class="ctl-grid">
+        <button class="btn secondary" id="homeFiles" type="button">Enviar o recibir archivos</button>
+        <button class="btn secondary" id="homeControl" type="button" hidden>Controlar este PC</button>
+      </div>
+    </section>
+    <section class="card" data-page="files" aria-labelledby="sendTitle">
       <h2 id="sendTitle" class="sr-only">Enviar</h2>
       <input id="picker" type="file" multiple hidden>
       <button class="drop" id="drop" type="button" aria-describedby="dropSub">
@@ -447,7 +463,7 @@
       <div class="list" id="queue" aria-live="polite"></div>
     </section>
 
-    <section class="card" aria-labelledby="clipTitle">
+    <section class="card" data-page="files" aria-labelledby="clipTitle">
       <div class="card-head"><h2 id="clipTitle">Portapapeles</h2></div>
       <label class="sr-only" for="clipText">Texto para compartir</label>
       <textarea id="clipText" class="clip" rows="3" placeholder="Escribe o pega un texto o enlace…"></textarea>
@@ -465,14 +481,14 @@
       <p class="hint" id="clipHint">Lo que envíes se copia al portapapeles del PC.</p>
     </section>
 
-    <section class="card" id="controlCard" aria-labelledby="controlTitle" hidden>
+    <section class="card" id="controlCard" data-page="control" aria-labelledby="controlTitle" hidden>
       <div class="card-head"><h2 id="controlTitle">Controlar el PC</h2></div>
       <div class="ctl-grid" id="ctlGrid">
         <button class="btn secondary" id="openRemote" type="button"></button>
       </div>
     </section>
 
-    <section class="card" id="actionsCard" aria-labelledby="actionsTitle" hidden>
+    <section class="card" id="actionsCard" data-page="control" aria-labelledby="actionsTitle" hidden>
       <div class="card-head">
         <h2 id="actionsTitle">Acciones</h2>
         <button class="btn secondary" id="actionsEdit" type="button" style="margin:0;min-height:36px;padding:0 14px">Editar</button>
@@ -480,7 +496,7 @@
       <div class="pad-grid" id="actionsGrid"></div>
     </section>
 
-    <section class="card" id="mediaCard" aria-labelledby="mediaTitle" hidden>
+    <section class="card" id="mediaCard" data-page="home" aria-labelledby="mediaTitle" hidden>
       <div class="card-head"><h2 id="mediaTitle">Sonando en el PC</h2></div>
       <div class="np">
         <div class="np-art" id="npArt" aria-hidden="true"></div>
@@ -498,7 +514,7 @@
       </div>
     </section>
 
-    <section class="card" id="audioCard" aria-labelledby="audioTitle" hidden>
+    <section class="card" id="audioCard" data-page="pc" aria-labelledby="audioTitle" hidden>
       <div class="card-head">
         <h2 id="audioTitle">Audio del PC</h2>
         <button class="icon-btn" id="audioRefresh" type="button" aria-label="Actualizar salidas de audio">
@@ -522,7 +538,7 @@
       <p class="hint" id="audioHint"></p>
     </section>
 
-    <section class="card" aria-labelledby="pcTitle">
+    <section class="card" data-page="files" aria-labelledby="pcTitle">
       <div class="card-head">
         <h2 id="pcTitle">En el PC</h2>
         <span class="badge" id="count" hidden></span>
@@ -534,7 +550,7 @@
       <div id="files"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
     </section>
 
-    <section class="card" id="statusCard" aria-labelledby="statusTitle" hidden>
+    <section class="card" id="statusCard" data-page="pc" aria-labelledby="statusTitle" hidden>
       <div class="card-head"><h2 id="statusTitle">Estado del PC</h2><span class="badge" id="uptime"></span></div>
       <div class="stats" id="stats"></div>
       <div class="section-label list-label">Discos</div>
@@ -543,7 +559,7 @@
       <div id="topApps"></div>
     </section>
 
-    <section class="card" aria-labelledby="moreTitle">
+    <section class="card" data-page="pc" aria-labelledby="moreTitle">
       <div class="card-head"><h2 id="moreTitle">Más</h2></div>
       <div class="more">
         <button class="btn secondary" id="shortcutBtn" type="button"></button>
@@ -552,6 +568,12 @@
       <p class="hint">Con el Atajo envías desde <b>Compartir</b> en Fotos o Archivos, sin abrir esta app.</p>
     </section>
   </div>
+  <nav class="app-nav" id="appNav" aria-label="Secciones de AirPlayWin" hidden>
+    <button type="button" data-tab="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>Inicio</button>
+    <button type="button" data-tab="files"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Archivos</button>
+    <button type="button" data-tab="control"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><circle cx="12" cy="10" r="2"/></svg>Control</button>
+    <button type="button" data-tab="pc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>PC</button>
+  </nav>
 
   <!-- not paired yet with the PC serving this page -->
   <section class="card" id="needPair" hidden>
@@ -672,6 +694,8 @@
     </button>
   </div>
   <div class="mon" id="monitors" role="radiogroup" aria-label="Pantalla"></div>
+  <label class="sr-only" for="streamProfile">Calidad de la transmisión en directo</label>
+  <select class="stream-profile" id="streamProfile"><option value="smooth">Fluida · más FPS, menor resolución</option><option value="balanced">Equilibrada</option><option value="sharp">Nítida · mayor resolución</option><option value="max">Máximo · resolución nativa, sin tope de FPS</option></select>
   <div class="shot" id="shot"><img id="shotImg" alt="Pantalla del PC" draggable="false"><span class="shot-fps" id="shotFps" hidden></span></div>
   <div class="shot-actions">
     <button class="btn secondary" id="shotRefresh" type="button"></button>
@@ -835,7 +859,7 @@ const ORIGIN = location.origin;
 const STAY = new URLSearchParams(location.search).has('stay');   // read before the URL is rewritten
 const ARRIVED_BY_FALLBACK = new URLSearchParams(location.search).has('fb');   // we were redirected here: never bounce back
 const OPEN_SHORTCUT = location.hash === '#atajo';                 // deep link: open the Shortcut setup
-const DEVICE = /iPad/.test(navigator.userAgent) ? 'iPad' : /iPhone/.test(navigator.userAgent) ? 'iPhone' : 'Navegador';
+const DEVICE = /iPad/.test(navigator.userAgent) ? 'iPad' : /iPhone/.test(navigator.userAgent) ? 'iPhone' : /Android/i.test(navigator.userAgent) ? 'Android' : 'Navegador';
 
 // ---------- helpers ----------
 const ICONS = {
@@ -879,6 +903,20 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('apw.' + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('apw.' + k, JSON.stringify(v)); } catch {} },
 };
+function setPage(page) {
+  const selected = ['home', 'files', 'control', 'pc'].includes(page) ? page : 'home';
+  store.set('page', selected);
+  document.querySelectorAll('[data-page]').forEach(card => card.classList.toggle('page-active', card.dataset.page === selected));
+  document.querySelectorAll('#appNav [data-tab]').forEach(tab => {
+    if (tab.dataset.tab === selected) tab.setAttribute('aria-current', 'page');
+    else tab.removeAttribute('aria-current');
+  });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+$('#appNav').querySelectorAll('[data-tab]').forEach(tab => tab.addEventListener('click', () => setPage(tab.dataset.tab)));
+$('#homeFiles').onclick = () => setPage('files');
+$('#homeControl').onclick = () => setPage('control');
+setPage(store.get('page', 'home'));
 async function fetchT(url, opts = {}, ms = 4000) {
   // the timer races the request: a stuck name lookup (e.g. an unreachable *.local) can ignore abort()
   const c = new AbortController(); let t;
@@ -1029,7 +1067,7 @@ function select(pc, quiet) {
   }
   current = pc;
   store.set('selected', pc.id);
-  $('#app').hidden = false; $('#needPair').hidden = true;
+  $('#app').hidden = false; $('#appNav').hidden = false; $('#needPair').hidden = true;
   $('#dropTitle').textContent = 'Enviar a ' + pc.name;
   renderDevices();
   setStatus(pc);
@@ -1097,7 +1135,11 @@ $('#pairForm').onsubmit = async e => {
 // ---------- install hint ----------
 function showInstallHint() {
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  $('#installCard').hidden = !(ios && !navigator.standalone && !store.get('installDismissed', false));
+  const android = /Android/i.test(navigator.userAgent);
+  const embeddedAndroid = !!window.AirPlayWinAndroid;
+  $('#installCard').hidden = embeddedAndroid || !((ios && !navigator.standalone) || (android && !window.matchMedia('(display-mode: standalone)').matches)) || store.get('installDismissed', false);
+  const copy = $('#installCard').querySelector('.install p');
+  if (android) copy.innerHTML = 'Abre el menú de Chrome y toca <b>Instalar aplicación</b> o <b>Añadir a pantalla de inicio</b> para tener AirPlayWin a mano.';
 }
 $('#installClose').onclick = () => { store.set('installDismissed', true); $('#installCard').hidden = true; };
 
@@ -1272,6 +1314,7 @@ async function loadControl() {
   try { allowed = !!(await (await fetchT(pc.url + '/api/info', {}, 3000)).json()).control; } catch {}
   if (pc !== current) return;
   $('#controlCard').hidden = !allowed;
+  $('#homeControl').hidden = !allowed;
   controlAllowed = allowed;
   updateOpenBtn();
 }
@@ -1538,10 +1581,18 @@ function renderMonitors() {
 }
 // live: JPEG frames over a WebSocket; each frame is acknowledged once shown (flow control)
 let liveWs = null, liveUrl = null, fpsCount = 0, fpsTimer = 0, shotControl = false;
+$('#streamProfile').value = store.get('streamProfile', 'balanced');
+$('#streamProfile').addEventListener('change', () => {
+  store.set('streamProfile', $('#streamProfile').value);
+  if (shotLive) startStream();
+});
 function startStream() {
   stopStream();
-  const w = Math.min(1920, Math.round(innerWidth * Math.min(devicePixelRatio || 1, 2)));
-  const url = `${current.url.replace(/^http/, 'ws')}/api/screen/live?i=${monIndex ?? 0}&w=${w}&t=${encodeURIComponent(current.token)}`;
+  const profile = store.get('streamProfile', 'balanced');
+  const limits = { smooth: 1280, balanced: 1920, sharp: 2560 };
+  const nativeWidth = monitors.find(m => m.i === monIndex)?.w || 2560;
+  const w = profile === 'max' ? nativeWidth : (limits[profile] || limits.balanced);
+  const url = `${current.url.replace(/^http/, 'ws')}/api/screen/live?i=${monIndex ?? 0}&w=${w}&q=${profile}&t=${encodeURIComponent(current.token)}`;
   let ws;
   try { ws = new WebSocket(url); } catch { return false; }
   ws.binaryType = 'blob';
@@ -1632,6 +1683,7 @@ $('#shotControl').onclick = () => setControl(!shotControl);
 setControl(false); shotControl = false;
 async function openScreen() {
   if (!current?.token) return;
+  window.AirPlayWinAndroid?.setLandscape?.(true);
   $('#screenTitle').textContent = 'Pantalla · ' + current.name;
   $('#screenView').hidden = false;
   document.body.style.overflow = 'hidden';
@@ -1649,9 +1701,10 @@ async function openScreen() {
 }
 $('#shotRefresh').innerHTML = svg('<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>', 18) + 'Actualizar';
 $('#shotOpen').innerHTML = svg('<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>', 18) + 'Completa';
+if (window.AirPlayWinAndroid) $('#shotOpen').target = '_self';
 $('#shotRefresh').onclick = loadShot;
 $('#shotLive').onclick = () => setLive(!shotLive);
-$('#screenClose').onclick = () => { setControl(false); setLive(false); $('#screenView').hidden = true; document.body.style.overflow = ''; };
+$('#screenClose').onclick = () => { setControl(false); setLive(false); $('#screenView').hidden = true; document.body.style.overflow = ''; window.AirPlayWinAndroid?.setLandscape?.(false); };
 $('#ctlGrid').appendChild(el('<button class="btn secondary" id="openScreen" type="button"></button>'));
 $('#openScreen').innerHTML = svg('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><circle cx="12" cy="10" r="2.5"/>', 20) + 'Ver pantalla';
 $('#openScreen').onclick = openScreen;

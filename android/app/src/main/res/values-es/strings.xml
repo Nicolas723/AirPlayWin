@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AirPlayWin</string>
+    <string name="tab_overview">Recibir AirPlay</string>
+    <string name="tab_control_pc">Controlar PC</string>
+    <string name="control_pc_title">Controlar el PC</string>
+    <string name="control_pc_description">Conéctate a AirPlayWin en el PC para compartir archivos, cambiar el audio, usar el touchpad y ver su pantalla.</string>
+    <string name="control_pc_open">Abrir control del PC</string>
+    <string name="control_pc_scan_hint">Escanea el código QR de AirPlayWin en el PC o escribe su dirección local.</string>
+    <string name="control_pc_scan">Escanear QR de AirPlayWin</string>
+    <string name="control_pc_scan_prompt">Escanea el código QR de AirPlayWin en el PC</string>
+    <string name="control_pc_invalid_url">Escribe una dirección local de AirPlayWin</string>
+</resources>

@@ -81,6 +81,14 @@ Envía fotos, vídeos y archivos entre el iPhone y el PC, y comparte el portapap
 
 Desde entonces abre **AirPlayWin** desde su icono, como una app: no hace falta volver a escanear.
 
+### Android
+
+Instala `AirPlayWin-1.4.2-android.apk` desde [Releases](https://github.com/Nicolas723/AirPlayWin/releases/latest). La app convierte el móvil o televisor Android en un receptor AirPlay para duplicación, música y vídeo. Con el iPhone y Android en la misma Wi-Fi, elige **AirPlayWin** en *Centro de control → Duplicar pantalla*.
+
+La sección **Controlar PC** abre la interfaz web de AirPlayWin para enviar archivos, controlar el PC y ver su pantalla. Toca **Escanear QR de AirPlayWin** y apunta al QR que muestra la ventana de Windows. Al abrir **Ver pantalla**, el APK fija la orientación horizontal; al cerrar esa vista, restaura la orientación anterior. Permite los permisos de cámara y dispositivos cercanos cuando Android los solicite.
+
+El APK también puede controlar el PC desde una dirección de Tailscale HTTPS. El receptor AirPlay requiere que ambos dispositivos estén en la misma red local. El contenido protegido por DRM no se puede recibir.
+
 ### Usarla
 
 - **Enviar a:** arriba aparecen los PCs con AirPlayWin de tu red. Toca el que quieras.
@@ -156,8 +164,8 @@ En **Controlar el PC → Ratón y teclado** el iPhone se convierte en touchpad:
 
 ### Ver la pantalla del PC
 
-**Controlar el PC → Ver pantalla** muestra la pantalla del PC en el iPhone. Si tienes varios monitores, elige cuál arriba.
-- **En directo**: duplica la pantalla del PC en el iPhone (hasta ~15 imágenes por segundo; arriba a la derecha ves los fps).
+**Controlar el PC → Ver pantalla** muestra la pantalla del PC en el móvil. Si tienes varios monitores, elige cuál arriba.
+- **En directo**: elige **Fluida** para priorizar los fps, **Equilibrada** para el uso general, **Nítida** para priorizar resolución o **Máximo** para enviar a resolución nativa del monitor sin un tope artificial de fps. En Máximo, el rendimiento dependerá del PC, el móvil y la red; arriba a la derecha ves los fps reales. En el APK de Android, esta vista bloquea la orientación en horizontal y la restaura al salir.
 - **Controlar**: con el directo activo, **toca** la imagen para hacer clic en ese punto, **arrastra** para arrastrar y **mantén pulsado** para el clic derecho. Para escribir, usa *Ratón y teclado*.
 - **Completa**: abre una captura a máxima resolución para hacer zoom o guardarla (mantén pulsada la imagen → *Guardar en Fotos*).
 
@@ -304,7 +312,7 @@ Abre **Más ajustes…** en la ventana principal.
 
 **¿Puedo adelantar la canción desde el PC?** No: iOS rechaza esa orden desde receptores AirPlay. Sí puedes pausar, saltar y cambiar el volumen.
 
-**¿Funciona con Android?** No, AirPlay es de Apple (iPhone, iPad y Mac).
+**¿Funciona con Android?** La app web de AirPlayWin sí funciona en Android para compartir archivos y controlar el PC. La duplicación AirPlay de Android al PC no está disponible: Android no usa AirPlay.
 
 **¿Es gratis?** Sí, y de código abierto (GPL-3.0). Sin límites de tiempo ni suscripciones.
 

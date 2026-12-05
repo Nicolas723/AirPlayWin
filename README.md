@@ -28,7 +28,8 @@
 - **File sharing app** — scan the QR code once and add the web app to your iPhone home screen. From then on it opens like an app, lists every AirPlayWin PC on your network and sends photos, videos or any file to the one you pick (other PCs pair with a 6-digit code). Files you drop into the PC app can be downloaded too.
 - **Share sheet Shortcut** — send from *Share* in Photos or Files without opening the app (guided setup with one-tap copy).
 - **Shared clipboard** — send text and links between iPhone and PC from the same web page, and open links in the PC's browser.
-- **Remote control for the PC** — from the same iPhone app: see what the PC is playing (artwork, ⏮ ⏯ ⏭), switch audio outputs live, per-app volume, a touchpad + keyboard, a presentation remote, power controls with a sleep timer, live PC status, and **the PC screen mirrored to the iPhone** (~15 fps) with touch control. Plus a Stream Deck-style **action pad**, open **windows**, a **task manager**, a full **file explorer**, monitor **brightness** and a warm-light filter, **images** on the shared clipboard and **push notifications** (download finished, power timer, PC started, low battery).
+- **Remote control for the PC** — from the iPhone/Android companion interface: see what the PC is playing (artwork, ⏮ ⏯ ⏭), switch audio outputs live, per-app volume, a touchpad + keyboard, a presentation remote, power controls with a sleep timer, live PC status, and **the PC screen mirrored to the phone** with touch control. Choose Fluida/Equilibrada/Nítida or Máximo (native monitor resolution, no artificial FPS cap). Plus a Stream Deck-style **action pad**, open **windows**, a **task manager**, a full **file explorer**, monitor **brightness** and a warm-light filter, **images** on the shared clipboard and **push notifications** (download finished, power timer, PC started, low battery).
+- **Android app** — receive iPhone/iPad AirPlay screen mirroring, music and video on an Android phone or TV; scan the Windows app's QR to control that PC from the same APK. The native Android screen view can lock to landscape. Download `AirPlayWin-1.4.2-android.apk` from [Releases](https://github.com/Nicolas723/AirPlayWin/releases/latest). DRM-protected video remains unavailable.
 - **Use it away from home** — optional **Tailscale** integration installed from the app itself (official installer, signature verified): a private network between your own devices, nothing exposed to the internet, with optional HTTPS.
 - **Gallery** — photos and videos from the Photos app are shown on the PC (via mirroring).
 - **Privacy & security** — everything stays on your local network; optional one-time PIN for new devices; per-session key for the file page.
@@ -53,6 +54,7 @@
    - **Screen:** Control Center → *Screen Mirroring* → **AirPlay-PC**
    - **Music:** tap the AirPlay icon in any music app → **AirPlay-PC**
    - **Files:** scan the QR code in AirPlayWin once, then *Share → Add to Home Screen*
+4. On Android, install `AirPlayWin-1.4.2-android.apk` from the [latest release](https://github.com/Nicolas723/AirPlayWin/releases/latest). Allow nearby-device access, then choose **AirPlayWin** from the iPhone's *Screen Mirroring* list. Open **Control PC** in the APK and scan the QR shown in the Windows app to use its remote-control page.
 
 **Requirements:** Windows 10 version 2004 (build 19041) or later, x64. A GPU with H.264 hardware decoding is recommended.
 
@@ -86,6 +88,7 @@ AirPlayWin is a native C/C++ AirPlay core embedded in a modern C# / WPF desktop 
 - **Windows integration** — System Media Transport Controls (media flyout + keys), custom `WindowChrome` title bar, tray, per-user autostart.
 - **Embedded web app** — Kestrel server with a per-session key, streaming uploads, path-traversal-safe downloads, shared clipboard and a responsive light/dark page.
 - **PC remote over the LAN** — Windows Core Audio (incl. the undocumented `IPolicyConfig` to change the default output), live `wasapi2sink` device switching inside the running GStreamer pipeline, GSMTC media sessions, `SendInput` over a WebSocket touchpad, and a flow-controlled JPEG screen stream captured on a per-monitor-DPI-aware thread.
+- **Android receiver** — native UxPlay AirPlay/RAOP service, Android MediaCodec video/audio decoding, and a QR-linked WebView for Windows PC control. The Android receiver derives from [android-airplay-server](https://github.com/jqssun/android-airplay-server); component licenses and notices are in [`android/`](android/).
 - **Self-contained packaging** — a script resolves the transitive DLL closure of the GStreamer plugins actually used (~180 MB instead of a full GStreamer install) and builds an Inno Setup installer with the firewall rule.
 
 ```
@@ -98,6 +101,16 @@ iPhone ──AirPlay──► airplay_core.dll   C/C++ · UxPlay (patched) · GS
 ## 🧑‍💻 Build from source
 
 Requirements: [MSYS2](https://www.msys2.org/) at `C:\msys64`, [.NET 10 SDK](https://dotnet.microsoft.com/), Python 3 and (for the installer) [Inno Setup 6](https://jrsoftware.org/isinfo.php).
+
+To build the Android APK, install JDK 17 and Android SDK API 37 with NDK 27 and CMake 3.22, then run:
+
+```powershell
+git submodule update --init --recursive
+cd android
+.\gradlew.bat assembleRelease
+```
+
+The APK is under `android/app/build/outputs/apk/release/`. Release builds are signed with the private key configured in the ignored `android/local.properties`; keep that key for future app updates.
 
 ```bash
 # 1. MSYS2 packages (UCRT64 shell)

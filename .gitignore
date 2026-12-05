@@ -15,3 +15,11 @@ third_party/UxPlay/
 
 # paquetes generados
 dist/
+
+# Android build outputs and private signing material
+android/.gradle/
+android/local.properties
+android/app/build/
+android/app/.cxx/
+android/**/*.jks
+android/**/*.keystore
