@@ -10,7 +10,7 @@
 <p align="center">
   <a href="https://github.com/Nicolas723/AirPlayWin/releases/latest"><img src="https://img.shields.io/github/v/release/Nicolas723/AirPlayWin?label=download&color=e5484d" alt="Latest release"></a>
   <a href="https://github.com/Nicolas723/AirPlayWin/releases"><img src="https://img.shields.io/github/downloads/Nicolas723/AirPlayWin/total?color=0a0a0a" alt="Downloads"></a>
-  <img src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0a0a0a" alt="Windows 10 | 11">
+  <img src="https://img.shields.io/badge/platform-Windows%20%2B%20Android-0a0a0a" alt="Windows and Android">
   <img src="https://img.shields.io/badge/.NET-10-512bd4" alt=".NET 10">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/Nicolas723/AirPlayWin?color=0a0a0a" alt="License GPL-3.0"></a>
 </p>
@@ -28,7 +28,7 @@
 - **File sharing app** — scan the QR code once and add the web app to your iPhone home screen. From then on it opens like an app, lists every AirPlayWin PC on your network and sends photos, videos or any file to the one you pick (other PCs pair with a 6-digit code). Files you drop into the PC app can be downloaded too.
 - **Share sheet Shortcut** — send from *Share* in Photos or Files without opening the app (guided setup with one-tap copy).
 - **Shared clipboard** — send text and links between iPhone and PC from the same web page, and open links in the PC's browser.
-- **Remote control for the PC** — from the iPhone/Android companion interface: see what the PC is playing (artwork, ⏮ ⏯ ⏭), switch audio outputs live, per-app volume, a touchpad + keyboard, a presentation remote, power controls with a sleep timer, live PC status, and **the PC screen mirrored to the phone** with touch control. Choose Fluida/Equilibrada/Nítida or Máximo (native monitor resolution, no artificial FPS cap). Plus a Stream Deck-style **action pad**, open **windows**, a **task manager**, a full **file explorer**, monitor **brightness** and a warm-light filter, **images** on the shared clipboard and **push notifications** (download finished, power timer, PC started, low battery).
+- **Mobile companion** — four clear sections: Home, Files, Control and PC. From Control, manage PC audio and media, use the touchpad and keyboard, present, control power, and view the PC screen with touch. Choose Smooth, Balanced, Sharp or Maximum (native monitor resolution, with no artificial FPS cap).
 - **Android app** — receive iPhone/iPad AirPlay screen mirroring, music and video on an Android phone or TV; scan the Windows app's QR to control that PC from the same APK. The native Android screen view can lock to landscape. Download `AirPlayWin-1.4.2-android.apk` from [Releases](https://github.com/Nicolas723/AirPlayWin/releases/latest). DRM-protected video remains unavailable.
 - **Use it away from home** — optional **Tailscale** integration installed from the app itself (official installer, signature verified): a private network between your own devices, nothing exposed to the internet, with optional HTTPS.
 - **Gallery** — photos and videos from the Photos app are shown on the PC (via mirroring).
@@ -36,13 +36,8 @@
 - **Automatic updates** — new versions download in the background, are verified (SHA-256) and install themselves.
 - **Quality of life** — system tray, start with Windows, audio output selection, recent activity.
 
-<p align="center">
-  <img src="docs/screenshots/web-dark.png" width="250" alt="File sharing page on the iPhone (dark)">
-  &nbsp;
-  <img src="docs/screenshots/web-light.png" width="250" alt="File sharing page on the iPhone (light)">
-  &nbsp;
-  <img src="docs/screenshots/settings.png" width="290" alt="Settings">
-</p>
+<p align="center"><img src="docs/screenshots/mobile-home.png" width="330" alt="AirPlayWin mobile companion with Home, Files, Control and PC tabs"></p>
+<p align="center"><em>The mobile companion keeps file sharing and PC controls in separate tabs.</em></p>
 
 ## 📥 Download & install
 
@@ -54,7 +49,7 @@
    - **Screen:** Control Center → *Screen Mirroring* → **AirPlay-PC**
    - **Music:** tap the AirPlay icon in any music app → **AirPlay-PC**
    - **Files:** scan the QR code in AirPlayWin once, then *Share → Add to Home Screen*
-4. On Android, install `AirPlayWin-1.4.2-android.apk` from the [latest release](https://github.com/Nicolas723/AirPlayWin/releases/latest). Allow nearby-device access, then choose **AirPlayWin** from the iPhone's *Screen Mirroring* list. Open **Control PC** in the APK and scan the QR shown in the Windows app to use its remote-control page.
+4. On Android 7 or later, install `AirPlayWin-1.4.2-android.apk` from the [latest release](https://github.com/Nicolas723/AirPlayWin/releases/latest). On the iPhone, choose **AirPlayWin** from *Screen Mirroring*. To control the Windows PC, open **Control PC** in the APK and scan the QR shown in the Windows app.
 
 **Requirements:** Windows 10 version 2004 (build 19041) or later, x64. A GPU with H.264 hardware decoding is recommended.
 
