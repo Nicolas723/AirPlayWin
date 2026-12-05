@@ -31,7 +31,7 @@ import java.net.InetAddress
 class RemoteControlActivity : ComponentActivity() {
     private lateinit var urlInput: EditText
     private lateinit var webView: WebView
-    private lateinit var landing: View
+    private lateinit var landing: LinearLayout
     private var orientationLocked = false
     private var trustedHost: String? = null
 
