@@ -53,4 +53,9 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           apk="AirPlayWin-${version}-android.apk"
           cp android/app/build/outputs/apk/release/app-release.apk "$apk"
-          gh release upload "$GITHUB_REF_NAME" "$apk" --repo "$GITHUB_REPOSITORY" --clobber
+          mkdir -p "$RUNNER_TEMP/release-assets"
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/release-assets"
+          cp "$apk" "$RUNNER_TEMP/release-assets/"
+          cd "$RUNNER_TEMP/release-assets"
+          sha256sum AirPlayWin-* > SHA256SUMS.txt
+          gh release upload "$GITHUB_REF_NAME" "$apk" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
