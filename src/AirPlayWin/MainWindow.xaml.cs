@@ -708,7 +708,22 @@ public partial class MainWindow : Window
         Activate();
         Topmost = true;   // reliable foreground without stealing permanently
         Topmost = false;
-        NativeWin.SetForegroundWindow(hwnd);
+        if (!NativeWin.SetForegroundWindow(hwnd) || NativeWin.GetForegroundWindow() != hwnd)
+        {
+            // Windows refuses foreground changes from a background process unless there was recent input:
+            // a synthetic Alt tap counts as input (same trick as the "Windows" remote)
+            PcInput.TapAlt();
+            if (!NativeWin.SetForegroundWindow(hwnd) || NativeWin.GetForegroundWindow() != hwnd)
+            {
+                // last resort: share the input state of the window in front for a moment, then take the focus
+                IntPtr fg = NativeWin.GetForegroundWindow();
+                uint fgThread = NativeWin.GetWindowThreadProcessId(fg, out _), me = NativeWin.GetCurrentThreadId();
+                bool attached = fgThread != 0 && fgThread != me && NativeWin.AttachThreadInput(me, fgThread, true);
+                NativeWin.BringWindowToTop(hwnd);
+                NativeWin.SetForegroundWindow(hwnd);
+                if (attached) NativeWin.AttachThreadInput(me, fgThread, false);
+            }
+        }
         Focus();
     }
 
@@ -750,6 +765,11 @@ public partial class MainWindow : Window
         [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
         [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
         [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+        [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
+        [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool attach);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);
         [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
         [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern IntPtr MonitorFromRect(ref RECT r, uint flags);
         [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool GetMonitorInfo(IntPtr mon, ref MONITORINFO info);
