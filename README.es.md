@@ -28,15 +28,37 @@
 - **App para compartir archivos** — escanea el QR una sola vez y añade la web app a la pantalla de inicio del iPhone. Desde entonces se abre como una app, muestra todos los PCs con AirPlayWin de tu red y envía fotos, vídeos o cualquier archivo al que elijas (otros PCs se vinculan con un código de 6 dígitos). También puedes descargar lo que arrastres a la app del PC.
 - **Atajo para «Compartir»** — envía desde *Compartir* en Fotos o Archivos sin abrir la app (configuración guiada y copia con un toque).
 - **Portapapeles compartido** — pasa textos y enlaces entre iPhone y PC desde la misma página, y abre enlaces en el navegador del PC.
-- **Interfaz móvil complementaria** — cuatro pestañas: Inicio · Control · Archivos · Más. Inicio reúne tus accesos rápidos fijados y lo que suena; Control tiene el touchpad y el teclado, la pantalla del PC en directo con control táctil, las presentaciones y la botonera de acciones; Archivos envía y recibe archivos; Más lista todas las funciones (audio, energía, ventanas, tareas…) con un buscador. Elige Fluida, Equilibrada, Nítida o Máximo (resolución nativa del monitor, sin tope artificial de FPS).
-- **Accesos rápidos desde el móvil** — fija en Inicio Sonido, Micrófono, Clip 30 s (Xbox Game Bar), Captura, Bloquear, Mantener despierto y más; busca cualquier función desde *Más*; mira las últimas capturas y las carpetas del PC desde Archivos.
+- **Interfaz móvil** — cuatro pestañas: Inicio, Control, Archivos y Más. Inicio muestra los accesos fijados y lo que suena; Control incluye touchpad, teclado, pantalla en directo con control táctil, presentaciones y botonera; Archivos reúne transferencias, portapapeles, últimas capturas y carpetas del PC; Más lista las funciones con buscador. La transmisión de pantalla ofrece Fluida, Equilibrada, Nítida y Máximo (resolución nativa del monitor, sin límite artificial de FPS).
+- **Acciones de un toque** — silenciar el sonido o el micrófono predeterminado del PC, guardar un clip de 30 s con Xbox Game Bar, hacer una captura, bloquear Windows o mantener despierto el PC. Fija en Inicio las que más uses.
+- **Ventana rediseñada del PC** — busca funciones con Ctrl+K y configura la barra rápida desde los resultados; Ctrl+Alt+M alterna el micrófono aunque AirPlayWin no tenga el foco. La columna Actividad, plegable, reúne eventos y archivos recientes; Ajustes se abre en un panel lateral. Al duplicar, la barra flotante aparece al pasar el cursor o pulsar F6 e incluye captura, grabación, pantalla completa, siempre encima y salir de pantalla completa; se oculta tras tres segundos sin uso.
 - **Elige la carpeta de instalación** — el instalador te deja escoger dónde se instala AirPlayWin; las actualizaciones silenciosas la reutilizan.
-- **App para Android** — recibe duplicación AirPlay, música y vídeo del iPhone/iPad en un móvil o televisor Android; escanea el QR de AirPlayWin para controlar el PC desde el mismo APK. Al ver la pantalla del PC, la app nativa puede fijar la orientación horizontal. Descarga `AirPlayWin-1.4.2-android.apk` desde [Releases](https://github.com/Nicolas723/AirPlayWin/releases/latest). El vídeo protegido con DRM no está disponible.
+- **App para Android** — convierte un móvil o televisor Android en receptor AirPlay para duplicación, música y vídeo del iPhone/iPad. La pantalla principal oscura muestra el estado del receptor y accesos a Controlar PC, pantalla completa y Ajustes, además de Sonando ahora. Desde Controlar PC, escanea el QR de Windows para usar el mando móvil. El contenido protegido por DRM sigue restringido por sus proveedores.
 - **Úsala fuera de casa** — integración opcional con **Tailscale** que se instala desde la propia app (instalador oficial con firma verificada): una red privada entre tus dispositivos, sin exponer nada a internet y con HTTPS opcional.
 - **Galería** — las fotos y vídeos de la app Fotos se ven en el PC (mediante duplicación).
 - **Privacidad y seguridad** — todo queda en tu red local; PIN opcional para dispositivos nuevos; clave única por sesión para la página de archivos.
 - **Actualizaciones automáticas** — las versiones nuevas se descargan en segundo plano, se verifican (SHA-256) y se instalan solas.
 - **Comodidad** — bandeja del sistema, iniciar con Windows, elegir salida de audio, actividad reciente.
+
+## Atajos de teclado
+
+| Atajo | Acción |
+|---|---|
+| `Ctrl+K` | Buscar funciones del PC y fijar o quitar accesos de la barra rápida |
+| `Ctrl+Alt+M` | Silenciar o activar el micrófono predeterminado, aunque AirPlayWin no tenga el foco |
+| `F6` | Mostrar la barra flotante de duplicación |
+| `F11` | Activar o salir de pantalla completa al duplicar (`Esc` para salir) |
+| `Ctrl+R` | Iniciar o detener la grabación de la pantalla duplicada |
+| `Ctrl+S` | Guardar una captura mientras duplicas |
+
+## Usar la app desde el móvil
+
+Escanea el QR de la ventana de Windows para abrir la app web móvil. En iPhone, añádela a la pantalla de inicio desde Safari. Tiene cuatro pestañas: **Inicio** (accesos fijados y Sonando ahora), **Control** (touchpad, pantalla en directo, presentaciones y acciones), **Archivos** (transferencias, portapapeles, últimas capturas y carpetas del PC) y **Más** (buscador de funciones). En Más, toca la estrella para fijar una función en Inicio; desde **Editar** puedes reordenar o quitar accesos. Se guardan por móvil y por PC.
+
+**Clip 30 s** pide a Xbox Game Bar que guarde los 30 segundos anteriores con `Win+Alt+G`; antes activa la grabación en segundo plano en **Configuración de Windows → Juegos → Capturas**. **Mantener despierto** está en Más y puedes fijarlo en Inicio; se desactiva al cerrar AirPlayWin.
+
+### App para Android
+
+El APK sirve tanto de receptor AirPlay como de mando para un PC con Windows. En la misma Wi-Fi, elige AirPlayWin en *Centro de control → Duplicar pantalla* para recibir duplicación, música o vídeo. Para controlar el PC, abre **Controlar PC** en el APK y escanea el QR de la app de Windows. La vista nativa de pantalla puede fijar la orientación horizontal. Las apps con DRM siguen restringidas por sus proveedores. Descarga el APK desde [Releases](https://github.com/Nicolas723/AirPlayWin/releases/latest).
 
 <p align="center"><img src="docs/screenshots/mobile-home.png" width="330" alt="Interfaz móvil de AirPlayWin: pestaña Inicio con los accesos rápidos fijados y las pestañas Inicio, Control, Archivos y Más"></p>
 <p align="center"><em>Inicio: los accesos rápidos fijados con su estado y lo que suena en el PC.</em></p>
@@ -51,7 +73,7 @@
    - **Pantalla:** Centro de control → *Duplicar pantalla* → **AirPlay-PC**
    - **Música:** icono de AirPlay en cualquier app de música → **AirPlay-PC**
    - **Archivos:** escanea una vez el QR de AirPlayWin y luego *Compartir → Añadir a pantalla de inicio*
-4. En Android 7 o posterior, instala `AirPlayWin-1.4.2-android.apk` desde la [última versión](https://github.com/Nicolas723/AirPlayWin/releases/latest). En el iPhone, elige **AirPlayWin** en *Duplicar pantalla*. Para controlar el PC con Windows, abre **Controlar PC** en el APK y escanea el QR de la app de Windows.
+4. En Android 7 o posterior, instala `AirPlayWin-1.5.0-android.apk` desde la [última versión](https://github.com/Nicolas723/AirPlayWin/releases/latest). En el iPhone, elige **AirPlayWin** en *Duplicar pantalla*. Para controlar el PC con Windows, abre **Controlar PC** en el APK y escanea el QR de la app de Windows.
 
 **Requisitos:** Windows 10 versión 2004 (compilación 19041) o posterior, x64. Se recomienda una GPU con decodificación H.264 por hardware.
 

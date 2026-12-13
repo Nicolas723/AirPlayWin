@@ -7,16 +7,16 @@ Guía completa para instalar, configurar y sacar partido a AirPlayWin. Si algo n
 **Contenido**
 1. [Instalación](#instalación)
 2. [Primeros pasos](#primeros-pasos)
-3. [Duplicar la pantalla](#duplicar-la-pantalla)
-4. [Música y audio](#música-y-audio)
-5. [App de archivos en el iPhone](#app-de-archivos-en-el-iphone)
-6. [Atajo de iOS: enviar desde «Compartir»](#atajo)
-7. [Ajustes](#ajustes)
-8. [Seguridad y privacidad](#seguridad-y-privacidad)
-9. [Solución de problemas](#solución-de-problemas)
-10. [Preguntas frecuentes](#preguntas-frecuentes)
-11. [Registros y reportar un error](#registros-y-reportar-un-error)
-
+3. [Ventana del PC y atajos](#ventana-del-pc-y-atajos-de-teclado)
+4. [Duplicar la pantalla](#duplicar-la-pantalla)
+5. [Música y audio](#música-y-audio)
+6. [App de archivos en el iPhone](#app-de-archivos-en-el-iphone)
+7. [Atajo de iOS: enviar desde «Compartir»](#atajo)
+8. [Ajustes](#ajustes)
+9. [Seguridad y privacidad](#seguridad-y-privacidad)
+10. [Solución de problemas](#solución-de-problemas)
+11. [Preguntas frecuentes](#preguntas-frecuentes)
+12. [Registros y reportar un error](#registros-y-reportar-un-error)
 ---
 
 ## Instalación
@@ -43,6 +43,21 @@ Descárgalos desde [Releases](https://github.com/Nicolas723/AirPlayWin/releases/
 3. Al cerrar la ventana, AirPlayWin **sigue funcionando en la bandeja del sistema** (junto al reloj). Para salir del todo: clic derecho en el icono → **Salir**.
 
 Puedes cambiar el nombre en **Nombre del receptor → Guardar y reiniciar**.
+
+## Ventana del PC y atajos de teclado
+
+La barra superior de la ventana reúne el estado del receptor, el buscador y una barra rápida configurable. Cuando está en reposo, la zona principal muestra el nombre del receptor, el QR para el móvil y el código de vinculación. **Actividad** reúne conexiones, acciones y archivos recientes; usa su botón para plegar o volver a abrir la columna. El botón del engranaje abre **Ajustes** en un panel lateral de la ventana, no en otra ventana.
+
+| Atajo | Acción |
+|---|---|
+| `Ctrl+K` | Abrir el buscador de funciones. Escribe para filtrar; usa ↑/↓ y Enter para elegir, o Esc para cerrar. El control de cada resultado permite fijarlo o quitarlo de la barra rápida. |
+| `Ctrl+Alt+M` | Silenciar o activar el micrófono predeterminado de Windows desde cualquier app. |
+| `F6` | Mostrar la barra flotante mientras duplicas. Incluye captura, grabación, pantalla completa, siempre encima y salir de pantalla completa; también puede aparecer al mover el cursor sobre el vídeo y se oculta tras tres segundos sin uso. |
+| `F11` | Activar o salir de pantalla completa al duplicar; Esc también sale. |
+| `Ctrl+R` | Iniciar o detener la grabación de la pantalla duplicada. |
+| `Ctrl+S` | Guardar una captura de la pantalla duplicada. |
+
+La barra rápida incluye inicialmente **Sonido, Micrófono, Clip 30 s, Captura y Grabar**. Abre el buscador con Ctrl+K y fija o quita comandos para personalizarla. El atajo global del micrófono puede no estar disponible si otra app ya registró esa combinación.
 
 ## Duplicar la pantalla
 
@@ -85,7 +100,7 @@ Desde entonces abre **AirPlayWin** desde su icono, como una app: no hace falta v
 
 ### Android
 
-Instala `AirPlayWin-1.4.2-android.apk` desde [Releases](https://github.com/Nicolas723/AirPlayWin/releases/latest). La app convierte el móvil o televisor Android en un receptor AirPlay para duplicación, música y vídeo. Con el iPhone y Android en la misma Wi-Fi, elige **AirPlayWin** en *Centro de control → Duplicar pantalla*.
+Instala `AirPlayWin-1.5.0-android.apk` desde [Releases](https://github.com/Nicolas723/AirPlayWin/releases/latest). La app convierte el móvil o televisor Android en un receptor AirPlay para duplicación, música y vídeo. Con el iPhone y Android en la misma Wi-Fi, elige **AirPlayWin** en *Centro de control → Duplicar pantalla*.
 
 La sección **Controlar PC** abre la interfaz web de AirPlayWin para enviar archivos, controlar el PC y ver su pantalla. Toca **Escanear QR de AirPlayWin** y apunta al QR que muestra la ventana de Windows. Al abrir **Ver pantalla**, el APK fija la orientación horizontal; al cerrar esa vista, restaura la orientación anterior. Permite los permisos de cámara y dispositivos cercanos cuando Android los solicite.
 
@@ -242,7 +257,7 @@ Con un Atajo, en Fotos o Archivos tocas **Compartir → Enviar al PC** y el arch
 ### 1. Copia los datos
 
 En la app de archivos del iPhone, elige el PC en **Enviar a** y toca **Más → Configurar Atajo**. Verás:
-- **URL**, por ejemplo `http://nykz-airplaywin.local:8090/api/upload`
+- **URL**, por ejemplo `http://airplaywin-pc.local:8090/api/upload`
 - **X-Token**, tu credencial para ese PC
 
 Cada uno tiene su botón **Copiar**. Tenlos a mano para el paso 2.
@@ -280,12 +295,12 @@ Selecciona fotos o archivos → **Compartir** → **Enviar al PC**. La primera v
 
 Con **Tailscale** (gratis) la app del iPhone funciona desde cualquier sitio: es una red privada entre tus propios dispositivos, así que **el PC no queda expuesto a internet**. Lo de AirPlay (duplicar pantalla y música) sigue siendo solo en la red local.
 
-1. En el PC: **Más ajustes → Acceso desde fuera → Instalar Tailscale**. AirPlayWin descarga el instalador oficial, comprueba su firma, lo instala (acepta el permiso de Windows) y abre el inicio de sesión. Inicia sesión con tu cuenta (Google, Microsoft, Apple…).
+1. En el PC: pulsa el engranaje de **Ajustes → Acceso desde fuera → Instalar Tailscale**. AirPlayWin descarga el instalador oficial, comprueba su firma, lo instala (acepta el permiso de Windows) y abre el inicio de sesión. Inicia sesión con tu cuenta (Google, Microsoft, Apple…).
 2. Instala **Tailscale** en el iPhone desde la App Store e inicia sesión con **la misma cuenta**.
-3. Con el iPhone ya vinculado en casa: en la app, **Más → Fuera de casa → Abrir la dirección remota**, y en Safari **Compartir → «Añadir a pantalla de inicio»**. También puedes escanear el **QR para el iPhone** de **Más ajustes → Acceso desde fuera** en el PC.
+3. Con el iPhone ya vinculado en casa: en la app, **Más → Fuera de casa → Abrir la dirección remota**, y en Safari **Compartir → «Añadir a pantalla de inicio»**. También puedes escanear el **QR para el iPhone** de **Ajustes → Acceso desde fuera** en el PC.
 4. Ese nuevo icono funciona en casa y fuera (con Tailscale activo en el iPhone).
 
-**HTTPS (opcional):** en **Más ajustes → Acceso desde fuera → Activar HTTPS** AirPlayWin se publica en `https://<tu-pc>.<tu-red>.ts.net`, solo dentro de tu red de Tailscale. Hace falta para las notificaciones en el iPhone. La primera vez Tailscale te pedirá activar HTTPS en su web (un clic).
+**HTTPS (opcional):** en **Ajustes → Acceso desde fuera → Activar HTTPS** AirPlayWin se publica en `https://<tu-pc>.<tu-red>.ts.net`, solo dentro de tu red de Tailscale. Hace falta para las notificaciones en el iPhone. La primera vez Tailscale te pedirá activar HTTPS en su web (un clic).
 
 ### Notificaciones en el iPhone
 
@@ -295,11 +310,11 @@ Con **Más → Notificaciones** el PC te avisa en el iPhone cuando:
 - el PC **se enciende** (AirPlayWin arrancó con Windows),
 - la **batería** de un portátil baja del 15 %.
 
-Requisitos de iOS: **HTTPS** (en el PC, *Más ajustes → Acceso desde fuera → Activar HTTPS*), la app **añadida a la pantalla de inicio** desde la dirección `https://…ts.net` y **iOS 16.4** o posterior. Luego toca **Activar** y **Enviar una prueba**. Las notificaciones viajan cifradas de extremo a extremo a través del servicio de notificaciones de Apple. **Revocar** dispositivos en el PC también las desactiva.
+Requisitos de iOS: **HTTPS** (en el PC, *Ajustes → Acceso desde fuera → Activar HTTPS*), la app **añadida a la pantalla de inicio** desde la dirección `https://…ts.net` y **iOS 16.4** o posterior. Luego toca **Activar** y **Enviar una prueba**. Las notificaciones viajan cifradas de extremo a extremo a través del servicio de notificaciones de Apple. **Revocar** dispositivos en el PC también las desactiva.
 
 ## Ajustes
 
-Abre **Más ajustes…** en la ventana principal.
+Pulsa el engranaje de **Ajustes** en la barra superior. Se abre un panel lateral dentro de la ventana principal.
 
 | Ajuste | Qué hace |
 |---|---|

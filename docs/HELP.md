@@ -7,16 +7,16 @@ A complete guide to installing, setting up and getting the most out of AirPlayWi
 **Contents**
 1. [Installation](#installation)
 2. [Getting started](#getting-started)
-3. [Screen mirroring](#screen-mirroring)
-4. [Music & audio](#music--audio)
-5. [File sharing app on the iPhone](#file-sharing-app-on-the-iphone)
-6. [iOS Shortcut: send from the Share sheet](#shortcut)
-7. [Settings](#settings)
-8. [Security & privacy](#security--privacy)
-9. [Troubleshooting](#troubleshooting)
-10. [FAQ](#faq)
-11. [Logs & bug reports](#logs--bug-reports)
-
+3. [PC window and keyboard shortcuts](#the-redesigned-pc-window-and-keyboard-shortcuts)
+4. [Screen mirroring](#screen-mirroring)
+5. [Music & audio](#music--audio)
+6. [File sharing app on the iPhone](#file-sharing-app-on-the-iphone)
+7. [iOS Shortcut: send from the Share sheet](#shortcut)
+8. [Settings](#settings)
+9. [Security & privacy](#security--privacy)
+10. [Troubleshooting](#troubleshooting)
+11. [FAQ](#faq)
+12. [Logs & bug reports](#logs--bug-reports)
 ---
 
 ## Installation
@@ -43,6 +43,21 @@ Download them from [Releases](https://github.com/Nicolas723/AirPlayWin/releases/
 3. Closing the window keeps AirPlayWin **running in the system tray**. To quit: right-click the tray icon → **Exit**.
 
 Rename the receiver under **Receiver name → Save and restart**.
+
+## The redesigned PC window and keyboard shortcuts
+
+The main window puts receiver status and search in the top bar, with a configurable quick bar beside them. When idle, the main area shows the receiver name, mobile QR code and pairing code. **Activity** combines recent connections, actions and files; use its fold button to collapse or reopen the column. The gear button opens **Settings** in a right-side panel inside the main window, not a separate window.
+
+| Shortcut | Action |
+|---|---|
+| `Ctrl+K` | Open function search. Type to filter; use Up/Down and Enter to choose a result, or Esc to close. Each result's pin control adds or removes it from the quick bar. |
+| `Ctrl+Alt+M` | Toggle the default Windows microphone from anywhere. |
+| `F6` | Show the floating toolbar while mirroring. It has screenshot, recording, full-screen, always-on-top and exit-full-screen controls; it can also appear when the pointer moves over the video and hides after three seconds without use. |
+| `F11` | Toggle full screen while mirroring; Esc exits. |
+| `Ctrl+R` | Start or stop recording the mirrored screen. |
+| `Ctrl+S` | Save a screenshot of the mirrored screen. |
+
+The quick bar starts with **Sound, Microphone, 30 s clip, Screenshot and Record**. Open search with Ctrl+K and pin or unpin commands to customize it. The global microphone shortcut may be unavailable if another app has registered the same key combination.
 
 ## Screen mirroring
 
@@ -234,7 +249,7 @@ With a Shortcut you can tap **Share → Send to PC** in Photos or Files without 
 ### 1. Copy the values
 
 In the iPhone file app, pick the PC in **Send to** and tap **More → Set up Shortcut** (*Configurar Atajo*). You'll get:
-- **URL**, e.g. `http://nykz-airplaywin.local:8090/api/upload`
+- **URL**, e.g. `http://airplaywin-pc.local:8090/api/upload`
 - **X-Token**, your credential for that PC
 
 ### 2. Create the Shortcut
@@ -266,12 +281,12 @@ Select photos/files → **Share** → **Send to PC**. The first time, iOS asks p
 
 With **Tailscale** (free) the iPhone app works from anywhere: it is a private network between your own devices, so **the PC is not exposed to the internet**. AirPlay itself (mirroring and music) stays local-network only.
 
-1. On the PC: **More settings → Remote access → Instalar Tailscale**. AirPlayWin downloads the official installer, checks its signature, installs it (accept the Windows prompt) and opens the sign-in. Sign in with your account (Google, Microsoft, Apple…).
+1. On the PC: **Settings → Remote access → Install Tailscale**. AirPlayWin downloads the official installer, checks its signature, installs it (accept the Windows prompt) and opens the sign-in. Sign in with your account (Google, Microsoft, Apple…).
 2. Install **Tailscale** on the iPhone from the App Store and sign in with **the same account**.
-3. With the iPhone already paired at home: in the app, **Más → Fuera de casa → Abrir la dirección remota**, then in Safari **Share → Add to Home Screen**. You can also scan the **QR para el iPhone** from **More settings → Remote access** on the PC.
+3. With the iPhone already paired at home: in the app, **More → Remote access → Open remote address**, then in Safari **Share → Add to Home Screen**. You can also scan the **QR for iPhone** from **Settings → Remote access** on the PC.
 4. That new icon works at home and away (with Tailscale on in the iPhone).
 
-**HTTPS (optional):** **More settings → Remote access → Activar HTTPS** publishes AirPlayWin at `https://<your-pc>.<your-tailnet>.ts.net`, only inside your Tailscale network. It is required for notifications on the iPhone. The first time, Tailscale asks you to enable HTTPS on its website (one click).
+**HTTPS (optional):** **Settings → Remote access → Enable HTTPS** publishes AirPlayWin at `https://<your-pc>.<your-tailnet>.ts.net`, only inside your Tailscale network. It is required for notifications on the iPhone. The first time, Tailscale asks you to enable HTTPS on its website (one click).
 
 ### Notifications on the iPhone
 
@@ -281,11 +296,11 @@ With **Más → Notificaciones** the PC notifies the iPhone when:
 - the PC **starts** (AirPlayWin launched with Windows),
 - a laptop's **battery** drops below 15 %.
 
-iOS requirements: **HTTPS** (on the PC, *More settings → Remote access → Activar HTTPS*), the app **added to the home screen** from the `https://…ts.net` address, and **iOS 16.4** or later. Then tap **Activar** and **Enviar una prueba**. Notifications are end-to-end encrypted and travel through Apple's push service. **Revoking** devices on the PC turns them off too.
+iOS requirements: **HTTPS** (on the PC, *Settings → Remote access → Enable HTTPS*), the app **added to the home screen** from the `https://…ts.net` address, and **iOS 16.4** or later. Then tap **Activar** and **Enviar una prueba**. Notifications are end-to-end encrypted and travel through Apple's push service. **Revoking** devices on the PC turns them off too.
 
 ## Settings
 
-Open **More settings…** in the main window.
+Click the **Settings** gear in the top bar. Settings opens in a side panel inside the main window.
 
 | Setting | What it does |
 |---|---|
