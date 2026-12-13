@@ -25,6 +25,24 @@ public partial class MirrorToolbar : Window
     public event Action<bool>? LeaveRequested;
     /// <summary>A button was used: the idle count starts again.</summary>
     public event Action? Used;
+    /// <summary>Ctrl+K with the keyboard in the bar: the owner leaves the bar and opens the palette.</summary>
+    public event Action? PaletteRequested;
+
+    /// <summary>Set by the owner when it closes for real. Until then a close (Alt+F4 with the keyboard in the bar, any
+    /// WM_CLOSE) only hides the bar: the owner keeps one window and shows it again.</summary>
+    public bool AllowClose { get; set; }
+
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        if (!AllowClose)
+        {
+            e.Cancel = true;
+            // like Esc: hide and give the keyboard back to the window; after the close is over (no Hide while closing)
+            Dispatcher.BeginInvoke(() => LeaveRequested?.Invoke(true));
+            return;
+        }
+        base.OnClosing(e);
+    }
 
     public MirrorToolbar() => InitializeComponent();
 
@@ -51,12 +69,12 @@ public partial class MirrorToolbar : Window
         AutomationProperties.SetName(RecordButton, s.Recording ? $"Detener la grabación ({s.RecordTime})" : "Grabar la pantalla");
 
         TopmostButton.IsChecked = s.Topmost;
-        TopmostIcon.Text = s.Topmost ? "" : "";   // Unpin / Pin
+        TopmostIcon.Text = s.Topmost ? "\uE77A" : "\uE718";   // Unpin / Pin
         TopmostBadge.Visibility = s.Topmost ? Visibility.Visible : Visibility.Collapsed;
         TopmostButton.ToolTip = s.Topmost ? "Dejar de mantener encima" : "Mantener siempre encima";
 
         FullscreenButton.IsChecked = s.Fullscreen;
-        FullscreenIcon.Text = s.Fullscreen ? "" : "";   // BackToWindow / FullScreen
+        FullscreenIcon.Text = s.Fullscreen ? "\uE73F" : "\uE740";   // BackToWindow / FullScreen
         FullscreenButton.ToolTip = s.Fullscreen ? "Salir de pantalla completa (Esc o F11)" : "Pantalla completa (F11)";
         AutomationProperties.SetName(FullscreenButton, s.Fullscreen ? "Salir de pantalla completa" : "Pantalla completa");
     }
@@ -97,6 +115,7 @@ public partial class MirrorToolbar : Window
             case Key.F11: Run(FullscreenRequested); break;
             case Key.S when mods == ModifierKeys.Control: Run(ScreenshotRequested); break;
             case Key.R when mods == ModifierKeys.Control && RecordButton.IsVisible: Run(RecordRequested); break;
+            case Key.K when mods == ModifierKeys.Control: PaletteRequested?.Invoke(); break;
             default:
                 Used?.Invoke();   // Tab, arrows...: still in use
                 return;

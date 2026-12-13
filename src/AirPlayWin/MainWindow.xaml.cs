@@ -130,6 +130,12 @@ public partial class MainWindow : Window
         SetUpSettingsPanel();
         SetUpMirrorToolbar();
         SizeChanged += (_, _) => FitToolbar();
+        // portrait mirroring + recording leaves the status no room for a word: hide it (REC says what's going on)
+        TopBar.LayoutUpdated += (_, _) =>
+        {
+            var vis = StatusColumn.ActualWidth >= 96 ? Visibility.Visible : Visibility.Hidden;
+            if (StatusPill.Visibility != vis) StatusPill.Visibility = vis;
+        };
         Loaded += OnLoaded;
         SourceInitialized += (_, _) =>
         {
@@ -194,13 +200,23 @@ public partial class MainWindow : Window
         }
         ShowShareStartup();
         _ = CheckForUpdatesAsync();
-        // test only: show the video area (the native window's plain grey placeholder) as if a phone were mirroring, so the
-        // floating bar can be checked without an iPhone. Normal runs never pass this flag.
-        if (Environment.GetCommandLineArgs().Contains(TestMirrorUiArg))
-            Dispatcher.BeginInvoke(() => OnMirrorStarted(new MirrorInfo(1170, 2532, "test")), System.Windows.Threading.DispatcherPriority.Loaded);
+#if DEBUG
+        // test only (Debug builds): show the video area (the native window's plain grey placeholder) as if a phone were
+        // mirroring, so the floating bar can be checked without an iPhone. Release builds don't know this flag.
+        // --test-recording-ui adds the recording state (title bar REC, the bar's stop button) without a stream to record
+        string[] args = Environment.GetCommandLineArgs();
+        if (args.Contains(TestMirrorUiArg))
+            Dispatcher.BeginInvoke(() =>
+            {
+                OnMirrorStarted(new MirrorInfo(1170, 2532, "test"));
+                if (args.Contains(TestRecordingUiArg)) OnRecordingChanged(true, Path.Combine(Path.GetTempPath(), "AirPlayWin UI test"));
+            }, System.Windows.Threading.DispatcherPriority.Loaded);
+#endif
     }
 
-    private const string TestMirrorUiArg = "--test-mirror-ui";
+#if DEBUG
+    private const string TestMirrorUiArg = "--test-mirror-ui", TestRecordingUiArg = "--test-recording-ui";
+#endif
 
     private PushTriggers? _pushTriggers;
 
@@ -486,7 +502,6 @@ public partial class MainWindow : Window
         LogActivity("\uEC15", "Duplicando pantalla", $"{_client?.Name ?? "iPhone"} · {m.Width}×{m.Height}", FeedTone.Live);
         _mirroring = true;
         ShowPanel(video: true);
-        FullscreenButton.Visibility = Visibility.Visible;
         SetStatus($"Duplicando pantalla{(_client is null ? "" : " de " + _client.Name)}  ·  {m.Width}×{m.Height}", "#3B82F6");
         if (_settings.ShowOnMirror) BringToFront();
         ShowToolbarOnce();
@@ -495,12 +510,11 @@ public partial class MainWindow : Window
     private void OnMirrorStopped()
     {
         SetMirrorTools(false, canRecord: false);
-        if (Topmost) TopmostButton_Click(this, new RoutedEventArgs());
+        if (Topmost) ToggleTopmost();
         RestoreWindowFit();
         if (_mirroring) LogActivity("\uE71A", "Duplicación finalizada");
         _mirroring = false;
         if (_fullscreen) ToggleFullscreen();
-        FullscreenButton.Visibility = Visibility.Collapsed;
         ShowPanel(video: false);
         SetStatus(_client is null ? "Esperando conexión" : $"Conectado: {_client.Name}", _client is null ? "#22C55E" : "#3B82F6");
     }
@@ -737,6 +751,9 @@ public partial class MainWindow : Window
         // the tool bar and «Actividad» would squeeze the iPhone-shaped window; Ctrl+K still works over the video
         CommandBar.Visibility = video ? Visibility.Collapsed : Visibility.Visible;
         SettingsCaptionButton.Visibility = video ? Visibility.Visible : Visibility.Collapsed;
+        // no room next to the iPhone-shaped video: «Ayuda» and the update pill wait (both are in Ctrl+K)
+        HelpCaptionButton.Visibility = video ? Visibility.Collapsed : Visibility.Visible;
+        UpdateButton.Visibility = _updateShown && !video ? Visibility.Visible : Visibility.Collapsed;
         ActivityColumn.Visibility = !video && !_settings.ActivityCollapsed ? Visibility.Visible : Visibility.Collapsed;
         AudioPanel.Visibility = !video && _audioOnly && _client is not null ? Visibility.Visible : Visibility.Collapsed;
         IdlePanel.Visibility = !video && AudioPanel.Visibility != Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
@@ -1027,6 +1044,7 @@ public partial class MainWindow : Window
         SearchButton.Width = w >= 1180 ? 280 : 244;   // 244: «Buscar funciones» + Ctrl K still fit
         SettingsLabel.Visibility = w >= 1040 ? Visibility.Visible : Visibility.Collapsed;
         SettingsButton.ToolTip = w >= 1040 ? "Ajustes de la app" : "Ajustes";
+        Wordmark.Visibility = w >= 500 ? Visibility.Visible : Visibility.Collapsed;   // portrait mirroring: the status gets the room
     }
 
     // ---------- Ctrl+K palette and quick bar ----------
@@ -1108,7 +1126,7 @@ public partial class MainWindow : Window
                     else SetStatus("No se pudo guardar la captura", "#EF4444");
                     break;
                 case "record":
-                    if (_recording || RecordButton.Visibility == Visibility.Visible) ToggleRecording();
+                    if (_recording || _canRecord) ToggleRecording();
                     else SetStatus("Se graba lo que se duplica: empieza a duplicar la pantalla del iPhone", "#F59E0B");
                     break;
                 case "fullscreen":
@@ -1116,7 +1134,7 @@ public partial class MainWindow : Window
                     else SetStatus("La pantalla completa es para el vídeo: empieza a duplicar la pantalla", "#F59E0B");
                     break;
                 case "topmost":
-                    TopmostButton_Click(this, new RoutedEventArgs());
+                    ToggleTopmost();
                     SetStatus(Topmost ? "La ventana se mantiene encima" : "La ventana ya no se mantiene encima", "#22C55E");
                     break;
                 case "clip-settings":
@@ -1215,9 +1233,7 @@ public partial class MainWindow : Window
         _recording = on;
         QuickBar.Refresh();
         RefreshToolbar();
-        RecordDot.Opacity = on ? 1 : 0;
-        RecordTime.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-        RecordButton.ToolTip = on ? "Detener grabación (Ctrl+R)" : "Grabar (Ctrl+R)";
+        RecordButton.Visibility = on ? Visibility.Visible : Visibility.Collapsed;   // the title bar keeps showing it while it lasts
         if (on)
         {
             _recordingBase = pathBase;
@@ -1248,8 +1264,6 @@ public partial class MainWindow : Window
         catch (IOException) { return null; }
     }
 
-    private void ScreenshotButton_Click(object sender, RoutedEventArgs e) => TakeScreenshot();
-
     private void TakeScreenshot()
     {
         if (Video.Visibility != Visibility.Visible) return;
@@ -1276,20 +1290,18 @@ public partial class MainWindow : Window
         }
     }
 
-    private void TopmostButton_Click(object sender, RoutedEventArgs e)
+    private void ToggleTopmost()
     {
         Topmost = !Topmost;
-        TopmostIcon.Text = Topmost ? "\uE77A" : "\uE718";
-        TopmostButton.ToolTip = Topmost ? "Dejar de mantener encima" : "Mantener siempre encima";
-        TopmostButton.Foreground = Topmost ? (Brush)FindResource("Accent") : (Brush)FindResource("Muted");
-        RefreshToolbar();
+        RefreshToolbar();   // its state shows on the floating bar (and the quick bar)
     }
+
+    /// <summary>Mirroring can be recorded; an AirPlay video (HLS) can't. The tools themselves are on the floating bar.</summary>
+    private bool _canRecord;
 
     private void SetMirrorTools(bool visible, bool canRecord)
     {
-        ScreenshotButton.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
-        RecordButton.Visibility = visible && canRecord ? Visibility.Visible : Visibility.Collapsed;
-        TopmostButton.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        _canRecord = visible && canRecord;
         RefreshToolbar();
     }
 
@@ -1372,8 +1384,8 @@ public partial class MainWindow : Window
         var t = new Controls.MirrorToolbar { Owner = this };
         // the window's own handlers: the bar only asks
         t.ScreenshotRequested += TakeScreenshot;
-        t.RecordRequested += () => { if (_recording || RecordButton.Visibility == Visibility.Visible) ToggleRecording(); };
-        t.TopmostRequested += () => TopmostButton_Click(this, new RoutedEventArgs());
+        t.RecordRequested += () => { if (_recording || _canRecord) ToggleRecording(); };
+        t.TopmostRequested += ToggleTopmost;
         t.FullscreenRequested += () =>
         {
             if (!_mirroring) return;
@@ -1390,6 +1402,14 @@ public partial class MainWindow : Window
             if (!IsKeyboardFocusWithin) Focus();
         };
         t.SizeChanged += (_, _) => PlaceToolbar();   // recording time shown / hidden, or its own DPI changed
+        t.PaletteRequested += () =>
+        {
+            HideToolbar();
+            Activate();
+            OpenPalette();
+        };
+        // safety net: a closed window can't be shown again, so a new one is made next time
+        t.Closed += (_, _) => { if (_toolbar == t) _toolbar = null; };
         _toolbar = t;
         RefreshToolbar();
         return t;
@@ -1399,7 +1419,7 @@ public partial class MainWindow : Window
     {
         if (_toolbar is null) return;
         _toolbar.SetState(new Controls.MirrorToolbarState(
-            CanRecord: _recording || RecordButton.Visibility == Visibility.Visible,   // same rule as the title bar button
+            CanRecord: _recording || _canRecord,
             Recording: _recording,
             RecordTime: _recording ? FormatTime((DateTime.UtcNow - _recordingSince).TotalSeconds) : "",
             Topmost: Topmost,
@@ -1499,10 +1519,11 @@ public partial class MainWindow : Window
     }
 
     /// <summary>While a screenshot of the video is copied from the screen, the bar on top of it is left out (it stays on
-    /// screen and keeps the keyboard). Windows 10 2004+; older systems just capture it.</summary>
+    /// screen and keeps the keyboard). WDA_EXCLUDEFROMCAPTURE needs Windows 10 2004 (build 19041); before that it acts like
+    /// WDA_MONITOR and would paint the bar black in the picture, so older builds skip it and the bar is captured.</summary>
     private IDisposable? ExcludeToolbarFromCapture()
     {
-        if (_toolbar is not { IsVisible: true } t) return null;
+        if (_toolbar is not { IsVisible: true } t || Environment.OSVersion.Version.Build < 19041) return null;
         IntPtr h = t.Handle;
         if (!NativeWin.SetWindowDisplayAffinity(h, NativeWin.WDA_EXCLUDEFROMCAPTURE)) return null;
         NativeWin.DwmFlush();   // let the compositor draw a frame without it
@@ -1538,7 +1559,6 @@ public partial class MainWindow : Window
         HidePin();
         _mirroring = true;
         ShowPanel(video: true);
-        FullscreenButton.Visibility = Visibility.Visible;
         SetMirrorTools(true, canRecord: false);
         SetStatus($"Reproduciendo vídeo{(_client is null ? "" : " de " + _client.Name)}", "#3B82F6");
         LogActivity("\uE714", "Reproduciendo vídeo", "Calidad completa", FeedTone.Live);
@@ -1603,11 +1623,14 @@ public partial class MainWindow : Window
         finally { _updateBusy = false; }
     }
 
+    private bool _updateShown;
+
     private void ShowUpdateButton(string text, string tooltip)
     {
         UpdateText.Text = text;
         UpdateButton.ToolTip = tooltip;
-        UpdateButton.Visibility = Visibility.Visible;
+        _updateShown = true;
+        UpdateButton.Visibility = Video.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private async void UpdateButton_Click(object sender, RoutedEventArgs e)
@@ -1631,8 +1654,6 @@ public partial class MainWindow : Window
             AppLinks.Open(_update.PageUrl);
     }
 
-    private void FullscreenButton_Click(object sender, RoutedEventArgs e) => ToggleFullscreen();
-
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (Palette.IsOpen) return;   // the palette handles its own keys (Esc closes it, not full screen)
@@ -1641,7 +1662,7 @@ public partial class MainWindow : Window
         if (e.Key == Key.F11 && _mirroring) { ToggleFullscreen(); e.Handled = true; }
         else if (e.Key == Key.F6 && Keyboard.Modifiers == ModifierKeys.None && Video.Visibility == Visibility.Visible) { FocusToolbar(); e.Handled = true; }
         else if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control && _mirroring) { TakeScreenshot(); e.Handled = true; }
-        else if (e.Key == Key.R && Keyboard.Modifiers == ModifierKeys.Control && RecordButton.Visibility == Visibility.Visible) { ToggleRecording(); e.Handled = true; }
+        else if (e.Key == Key.R && Keyboard.Modifiers == ModifierKeys.Control && (_recording || _canRecord)) { ToggleRecording(); e.Handled = true; }
         else if (e.Key == Key.Escape && _fullscreen) { ToggleFullscreen(); e.Handled = true; }
     }
 
@@ -1655,6 +1676,7 @@ public partial class MainWindow : Window
             ((App)Application.Current).NotifyHiddenToTray();
             return;
         }
+        if (_toolbar is not null) _toolbar.AllowClose = true;   // closing for real: the bar goes with this window
         base.OnClosing(e);
     }
 

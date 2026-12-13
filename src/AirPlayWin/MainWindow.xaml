@@ -71,58 +71,57 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- ===== title bar: logo + status, window controls (hidden in full screen) ===== -->
+        <!-- ===== title bar: logo + status, window controls (hidden in full screen). Three columns, so a narrow window
+             (portrait mirroring is ~363 DIP) trims the status instead of piling the buttons over the logo ===== -->
         <Grid x:Name="TopBar" Grid.Row="0" Height="44" Background="{StaticResource Bg}">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition x:Name="StatusColumn" Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
                 <Image Source="{StaticResource LogoImage}" Width="22" Height="22"/>
-                <TextBlock Text="AirPlayWin" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,12,0"/>
-                <!-- status: the dot is green when online/connected, amber for warnings, red for errors and recording;
-                     the text always says it too -->
-                <Border x:Name="StatusPill" Background="{StaticResource Surface}" CornerRadius="13" Height="26" Padding="10,0,12,0"
-                        VerticalAlignment="Center">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="{StaticResource StatusUnknown}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                        <TextBlock x:Name="StatusText" Text="Iniciando…" FontSize="12.5" Foreground="{StaticResource Muted}"
-                                   VerticalAlignment="Center" MaxWidth="380" TextTrimming="CharacterEllipsis"/>
-                    </StackPanel>
-                </Border>
+                <!-- collapsed in narrow windows (FitToolbar) -->
+                <TextBlock x:Name="Wordmark" Text="AirPlayWin" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,0"/>
             </StackPanel>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <!-- status: the dot is green when online/connected, amber for warnings, red for errors and recording;
+                 the text always says it too, trimmed with an ellipsis to the room left -->
+            <Border x:Name="StatusPill" Grid.Column="1" Background="{StaticResource Surface}" CornerRadius="13" Height="26" Padding="10,0,12,0"
+                    VerticalAlignment="Center" HorizontalAlignment="Left" Margin="12,0,8,0">
+                <DockPanel VerticalAlignment="Center">
+                    <Ellipse x:Name="StatusDot" DockPanel.Dock="Left" Width="8" Height="8" Fill="{StaticResource StatusUnknown}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBlock x:Name="StatusText" Text="Iniciando…" FontSize="12.5" Foreground="{StaticResource Muted}"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                </DockPanel>
+            </Border>
+            <StackPanel Grid.Column="2" Orientation="Horizontal">
                 <Button x:Name="UpdateButton" Style="{StaticResource CaptionButton}" Width="Auto" Padding="10,0" Visibility="Collapsed"
                         Click="UpdateButton_Click" AutomationProperties.Name="Actualización disponible">
                     <Border BorderBrush="{StaticResource AccentLine}" BorderThickness="1" CornerRadius="999" Padding="10,3">
                         <TextBlock x:Name="UpdateText" Text="Nueva versión" FontSize="11.5" Foreground="{StaticResource AccentText}" FontWeight="SemiBold"/>
                     </Border>
                 </Button>
-                <Button x:Name="ScreenshotButton" Style="{StaticResource CaptionButton}" Click="ScreenshotButton_Click" Visibility="Collapsed"
-                        ToolTip="Captura de pantalla (Ctrl+S)" AutomationProperties.Name="Captura de pantalla">
-                    <TextBlock Style="{StaticResource Icon}" Text="&#xE722;" FontSize="14"/>
-                </Button>
+                <!-- capture / record / always on top / full screen live in the floating bar over the video; only the recording
+                     stays here (ring + dot + time, click to stop), because the floating bar hides after 3 s -->
                 <Button x:Name="RecordButton" Style="{StaticResource CaptionButton}" Width="Auto" MinWidth="46" Padding="12,0" Click="RecordButton_Click"
-                        Visibility="Collapsed" ToolTip="Grabar (Ctrl+R)" AutomationProperties.Name="Grabar la pantalla">
-                    <StackPanel Orientation="Horizontal" Margin="12,0">
+                        Visibility="Collapsed" ToolTip="Detener grabación (Ctrl+R)" AutomationProperties.Name="Grabando: detener la grabación">
+                    <StackPanel Orientation="Horizontal">
                         <Grid Width="12" Height="12" VerticalAlignment="Center">
                             <Ellipse Stroke="{StaticResource Accent}" StrokeThickness="2"/>
-                            <Ellipse x:Name="RecordDot" Fill="{StaticResource Accent}" Margin="3" Opacity="0"/>
+                            <Ellipse Fill="{StaticResource Accent}" Margin="3"/>
                         </Grid>
                         <TextBlock x:Name="RecordTime" Text="" FontSize="12" FontFamily="Cascadia Mono, Consolas" Foreground="{StaticResource AccentText}"
-                                   VerticalAlignment="Center" Margin="8,0,0,0" Visibility="Collapsed"/>
+                                   VerticalAlignment="Center" Margin="8,0,0,0"/>
                     </StackPanel>
-                </Button>
-                <Button x:Name="TopmostButton" Style="{StaticResource CaptionButton}" Click="TopmostButton_Click" Visibility="Collapsed"
-                        ToolTip="Mantener siempre encima" AutomationProperties.Name="Mantener la ventana siempre encima">
-                    <TextBlock x:Name="TopmostIcon" Style="{StaticResource Icon}" Text="&#xE718;" FontSize="13"/>
-                </Button>
-                <Button x:Name="FullscreenButton" Style="{StaticResource CaptionButton}" Click="FullscreenButton_Click"
-                        Visibility="Collapsed" ToolTip="Pantalla completa (F11 · Esc para salir)" AutomationProperties.Name="Pantalla completa">
-                    <TextBlock Style="{StaticResource Icon}" Text="&#xE740;" FontSize="13"/>
                 </Button>
                 <!-- while the video shows the tool bar is hidden: settings stay one click away here -->
                 <Button x:Name="SettingsCaptionButton" Style="{StaticResource CaptionButton}" Click="SettingsButton_Click"
                         Visibility="Collapsed" ToolTip="Ajustes" AutomationProperties.Name="Ajustes">
                     <TextBlock Style="{StaticResource Icon}" Text="&#xE713;" FontSize="14"/>
                 </Button>
-                <Button Style="{StaticResource CaptionButton}" Click="Help_Click" ToolTip="Ayuda y guías" AutomationProperties.Name="Ayuda">
+                <!-- hidden while the video shows (no room next to the iPhone-shaped video; Ctrl+K «Ayuda» still works) -->
+                <Button x:Name="HelpCaptionButton" Style="{StaticResource CaptionButton}" Click="Help_Click" ToolTip="Ayuda y guías"
+                        AutomationProperties.Name="Ayuda">
                     <TextBlock Style="{StaticResource Icon}" Text="&#xE897;" FontSize="14"/>
                 </Button>
                 <Rectangle Width="1" Height="18" Fill="{StaticResource Stroke}" VerticalAlignment="Center" Margin="4,0"/>
