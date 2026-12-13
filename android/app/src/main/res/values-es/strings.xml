@@ -10,4 +10,16 @@
     <string name="control_pc_scan">Escanear QR de AirPlayWin</string>
     <string name="control_pc_scan_prompt">Escanea el código QR de AirPlayWin en el PC</string>
     <string name="control_pc_invalid_url">Escribe una dirección local de AirPlayWin</string>
+    <string name="receiver_stopped">Receptor detenido</string>
+    <string name="receiver_mirroring">Duplicando · %1$d conectados</string>
+    <string name="receiver_audio">Recibiendo audio · %1$d conectados</string>
+    <string name="receiver_waiting">Esperando conexión</string>
+    <string name="receiver_address">Dirección AirPlay · %1$s</string>
+    <string name="receiver_address_unavailable">Dirección AirPlay no disponible</string>
+    <string name="action_control_pc">Controlar PC</string>
+    <string name="action_fullscreen">Pantalla completa</string>
+    <string name="action_settings">Ajustes</string>
+    <string name="now_playing_section">SONANDO AHORA</string>
+    <string name="now_playing_empty">El audio de AirPlay aparecerá aquí</string>
+    <string name="cd_receiver_status">Estado del receptor AirPlay</string>
 </resources>

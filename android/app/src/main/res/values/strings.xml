@@ -38,12 +38,23 @@
     <string name="local_network_label">Nearby devices access needed</string>
     <string name="local_network_desc">Allow access to nearby devices so AirPlay devices can find and connect to this device</string>
     <string name="unknown_track">Unknown</string>
-
+    <string name="receiver_stopped">Receiver stopped</string>
+    <string name="receiver_mirroring">Duplicating · %1$d connected</string>
+    <string name="receiver_audio">Receiving audio · %1$d connected</string>
+    <string name="receiver_waiting">Waiting for connection</string>
+    <string name="receiver_address">AirPlay address · %1$s</string>
+    <string name="receiver_address_unavailable">AirPlay address unavailable</string>
+    <string name="action_control_pc">Control PC</string>
+    <string name="action_fullscreen">Fullscreen</string>
+    <string name="action_settings">Settings</string>
+    <string name="now_playing_section">NOW PLAYING</string>
+    <string name="now_playing_empty">Audio from AirPlay will appear here</string>
     <!-- Content descriptions -->
     <string name="cd_pip">Picture-in-Picture</string>
     <string name="cd_fullscreen">Fullscreen</string>
     <string name="cd_exit_fullscreen">Exit fullscreen</string>
     <string name="cd_cover_art">Cover art</string>
+    <string name="cd_receiver_status">AirPlay receiver status</string>
     <string name="cd_play_pause">Play/Pause</string>
     <string name="cd_rewind">Rewind</string>
     <string name="cd_fast_forward">Fast forward</string>
