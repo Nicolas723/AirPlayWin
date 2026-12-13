@@ -6,13 +6,14 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn as AndroidxOptIn
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -22,6 +23,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.rounded.BrightnessHigh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,6 +69,7 @@ import io.github.jqssun.airplay.ui.gestures.ZoomState
 import io.github.jqssun.airplay.viewmodel.DebugInfo
 import io.github.jqssun.airplay.viewmodel.LocalNetworkAccess
 import io.github.jqssun.airplay.viewmodel.MainViewModel
+import io.github.jqssun.airplay.ui.theme.LocalStatusColors
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.util.UnstableApi
@@ -81,6 +84,8 @@ import androidx.media3.ui.compose.material3.indicator.ProgressSlider
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import java.net.Inet4Address
+import java.net.NetworkInterface
 
 private enum class Tab(val labelRes: Int, val icon: ImageVector) {
     OVERVIEW(R.string.tab_overview, Icons.Default.Cast),
@@ -98,8 +103,8 @@ fun MainScreen(
     onPip: () -> Unit = {},
     onLocalNetwork: () -> Unit = {}
 ) {
-    var tab by remember { mutableStateOf(Tab.OVERVIEW) }
-    var fullscreen by remember { mutableStateOf(false) }
+    var tab by rememberSaveable { mutableStateOf(Tab.OVERVIEW) }
+    var fullscreen by rememberSaveable { mutableStateOf(false) }
     val pin by viewModel.pinCode.collectAsState()
     val connections by viewModel.connectionCount.collectAsState()
     val audioOnly by viewModel.audioOnly.collectAsState()
@@ -126,6 +131,11 @@ fun MainScreen(
         if (justStarted && !audioOnly && !videoPlaybackActive && autoFullscreen && pin == null) {
             fullscreen = true
         }
+    }
+
+    // a saved fullscreen=true must not come back when nothing is playing
+    LaunchedEffect(Unit) {
+        if (!mirroringActive && !videoPlaybackActive) fullscreen = false
     }
 
     // manual fullscreen over the idle preview is deliberate; only undo on disconnect
@@ -519,6 +529,7 @@ fun MainScreen(
         )
     } else {
         Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
             bottomBar = {
                 Column {
                     AudioMiniController(
@@ -544,6 +555,8 @@ fun MainScreen(
                 TabContent(
                     tab, viewModel, video,
                     onFullscreen = { fullscreen = true }, onPip = onPip, onLocalNetwork = onLocalNetwork,
+                    onOpenSettings = { tab = Tab.SETTINGS },
+                    onOpenControlPc = { tab = Tab.CONTROL_PC },
                     showAudioMode = audioOnly
                 )
             }
@@ -579,12 +592,15 @@ private fun TabContent(
     onFullscreen: () -> Unit,
     onPip: () -> Unit,
     onLocalNetwork: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenControlPc: () -> Unit,
     showAudioMode: Boolean
 ) {
     when (tab) {
         Tab.OVERVIEW -> OverviewContent(
             viewModel, video,
-            onFullscreen = onFullscreen, onPip = onPip, onLocalNetwork = onLocalNetwork, showAudioMode = showAudioMode
+            onFullscreen = onFullscreen, onPip = onPip, onLocalNetwork = onLocalNetwork,
+            onOpenSettings = onOpenSettings, onOpenControlPc = onOpenControlPc, showAudioMode = showAudioMode
         )
         Tab.LOGS -> LogsScreen(viewModel)
         Tab.SETTINGS -> SettingsScreen(viewModel)
@@ -599,6 +615,8 @@ private fun OverviewContent(
     onFullscreen: () -> Unit,
     onPip: () -> Unit,
     onLocalNetwork: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenControlPc: () -> Unit,
     showAudioMode: Boolean = false
 ) {
     val state by viewModel.serverState.collectAsState()
@@ -612,166 +630,179 @@ private fun OverviewContent(
     val videoPlaybackActive by viewModel.videoPlaybackActive.collectAsState()
     val debugEnabled by viewModel.pref(Prefs.DEBUG_ENABLED).collectAsState()
     val debugInfo by viewModel.debugInfo.collectAsState()
+    val serverPort by viewModel.pref(Prefs.SERVER_PORT).collectAsState()
+    val localAddress = remember(serverPort) { localIpv4Address()?.let { "$it:$serverPort" } }
+    val statusColors = LocalStatusColors.current
     val tv = isTv()
     val startFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) {
         if (tv) startFocus.requestFocus()
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        // content area
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .padding(16.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant),
-            contentAlignment = Alignment.Center
-        ) {
-            val connecting = state == ServerState.RUNNING && connections > 0 &&
-                !mirroringActive && !videoPlaybackActive
-            if (showAudioMode && state == ServerState.RUNNING && connections > 0) {
-                NowPlayingContent(viewModel)
-            } else {
-                if (state == ServerState.RUNNING && (mirroringActive || idlePreview)) {
-                    video()
-                }
-                if (state != ServerState.RUNNING || connections == 0) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            imageVector = if (connections > 0) Icons.Default.CastConnected else Icons.Default.Cast,
-                            contentDescription = null,
-                            modifier = Modifier.size(64.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        Text(
-                            text = if (grant) stringResource(R.string.local_network_desc) else when (state) {
-                                ServerState.STOPPED -> stringResource(R.string.server_stopped)
-                                ServerState.RUNNING -> stringResource(R.string.waiting_for_connection)
-                                ServerState.ERROR -> stringResource(R.string.error_starting_server)
-                            },
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(horizontal = 24.dp)
-                        )
-                    }
-                } else if (connecting) {
-                    Text(
-                        text = stringResource(R.string.waiting_for_playback),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                    )
-                }
-                if (state == ServerState.RUNNING && mirroringActive) {
-                    Row(modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)) {
-                        IconButton(onClick = onPip, modifier = Modifier.dpadFocus()) {
-                            Icon(
-                                painterResource(R.drawable.ic_pip), contentDescription = stringResource(R.string.cd_pip),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                            )
-                        }
-                        IconButton(onClick = onFullscreen, modifier = Modifier.dpadFocus()) {
-                            Icon(
-                                Icons.Default.Fullscreen, contentDescription = stringResource(R.string.cd_fullscreen),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                            )
-                        }
-                    }
-                }
-            }
-            if (debugEnabled && connections > 0) {
-                DebugOverlay(debugInfo, Modifier.align(Alignment.TopStart).padding(8.dp))
-            }
-            var showRes by remember { mutableStateOf(false) }
-            LaunchedEffect(videoResolution) {
-                if (videoResolution.isNotEmpty() && !showAudioMode) {
-                    showRes = true
-                    delay(5000)
-                    showRes = false
-                }
-            }
-            if (!showAudioMode) {
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = showRes && connections > 0,
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp)
-                ) {
-                    Text(
-                        text = videoResolution,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                    )
-                }
-            }
-        }
-
-        // controls
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            shape = RoundedCornerShape(16.dp)
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
-            Column(modifier = Modifier.padding(20.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(
-                            text = serverName,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        val statusColor by animateColorAsState(
-                            if (grant) MaterialTheme.colorScheme.error else when (state) {
-                                ServerState.RUNNING -> MaterialTheme.colorScheme.primary
-                                ServerState.ERROR -> MaterialTheme.colorScheme.error
-                                ServerState.STOPPED -> MaterialTheme.colorScheme.onSurfaceVariant
-                            }, label = "status"
-                        )
-                        Text(
-                            text = if (grant) stringResource(R.string.local_network_label) else when (state) {
-                                ServerState.RUNNING -> stringResource(R.string.connected_count, connections)
-                                ServerState.ERROR -> stringResource(R.string.error_label)
-                                ServerState.STOPPED -> stringResource(R.string.stopped_label)
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = statusColor
-                        )
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Icon(
+                        imageVector = if (connections > 0) Icons.Default.CastConnected else Icons.Default.Cast,
+                        contentDescription = stringResource(R.string.cd_receiver_status),
+                        tint = if (state == ServerState.RUNNING && connections > 0) statusColors.ok else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(28.dp)
+                    )
+                    Column(Modifier.weight(1f)) {
+                        Text(serverName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        val statusText = when {
+                            grant -> stringResource(R.string.local_network_label)
+                            state == ServerState.ERROR -> stringResource(R.string.error_label)
+                            state == ServerState.STOPPED -> stringResource(R.string.receiver_stopped)
+                            connections > 0 && showAudioMode -> stringResource(R.string.receiver_audio, connections)
+                            connections > 0 && (mirroringActive || videoPlaybackActive) ->
+                                stringResource(R.string.receiver_mirroring, connections)
+                            else -> stringResource(R.string.receiver_waiting)
+                        }
+                        val statusColor = when {
+                            grant -> statusColors.warn
+                            state == ServerState.ERROR -> statusColors.alert
+                            state == ServerState.RUNNING -> statusColors.ok
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                        Text(statusText, style = MaterialTheme.typography.bodyMedium, color = statusColor)
                     }
-
                     val settings = localNetwork == LocalNetworkAccess.SETTINGS
                     val (icon, label, action) = when {
-                        grant -> Triple(
-                            if (settings) Icons.Default.Settings else Icons.Default.LockOpen,
-                            if (settings) R.string.btn_open_settings else R.string.btn_allow,
-                            onLocalNetwork
-                        )
+                        grant -> Triple(if (settings) Icons.Default.Settings else Icons.Default.LockOpen,
+                            if (settings) R.string.btn_open_settings else R.string.btn_allow, onLocalNetwork)
                         state == ServerState.RUNNING -> Triple(Icons.Default.Stop, R.string.btn_stop, viewModel::stopServer)
                         else -> Triple(Icons.Default.PlayArrow, R.string.btn_start, viewModel::startServer)
                     }
-                    FilledTonalButton(
-                        onClick = action,
-                        modifier = Modifier.dpadFocus().focusRequester(startFocus)
-                    ) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
+                    FilledTonalButton(onClick = action, modifier = Modifier.heightIn(min = 48.dp).dpadFocus().focusRequester(startFocus)) {
+                        Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(label))
                     }
                 }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(
+                        if (state == ServerState.RUNNING) statusColors.ok else MaterialTheme.colorScheme.onSurfaceVariant
+                    ))
+                    Text(
+                        text = localAddress?.let { stringResource(R.string.receiver_address, it) }
+                            ?: stringResource(R.string.receiver_address_unavailable),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            QuickAction(Icons.Default.Computer, stringResource(R.string.action_control_pc), onOpenControlPc, Modifier.weight(1f))
+            QuickAction(Icons.Default.Fullscreen, stringResource(R.string.action_fullscreen), onFullscreen, Modifier.weight(1f), enabled = mirroringActive || videoPlaybackActive)
+            QuickAction(Icons.Default.Settings, stringResource(R.string.action_settings), onOpenSettings, Modifier.weight(1f))
+        }
+
+        Text(
+            text = stringResource(R.string.now_playing_section),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp)
+        )
+        if (showAudioMode && state == ServerState.RUNNING && connections > 0) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) { NowPlayingContent(viewModel) }
+        } else {
+            Card(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp).padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(Icons.Default.MusicNote, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        stringResource(
+                            if (state == ServerState.RUNNING && connections > 0) R.string.waiting_for_playback else R.string.now_playing_empty
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+
+        if (state == ServerState.RUNNING && (mirroringActive || idlePreview)) {
+            Box(
+                modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+                    .clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                video()
+                Row(modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)) {
+                    IconButton(onClick = onPip, modifier = Modifier.dpadFocus()) {
+                        Icon(painterResource(R.drawable.ic_pip), stringResource(R.string.cd_pip))
+                    }
+                    IconButton(onClick = onFullscreen, modifier = Modifier.dpadFocus()) {
+                        Icon(Icons.Default.Fullscreen, stringResource(R.string.cd_fullscreen))
+                    }
+                }
+                if (debugEnabled && connections > 0) DebugOverlay(debugInfo, Modifier.align(Alignment.TopStart).padding(8.dp))
+                if (videoResolution.isNotEmpty() && !showAudioMode) {
+                    Text(videoResolution, Modifier.align(Alignment.BottomEnd).padding(8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        } else if (grant || state != ServerState.RUNNING || connections == 0) {
+            Text(
+                text = if (grant) stringResource(R.string.local_network_desc) else when (state) {
+                    ServerState.STOPPED -> stringResource(R.string.server_stopped)
+                    ServerState.RUNNING -> stringResource(R.string.waiting_for_connection)
+                    ServerState.ERROR -> stringResource(R.string.error_starting_server)
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                textAlign = TextAlign.Center
+            )
         }
     }
 }
+
+@Composable
+private fun QuickAction(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.heightIn(min = 72.dp).dpadFocus(RoundedCornerShape(16.dp)),
+        shape = RoundedCornerShape(16.dp),
+        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+            Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 2, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+private fun localIpv4Address(): String? = runCatching {
+    NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
+        .asSequence()
+        .filter { it.isUp && !it.isLoopback }
+        .flatMap { it.interfaceAddresses.asSequence() }
+        .mapNotNull { it.address as? Inet4Address }
+        .firstOrNull { !it.isLoopbackAddress && !it.isLinkLocalAddress }
+        ?.hostAddress
+}.getOrNull()
 
 @Composable
 private fun FullscreenVideo(
@@ -892,7 +923,7 @@ private fun NowPlayingContent(viewModel: MainViewModel) {
 
     Column(
         modifier = Modifier
-            .fillMaxSize()
+            .fillMaxWidth()
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -900,7 +931,6 @@ private fun NowPlayingContent(viewModel: MainViewModel) {
         // cover art
         Box(
             modifier = Modifier
-                .weight(1f, fill = false)
                 .aspectRatio(1f)
                 .fillMaxWidth(0.7f)
                 .clip(RoundedCornerShape(16.dp))
@@ -1072,14 +1102,14 @@ private const val VIDEO_OVERLAY_HIDE_MS = 4000L
 private fun DebugOverlay(info: DebugInfo, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
-            .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f), RoundedCornerShape(8.dp))
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         val style = MaterialTheme.typography.labelSmall
         val headingStyle = style.copy(fontWeight = FontWeight.Bold)
-        val color = Color.White.copy(alpha = 0.9f)
-        val headingColor = Color(0xFF80D8FF) // cyan
+        val color = MaterialTheme.colorScheme.onSurface
+        val headingColor = MaterialTheme.colorScheme.onSurfaceVariant
         val context = LocalContext.current
         debugOverlaySections(context, info).forEachIndexed { i, section ->
             if (i > 0) Spacer(Modifier.height(6.dp))
