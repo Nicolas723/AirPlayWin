@@ -68,7 +68,10 @@ async function runQuick(id) {
       else if (res.message === 'no-mic') toast('No hay ningún micrófono en ' + current.name);
       else if (res.message === 'keys-failed') toast('No se pudo pedir el clip a la Game Bar de ' + current.name);
       else toast('No se pudo completar');
-    } else if (QUICK_DONE[id]) toast(QUICK_DONE[id]());
+    } else if (QUICK_DONE[id]) {
+      toast(QUICK_DONE[id]());
+      if (id === 'screenshot' || id === 'clip') capLastCheck = 0;   // show the new capture on the next refresh
+    }
     else { const t = toggleDoneText(id, res.state); if (t) toast(t); }
     return res;
   } catch (e) {

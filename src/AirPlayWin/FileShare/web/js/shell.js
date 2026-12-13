@@ -33,7 +33,7 @@ function applyRoute() {
     if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
   store.set('tab', tab);
-  if (tab === 'archivos' && shellControl) loadCaptures();
+  if (tab === 'archivos' && shellControl) loadCaptures(true);
   // back left a screen or sheet: close it
   for (const o of OVERLAYS) if (o.id !== sub && !$(o.el).hidden) $(o.closer).click();
   const detail = tab === 'mas' && DETAILS[sub] ? sub : null;

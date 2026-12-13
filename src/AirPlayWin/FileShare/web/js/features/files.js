@@ -208,8 +208,9 @@ $('#openFiles').onclick = openFiles;
 let capJson = '';
 let capLastCheck = 0;
 let capUnavailable = false;
-async function loadCaptures() {
-  if (!current?.token || Date.now() - capLastCheck < 30000) return;
+// force: skip the 30 s throttle (entering Archivos, right after a screenshot or clip from the phone)
+async function loadCaptures(force) {
+  if (!current?.token || (!force && Date.now() - capLastCheck < 30000)) return;
   capLastCheck = Date.now();
   const pc = current;
   try {
@@ -226,6 +227,7 @@ async function loadCaptures() {
   } catch (e) {
     if (e?.message === 'unauthorized') return;
     capJson = '';
+    capLastCheck = 0;   // retry on the next poll instead of showing the error for 30 s
     $('#capList').innerHTML = '<p class="hint">No se pudieron cargar las capturas.</p>';
   }
 }
