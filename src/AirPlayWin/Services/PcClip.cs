@@ -4,6 +4,10 @@ namespace AirPlayWin.Services;
 
 public enum ClipAvailability { Ready, NeedsSetup }
 
+/// <summary>What happened when a clip was asked for: Sent only means Win+Alt+G was pressed; the Game Bar may still
+/// not record (the desktop or Explorer, background recording off on battery...). ClipSaved tells when a clip appears.</summary>
+public enum ClipRequest { Sent, NeedsSetup, KeysFailed }
+
 public record CaptureFile(string Path, string Name, long Size, DateTime Modified, bool IsVideo);
 
 /// <summary>Clip de los últimos 30 s con la Xbox Game Bar (Win+Alt+G) y lista de últimas capturas.</summary>
@@ -28,12 +32,14 @@ public static class PcClip
     }
 
     /// <summary>Si la Game Bar está lista pulsa Win+Alt+G; si no, no hace nada y devuelve NeedsSetup.</summary>
-    public static ClipAvailability SaveClip()
+    public static ClipRequest SaveClip() => SaveClip(GetAvailability, PcInput.PressCombo);
+
+    public static ClipRequest SaveClip(Func<ClipAvailability> availability, Func<string, bool> pressCombo)
     {
-        var a = GetAvailability();
-        if (a != ClipAvailability.Ready) return a;
-        if (!PcInput.PressCombo("win+alt+g")) AppLog.Write("PcClip.SaveClip: no se pudo pulsar win+alt+g");
-        return a;
+        if (availability() != ClipAvailability.Ready) return ClipRequest.NeedsSetup;
+        if (pressCombo("win+alt+g")) return ClipRequest.Sent;
+        AppLog.Write("PcClip.SaveClip: no se pudo pulsar win+alt+g");
+        return ClipRequest.KeysFailed;
     }
 
     public static string CapturesFolder

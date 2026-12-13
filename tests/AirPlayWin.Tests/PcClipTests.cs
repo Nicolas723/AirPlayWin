@@ -16,6 +16,18 @@ public class PcClipTests
         Assert.Equal(expected, PcClip.Evaluate(app, hist));
 
     [Fact]
+    public void SaveClip_ReportsWhatHappened()
+    {
+        string? pressed = null;
+        Assert.Equal(ClipRequest.Sent, PcClip.SaveClip(() => ClipAvailability.Ready, k => { pressed = k; return true; }));
+        Assert.Equal("win+alt+g", pressed);
+        Assert.Equal(ClipRequest.KeysFailed, PcClip.SaveClip(() => ClipAvailability.Ready, _ => false));
+        pressed = null;
+        Assert.Equal(ClipRequest.NeedsSetup, PcClip.SaveClip(() => ClipAvailability.NeedsSetup, k => { pressed = k; return true; }));
+        Assert.Null(pressed);   // nothing pressed when the Game Bar isn't set up
+    }
+
+    [Fact]
     public void Latest_NewestFirst_AndLimited()
     {
         var dir = Directory.CreateTempSubdirectory().FullName;

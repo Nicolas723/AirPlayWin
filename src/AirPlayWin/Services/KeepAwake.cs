@@ -20,6 +20,17 @@ public static class KeepAwake
 
     public static bool IsOn { get { lock (_gate) return _thread != null; } }
 
+    /// <summary>Switches it over, reading and changing the state under one lock (two taps at once can't both see "off").</summary>
+    public static bool Toggle()
+    {
+        lock (_gate)
+        {
+            bool on = _thread == null;
+            Set(on);
+            return on;
+        }
+    }
+
     public static void Set(bool on)
     {
         lock (_gate)

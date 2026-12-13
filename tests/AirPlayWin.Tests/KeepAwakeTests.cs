@@ -33,6 +33,27 @@ public class KeepAwakeTests
         Assert.False(KeepAwake.IsOn);
     }
 
+    [Fact] public void Toggle_TwoAtOnce_EndWhereTheyStarted()
+    {
+        try
+        {
+            KeepAwake.Set(false);
+            for (int i = 0; i < 10; i++)
+            {
+                using var go = new ManualResetEventSlim();
+                var a = Task.Run(() => { go.Wait(); KeepAwake.Toggle(); });
+                var b = Task.Run(() => { go.Wait(); KeepAwake.Toggle(); });
+                go.Set();
+                Task.WaitAll(a, b);
+                Assert.False(KeepAwake.IsOn);   // on then off: both taps counted
+            }
+            Assert.True(KeepAwake.Toggle());
+            Assert.True(KeepAwake.IsOn);
+            Assert.False(KeepAwake.Toggle());
+        }
+        finally { KeepAwake.Set(false); }
+    }
+
     [Fact] public void Set_Off_WhenOff_IsHarmless()
     {
         KeepAwake.Set(false);

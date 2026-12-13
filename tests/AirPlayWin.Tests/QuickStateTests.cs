@@ -40,6 +40,25 @@ public class QuickStateTests
     }
 
     [Fact]
+    public void SnapshotSurvivesAPartThatThrows()
+    {
+        // e.g. no default audio output: PcAudio.GetMaster throws
+        var s = QuickState.Snapshot(() => throw new InvalidOperationException("no output"), () => (true, true), () => true, () => ClipAvailability.Ready);
+        Assert.Equal(new QuickSnapshot(false, true, true, true, ClipAvailability.Ready), s);
+
+        var all = QuickState.Snapshot(() => throw new Exception("a"), () => throw new Exception("b"), () => throw new Exception("c"), () => throw new Exception("d"));
+        Assert.Equal(new QuickSnapshot(false, false, false, false, ClipAvailability.NeedsSetup), all);
+    }
+
+    [Fact]
+    public void ScreenshotNamesDifferWithinTheSameSecond()
+    {
+        var t = new DateTime(2026, 12, 13, 10, 30, 0, 120);
+        Assert.Equal("Captura 2026-12-13 10.30.00.120.png", QuickState.ScreenshotName(t));
+        Assert.NotEqual(QuickState.ScreenshotName(t), QuickState.ScreenshotName(t.AddMilliseconds(5)));
+    }
+
+    [Fact]
     public void SnapshotSerializesFiveCamelCaseKeys()
     {
         using var doc = JsonDocument.Parse(JsonSerializer.Serialize(QuickState.Snapshot(), new JsonSerializerOptions(JsonSerializerDefaults.Web)));

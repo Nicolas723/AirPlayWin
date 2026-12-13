@@ -10,11 +10,28 @@ public static class QuickState
     public static readonly IReadOnlySet<string> Ids =
         new HashSet<string> { "sound", "mic", "awake", "clip", "screenshot", "lock" };
 
-    public static QuickSnapshot Snapshot()
+    /// <summary>The current state. Never throws: a part that can't be read (e.g. no audio output) gets a default.</summary>
+    public static QuickSnapshot Snapshot() =>
+        Snapshot(() => PcAudio.GetMaster().Muted, PcAudio.GetMic, () => KeepAwake.IsOn, PcClip.GetAvailability);
+
+    /// <summary>Builds the snapshot reading each part on its own: one that throws doesn't take the others down.</summary>
+    public static QuickSnapshot Snapshot(Func<bool> soundMuted, Func<(bool Available, bool Muted)> mic, Func<bool> awake, Func<ClipAvailability> clip)
     {
-        var (_, muted) = PcAudio.GetMaster();
-        var (micAvailable, micMuted) = PcAudio.GetMic();
-        return new QuickSnapshot(muted, micAvailable, micMuted, KeepAwake.IsOn, PcClip.GetAvailability());
+        bool muted = Read(soundMuted, false, "sound");
+        var (micAvailable, micMuted) = Read(mic, (false, false), "mic");
+        return new QuickSnapshot(muted, micAvailable, micMuted, Read(awake, false, "awake"), Read(clip, ClipAvailability.NeedsSetup, "clip"));
+    }
+
+    private static readonly HashSet<string> _logged = [];
+    private static T Read<T>(Func<T> get, T fallback, string what)
+    {
+        try { return get(); }
+        catch (Exception ex)
+        {
+            // the phone asks every few seconds: log each kind of failure once
+            lock (_logged) if (_logged.Add(what + ": " + ex.Message)) AppLog.Write($"quick state '{what}' unavailable: {ex.Message}");
+            return fallback;
+        }
     }
 
     public static async Task<QuickResult> RunAsync(string id)
@@ -31,15 +48,20 @@ public static class QuickState
                     if (!mic.Available) return Done(false, "no-mic");
                     return Done(PcAudio.SetMicMuted(!mic.Muted));
                 case "awake":
-                    KeepAwake.Set(!KeepAwake.IsOn);
+                    KeepAwake.Toggle();
                     return Done(true);
                 case "clip":
-                    return PcClip.SaveClip() == ClipAvailability.Ready ? Done(true) : Done(false, "needs-setup");
+                    return PcClip.SaveClip() switch
+                    {
+                        ClipRequest.Sent => Done(true),
+                        ClipRequest.KeysFailed => Done(false, "keys-failed"),
+                        _ => Done(false, "needs-setup"),
+                    };
                 case "screenshot":
                     int index = PcScreen.ListMonitors().FirstOrDefault(m => m.Primary)?.Index ?? 0;
                     byte[] png = await Task.Run(() => PcScreen.CapturePng(index));
                     Directory.CreateDirectory(AppSettings.ScreenshotsFolder);
-                    string file = Path.Combine(AppSettings.ScreenshotsFolder, $"Captura {DateTime.Now:yyyy-MM-dd HH.mm.ss}.png");
+                    string file = Path.Combine(AppSettings.ScreenshotsFolder, ScreenshotName(DateTime.Now));
                     await File.WriteAllBytesAsync(file, png);
                     return Done(true, Path.GetFileName(file));
                 case "lock":
@@ -55,6 +77,9 @@ public static class QuickState
             return Done(false, "error");
         }
     }
+
+    /// <summary>File name of a screenshot; with milliseconds, so two in the same second don't overwrite each other.</summary>
+    public static string ScreenshotName(DateTime when) => $"Captura {when:yyyy-MM-dd HH.mm.ss.fff}.png";
 
     private static QuickResult Done(bool ok, string? message = null) => new(ok, message, Snapshot());
 }
