@@ -197,6 +197,7 @@ public partial class App : Application
         _tray?.Dispose();
         _tray = null;
         _shuttingDown = true;
+        Services.KeepAwake.Set(false);
         _activateSignal?.Dispose();
         _activateSignal = null;
         _singleInstance?.ReleaseMutex();
