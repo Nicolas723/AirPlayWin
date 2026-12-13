@@ -210,6 +210,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         _shuttingDown = true;
+        Services.KeepAwake.Set(false);
         _activateSignal?.Dispose();
         if (Services.PcDisplay.Warmth > 0) Services.PcDisplay.SetWarmth(0);   // never leave the screens tinted
         _receiver?.Stop();
