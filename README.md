@@ -28,15 +28,37 @@
 - **File sharing app** — scan the QR code once and add the web app to your iPhone home screen. From then on it opens like an app, lists every AirPlayWin PC on your network and sends photos, videos or any file to the one you pick (other PCs pair with a 6-digit code). Files you drop into the PC app can be downloaded too.
 - **Share sheet Shortcut** — send from *Share* in Photos or Files without opening the app (guided setup with one-tap copy).
 - **Shared clipboard** — send text and links between iPhone and PC from the same web page, and open links in the PC's browser.
-- **Mobile companion** — four tabs: Home · Control · Files · More. Home holds your pinned quick actions and what's playing; Control has the touchpad and keyboard, the live PC screen with touch, presentations and the actions pad; Files sends and receives files; More lists every feature (audio, power, windows, tasks...) with a search box. Choose Smooth, Balanced, Sharp or Maximum (native monitor resolution, with no artificial FPS cap).
-- **Quick actions from your phone** — pin Sound, Microphone, 30 s clip (Xbox Game Bar), Screenshot, Lock, Keep awake and more to Home; search every feature from *More*; browse the latest captures and the PC's folders from Files.
+- **Mobile companion** — four tabs: Home, Control, Files and More. Home shows pinned actions and what's playing; Control has the touchpad, keyboard, live screen control, presentations and the actions pad; Files sends and receives files; More lists every feature with search. Screen streaming offers Smooth, Balanced, Sharp and Maximum (native monitor resolution, without an artificial FPS cap).
+- **One-tap PC actions** — mute PC sound or its default microphone, save a 30-second Xbox Game Bar clip, take a screenshot, lock Windows or keep the PC awake. Pin the actions you use most to Home. Files also shows recent captures and lets you browse PC folders.
+- **Redesigned PC window** — find commands with Ctrl+K, configure the quick bar from search, use the global Ctrl+Alt+M microphone shortcut, review recent events and files in the collapsible Activity column, and open Settings in a side panel. While mirroring, the floating toolbar appears when you move the pointer over the video, or press F6. F6 gives it keyboard focus (Tab/arrows to move, Enter to activate, Esc to hide it and restore focus). Its buttons take a screenshot, record when recording is available, toggle always-on-top and toggle full screen. It hides after three seconds without use unless it has keyboard focus or the pointer is over it.
 - **Choose the install folder** — the installer now lets you pick where AirPlayWin goes; silent updates reuse it.
-- **Android app** — receive iPhone/iPad AirPlay screen mirroring, music and video on an Android phone or TV; scan the Windows app's QR to control that PC from the same APK. The native Android screen view can lock to landscape. Download `AirPlayWin-1.4.2-android.apk` from [Releases](https://github.com/Nicolas723/AirPlayWin/releases/latest). DRM-protected video remains unavailable.
+- **Android app** — turn an Android phone or TV into an AirPlay receiver for iPhone/iPad mirroring, music and video. Its redesigned dark home screen has receiver status, shortcuts to Control PC, full screen and Settings, plus Now Playing. Scan the Windows app's QR from Control PC to use the mobile remote. DRM-protected video remains restricted by providers.
 - **Use it away from home** — optional **Tailscale** integration installed from the app itself (official installer, signature verified): a private network between your own devices, nothing exposed to the internet, with optional HTTPS.
 - **Gallery** — photos and videos from the Photos app are shown on the PC (via mirroring).
 - **Privacy & security** — everything stays on your local network; optional one-time PIN for new devices; per-session key for the file page.
 - **Automatic updates** — new versions download in the background, are verified (SHA-256) and install themselves.
 - **Quality of life** — system tray, start with Windows, audio output selection, recent activity.
+
+## Keyboard shortcuts
+
+| Shortcut | Action |
+|---|---|
+| `Ctrl+K` | Search PC functions; pin or remove actions from the quick bar |
+| `Ctrl+Alt+M` | Toggle the PC's default microphone, even when AirPlayWin is not focused |
+| `F6` | Show the floating toolbar and give it keyboard focus (Esc to hide it and restore focus) |
+| `F11` | Toggle full screen while mirroring (`Esc` exits) |
+| `Ctrl+R` | Start or stop mirroring recording |
+| `Ctrl+S` | Save a screenshot while mirroring |
+
+## Use it from your phone
+
+Scan the QR code in the Windows app to open its mobile web app. On iPhone, add the page to the Home Screen from Safari for an app-like shortcut. The four tabs are **Home** (pinned actions and Now Playing), **Control** (touchpad, live screen, presentations and actions), **Files** (transfers, clipboard, latest captures and PC folders) and **More** (the searchable feature list). Search in More, tap a star to pin a feature to Home, and use **Edit** on Home to reorder or remove pins. Pins are saved per phone and PC.
+
+The **30 s clip** action asks Xbox Game Bar to save the previous 30 seconds with `Win+Alt+G`; enable Xbox Game Bar capture and background recording in Windows **Settings → Gaming → Captures** first. If Game Bar isn’t active (for example, on an empty desktop), it won’t record. **Keep awake** is available from More and can be pinned to Home; it is released when AirPlayWin closes.
+
+### Android app
+
+The APK is both an AirPlay receiver and a way to control a Windows PC. On the same Wi-Fi, choose AirPlayWin from the iPhone's Screen Mirroring menu to receive mirroring, music or video. To control the PC, open **Control PC** in the APK and scan the QR shown by the Windows app. The native screen view can lock to landscape. DRM-protected apps remain restricted by their providers. Download the APK from [Releases](https://github.com/Nicolas723/AirPlayWin/releases/latest).
 
 <p align="center"><img src="docs/screenshots/mobile-home.png" width="330" alt="AirPlayWin mobile companion: Home tab with pinned quick actions and the Home, Control, Files and More tabs"></p>
 <p align="center"><em>Home: pinned quick actions with their state, and what's playing on the PC.</em></p>
@@ -51,7 +73,7 @@
    - **Screen:** Control Center → *Screen Mirroring* → **AirPlay-PC**
    - **Music:** tap the AirPlay icon in any music app → **AirPlay-PC**
    - **Files:** scan the QR code in AirPlayWin once, then *Share → Add to Home Screen*
-4. On Android 7 or later, install `AirPlayWin-1.4.2-android.apk` from the [latest release](https://github.com/Nicolas723/AirPlayWin/releases/latest). On the iPhone, choose **AirPlayWin** from *Screen Mirroring*. To control the Windows PC, open **Control PC** in the APK and scan the QR shown in the Windows app.
+4. On Android 7 or later, install `AirPlayWin-1.5.0-android.apk` from the [latest release](https://github.com/Nicolas723/AirPlayWin/releases/latest). On the iPhone, choose **AirPlayWin** from *Screen Mirroring*. To control the Windows PC, open **Control PC** in the APK and scan the QR shown in the Windows app.
 
 **Requirements:** Windows 10 version 2004 (build 19041) or later, x64. A GPU with H.264 hardware decoding is recommended.
 

@@ -7,15 +7,16 @@ Guía completa para instalar, configurar y sacar partido a AirPlayWin. Si algo n
 **Contenido**
 1. [Instalación](#instalación)
 2. [Primeros pasos](#primeros-pasos)
-3. [Duplicar la pantalla](#duplicar-la-pantalla)
-4. [Música y audio](#música-y-audio)
-5. [App de archivos en el iPhone](#app-de-archivos-en-el-iphone)
-6. [Atajo de iOS: enviar desde «Compartir»](#atajo)
-7. [Ajustes](#ajustes)
-8. [Seguridad y privacidad](#seguridad-y-privacidad)
-9. [Solución de problemas](#solución-de-problemas)
-10. [Preguntas frecuentes](#preguntas-frecuentes)
-11. [Registros y reportar un error](#registros-y-reportar-un-error)
+3. [Ventana del PC y atajos](#ventana-del-pc-y-atajos-de-teclado)
+4. [Duplicar la pantalla](#duplicar-la-pantalla)
+5. [Música y audio](#música-y-audio)
+6. [App de archivos en el iPhone](#app-de-archivos-en-el-iphone)
+7. [Atajo de iOS: enviar desde «Compartir»](#atajo)
+8. [Ajustes](#ajustes)
+9. [Seguridad y privacidad](#seguridad-y-privacidad)
+10. [Solución de problemas](#solución-de-problemas)
+11. [Preguntas frecuentes](#preguntas-frecuentes)
+12. [Registros y reportar un error](#registros-y-reportar-un-error)
 
 ---
 
@@ -43,6 +44,21 @@ Descárgalos desde [Releases](https://github.com/Nicolas723/AirPlayWin/releases/
 3. Al cerrar la ventana, AirPlayWin **sigue funcionando en la bandeja del sistema** (junto al reloj). Para salir del todo: clic derecho en el icono → **Salir**.
 
 Puedes cambiar el nombre en **Nombre del receptor → Guardar y reiniciar**.
+
+## Ventana del PC y atajos de teclado
+
+La barra superior de la ventana reúne el estado del receptor, el buscador y una barra rápida configurable. Cuando está en reposo, la zona principal muestra el nombre del receptor, el QR para el móvil y el código de vinculación. **Actividad** reúne conexiones, acciones y archivos recientes; usa su botón para plegar o volver a abrir la columna. El botón del engranaje abre **Ajustes** en un panel lateral de la ventana.
+
+| Atajo | Acción |
+|---|---|
+| `Ctrl+K` | Abrir el buscador de funciones. Escribe para filtrar; usa ↑/↓ y Enter para elegir, o Esc para cerrar. El control de cada resultado permite fijarlo o quitarlo de la barra rápida. |
+| `Ctrl+Alt+M` | Silenciar o activar el micrófono predeterminado de Windows desde cualquier app. |
+| `F6` | Muestra la barra flotante y le pasa el teclado (Esc para salir). Tab/flechas permiten moverse y Enter pulsa. Aparece al mover el puntero sobre el vídeo o pulsar F6. Sus botones hacen una captura, graban cuando la grabación está disponible, alternan siempre encima y alternan pantalla completa. Se oculta tras 3 s sin uso, salvo mientras tiene el teclado o el puntero encima. |
+| `F11` | Activar o salir de pantalla completa al duplicar; Esc también sale. |
+| `Ctrl+R` | Iniciar o detener la grabación de la pantalla duplicada. |
+| `Ctrl+S` | Guardar una captura de la pantalla duplicada. |
+
+La barra rápida incluye inicialmente **Sonido, Micrófono, Clip 30 s, Captura y Grabar**. Abre el buscador con Ctrl+K y fija o quita comandos para personalizarla. El atajo global del micrófono puede no estar disponible si otra app ya registró esa combinación.
 
 ## Duplicar la pantalla
 
@@ -85,7 +101,7 @@ Desde entonces abre **AirPlayWin** desde su icono, como una app: no hace falta v
 
 ### Android
 
-Instala `AirPlayWin-1.4.2-android.apk` desde [Releases](https://github.com/Nicolas723/AirPlayWin/releases/latest). La app convierte el móvil o televisor Android en un receptor AirPlay para duplicación, música y vídeo. Con el iPhone y Android en la misma Wi-Fi, elige **AirPlayWin** en *Centro de control → Duplicar pantalla*.
+Instala `AirPlayWin-1.5.0-android.apk` desde [Releases](https://github.com/Nicolas723/AirPlayWin/releases/latest). La app convierte el móvil o televisor Android en un receptor AirPlay para duplicación, música y vídeo. Con el iPhone y Android en la misma Wi-Fi, elige **AirPlayWin** en *Centro de control → Duplicar pantalla*.
 
 La sección **Controlar PC** abre la interfaz web de AirPlayWin para enviar archivos, controlar el PC y ver su pantalla. Toca **Escanear QR de AirPlayWin** y apunta al QR que muestra la ventana de Windows. Al abrir **Ver pantalla**, el APK fija la orientación horizontal; al cerrar esa vista, restaura la orientación anterior. Permite los permisos de cámara y dispositivos cercanos cuando Android los solicite.
 
@@ -129,13 +145,7 @@ Si el PC tiene una versión anterior de AirPlayWin, los accesos con estado se mu
 
 ### Clip de los últimos 30 segundos
 
-**Clip 30 s** usa la grabación en segundo plano de la **Xbox Game Bar** de Windows (pulsa `Win+Alt+G`). Para que funcione hay que activarla una vez en el PC:
-
-1. Abre *Configuración de Windows → Juegos → Capturas*.
-2. Activa **Grabar lo que ha pasado** (grabación en segundo plano) y elige la duración.
-3. Asegúrate de que la Xbox Game Bar esté habilitada.
-
-Si no está activada, la app te avisa y ofrece **abrir Configuración → Juegos → Capturas** en el PC. Si lo está, el móvil dice **«Pedido a la Game Bar…»**: la app pulsa el atajo, pero es la Game Bar la que decide si graba. No puede grabar el escritorio ni el Explorador de archivos (solo apps y juegos), y con batería puede no grabar si la grabación en segundo plano está limitada. La confirmación real es la notificación **«Clip guardado»** y la entrada en la actividad de la ventana del PC, que solo aparecen cuando el clip existe. Los clips quedan en la carpeta de capturas de Windows (`Vídeos\Capturas`).
+**Clip 30 s** usa Xbox Game Bar (pulsa `Win+Alt+G`). En el PC, activa la captura de Xbox Game Bar y la grabación en segundo plano en **Configuración de Windows → Juegos → Capturas**. Si Game Bar no está activa (por ejemplo, en el escritorio vacío), no graba.
 
 ### Últimas capturas
 
@@ -242,7 +252,7 @@ Con un Atajo, en Fotos o Archivos tocas **Compartir → Enviar al PC** y el arch
 ### 1. Copia los datos
 
 En la app de archivos del iPhone, elige el PC en **Enviar a** y toca **Más → Configurar Atajo**. Verás:
-- **URL**, por ejemplo `http://nykz-airplaywin.local:8090/api/upload`
+- **URL**, por ejemplo `http://airplaywin-pc.local:8090/api/upload`
 - **X-Token**, tu credencial para ese PC
 
 Cada uno tiene su botón **Copiar**. Tenlos a mano para el paso 2.
@@ -280,12 +290,12 @@ Selecciona fotos o archivos → **Compartir** → **Enviar al PC**. La primera v
 
 Con **Tailscale** (gratis) la app del iPhone funciona desde cualquier sitio: es una red privada entre tus propios dispositivos, así que **el PC no queda expuesto a internet**. Lo de AirPlay (duplicar pantalla y música) sigue siendo solo en la red local.
 
-1. En el PC: **Más ajustes → Acceso desde fuera → Instalar Tailscale**. AirPlayWin descarga el instalador oficial, comprueba su firma, lo instala (acepta el permiso de Windows) y abre el inicio de sesión. Inicia sesión con tu cuenta (Google, Microsoft, Apple…).
+1. En el PC: pulsa el engranaje de **Ajustes → Acceso desde fuera → Instalar Tailscale**. AirPlayWin descarga el instalador oficial, comprueba su firma, lo instala (acepta el permiso de Windows) y abre el inicio de sesión. Inicia sesión con tu cuenta (Google, Microsoft, Apple…).
 2. Instala **Tailscale** en el iPhone desde la App Store e inicia sesión con **la misma cuenta**.
-3. Con el iPhone ya vinculado en casa: en la app, **Más → Fuera de casa → Abrir la dirección remota**, y en Safari **Compartir → «Añadir a pantalla de inicio»**. También puedes escanear el **QR para el iPhone** de **Más ajustes → Acceso desde fuera** en el PC.
+3. Con el iPhone ya vinculado en casa: en la app, **Más → Fuera de casa → Abrir la dirección remota**, y en Safari **Compartir → «Añadir a pantalla de inicio»**. También puedes escanear el **QR para el iPhone** de **Ajustes → Acceso desde fuera** en el PC.
 4. Ese nuevo icono funciona en casa y fuera (con Tailscale activo en el iPhone).
 
-**HTTPS (opcional):** en **Más ajustes → Acceso desde fuera → Activar HTTPS** AirPlayWin se publica en `https://<tu-pc>.<tu-red>.ts.net`, solo dentro de tu red de Tailscale. Hace falta para las notificaciones en el iPhone. La primera vez Tailscale te pedirá activar HTTPS en su web (un clic).
+**HTTPS (opcional):** en **Ajustes → Acceso desde fuera → Activar HTTPS** AirPlayWin se publica en `https://<tu-pc>.<tu-red>.ts.net`, solo dentro de tu red de Tailscale. Hace falta para las notificaciones en el iPhone. La primera vez Tailscale te pedirá activar HTTPS en su web (un clic).
 
 ### Notificaciones en el iPhone
 
@@ -295,23 +305,20 @@ Con **Más → Notificaciones** el PC te avisa en el iPhone cuando:
 - el PC **se enciende** (AirPlayWin arrancó con Windows),
 - la **batería** de un portátil baja del 15 %.
 
-Requisitos de iOS: **HTTPS** (en el PC, *Más ajustes → Acceso desde fuera → Activar HTTPS*), la app **añadida a la pantalla de inicio** desde la dirección `https://…ts.net` y **iOS 16.4** o posterior. Luego toca **Activar** y **Enviar una prueba**. Las notificaciones viajan cifradas de extremo a extremo a través del servicio de notificaciones de Apple. **Revocar** dispositivos en el PC también las desactiva.
+Requisitos de iOS: **HTTPS** (en el PC, *Ajustes → Acceso desde fuera → Activar HTTPS*), la app **añadida a la pantalla de inicio** desde la dirección `https://…ts.net` y **iOS 16.4** o posterior. Luego toca **Activar** y **Enviar una prueba**. Las notificaciones viajan cifradas de extremo a extremo a través del servicio de notificaciones de Apple. **Revocar** dispositivos en el PC también las desactiva.
 
 ## Ajustes
 
-Abre **Más ajustes…** en la ventana principal.
+Pulsa el engranaje de **Ajustes** en la barra superior. Se abre un panel lateral dentro de la ventana principal.
 
 | Ajuste | Qué hace |
 |---|---|
-| Iniciar con Windows | El receptor queda disponible en la bandeja al encender el PC |
-| Iniciar minimizado | Arranca oculto en la bandeja |
-| Buscar actualizaciones | Comprueba GitHub al abrir la app y cada 6 horas; avisa en la barra de título cuando hay una versión nueva |
-| Instalar actualizaciones automáticamente | (Solo versión instalada) descarga la versión nueva en segundo plano, verifica su suma SHA-256 y la instala al pulsar «Actualizar a X» o al volver a abrir la app. Windows pedirá permiso (UAC) una vez. La versión portable solo avisa y abre la página de descarga. «Buscar ahora» comprueba en el momento |
-| Mostrar al duplicar | Trae la ventana al frente al empezar a duplicar |
-| Ajustar la ventana al iPhone | Adapta la forma de la ventana al dispositivo |
-| Salida de audio | Altavoces, auriculares o tarjeta de sonido *(se aplica al instante)* |
-| Pedir PIN a dispositivos nuevos | Ver [Seguridad](#seguridad-y-privacidad) *(requiere reiniciar)* |
-| Dispositivos emparejados / Acceso a archivos | Olvidar dispositivos de AirPlay o revocar los iPhone vinculados a la app de archivos |
+| RECEPTOR | Nombre del receptor; guardar y reiniciar |
+| GENERAL | Iniciar con Windows; iniciar minimizado; buscar actualizaciones; instalar actualizaciones automáticamente |
+| DUPLICAR PANTALLA | Mostrar al duplicar; ajustar la ventana al iPhone |
+| AUDIO | Salida de audio |
+| ACCESO DESDE FUERA | Instalar Tailscale; iniciar sesión; QR para el iPhone; activar HTTPS; comprobar |
+| SEGURIDAD | Permitir controlar el PC; pedir PIN a dispositivos nuevos; dispositivos emparejados (AirPlay); acceso a archivos desde el iPhone |
 
 ## Seguridad y privacidad
 
