@@ -72,7 +72,7 @@ public static class PcClip
 
     // --- Aviso de clip guardado -------------------------------------------------
     static Action<CaptureFile>? _clipSaved;
-    static FileSystemWatcher? _watcher;
+    static IDisposable? _watcher;
     static readonly object Gate = new();
 
     /// <summary>Se dispara cuando un .mp4 nuevo de CapturesFolder está completo. Vigilancia perezosa: empieza al suscribirse o con StartWatching().</summary>
@@ -89,18 +89,69 @@ public static class PcClip
             if (_watcher != null) return;
             try
             {
-                var folder = CapturesFolder;
-                if (!Directory.Exists(folder)) return;
-                var w = new FileSystemWatcher(folder, "*.mp4") { NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite };
-                w.Created += (_, e) => _ = Task.Run(() => WaitAndRaise(e.FullPath));
-                w.EnableRaisingEvents = true;
-                _watcher = w;
+                var videos = Environment.GetFolderPath(Environment.SpecialFolder.MyVideos);
+                _watcher = Watch(videos, c => { Action<CaptureFile>? h; lock (Gate) h = _clipSaved; h?.Invoke(c); });
             }
             catch (Exception ex) { AppLog.Write("PcClip.StartWatching: " + ex.Message); }
         }
     }
 
-    static void WaitAndRaise(string path)
+    /// <summary>Vigila videosRoot\Captures por .mp4 nuevos. Si Captures aún no existe, vigila videosRoot (solo carpetas, sin recursión) hasta que aparezca y entonces cambia. No crea carpetas.</summary>
+    public static IDisposable Watch(string videosRoot, Action<CaptureFile> onClip) => new ClipWatcher(videosRoot, onClip);
+
+    sealed class ClipWatcher : IDisposable
+    {
+        readonly string _captures;
+        readonly Action<CaptureFile> _onClip;
+        readonly object _lock = new();
+        FileSystemWatcher? _dirWatcher, _fileWatcher;
+        bool _disposed;
+
+        public ClipWatcher(string videosRoot, Action<CaptureFile> onClip)
+        {
+            _captures = Path.Combine(videosRoot, "Captures");
+            _onClip = onClip;
+            lock (_lock)
+            {
+                if (Directory.Exists(_captures)) { WatchFiles(); return; }
+                if (!Directory.Exists(videosRoot)) return;
+                var d = new FileSystemWatcher(videosRoot) { NotifyFilter = NotifyFilters.DirectoryName, IncludeSubdirectories = false };
+                d.Created += (_, e) =>
+                {
+                    if (!string.Equals(e.Name, "Captures", StringComparison.OrdinalIgnoreCase)) return;
+                    lock (_lock)
+                    {
+                        if (_disposed || _fileWatcher != null) return;
+                        WatchFiles();
+                        _dirWatcher?.Dispose(); _dirWatcher = null;
+                    }
+                };
+                d.EnableRaisingEvents = true;
+                _dirWatcher = d;
+                if (Directory.Exists(_captures)) { WatchFiles(); d.Dispose(); _dirWatcher = null; }   // creada entre medias
+            }
+        }
+
+        void WatchFiles()
+        {
+            if (_fileWatcher != null) return;
+            try
+            {
+                var w = new FileSystemWatcher(_captures, "*.mp4") { NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite };
+                w.Created += (_, e) => _ = Task.Run(() => WaitAndRaise(e.FullPath, _onClip));
+                w.EnableRaisingEvents = true;
+                _fileWatcher = w;
+            }
+            catch (Exception ex) { AppLog.Write("PcClip.WatchFiles: " + ex.Message); }
+        }
+
+        public void Dispose()
+        {
+            lock (_lock) { _disposed = true; _dirWatcher?.Dispose(); _fileWatcher?.Dispose(); _dirWatcher = _fileWatcher = null; }
+        }
+    }
+
+    static void WaitAndRaise(string path, Action<CaptureFile> raise)
     {
         try
         {
@@ -117,8 +168,7 @@ public static class PcClip
                 try { using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, System.IO.FileShare.None); }
                 catch (IOException) { continue; }
                 var fi = new FileInfo(path);
-                Action<CaptureFile>? h; lock (Gate) h = _clipSaved;
-                h?.Invoke(new CaptureFile(fi.FullName, fi.Name, fi.Length, fi.LastWriteTime, true));
+                raise(new CaptureFile(fi.FullName, fi.Name, fi.Length, fi.LastWriteTime, true));
                 return;
             }
         }
