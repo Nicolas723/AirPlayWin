@@ -81,3 +81,19 @@ test('control switched back on: features come back without reloading', { timeout
     assert.ok(await b.waitFor(`${text('[data-pin="lock"] .qstate')} !== 'Desactivado en el PC' && !document.querySelector('#controlCard').hidden`, 6000), 'back after the poll');
     assert.deepEqual(b.errors, []);
   }));
+
+test('back to the app on a slow network: the Control card stays when /api/info does not answer', { timeout: 90000 }, () =>
+  withCleanup(80000, async track => {
+    const { pc, b } = await open(track);
+    await b.evaluate(click('#appNav [data-tab="control"]'));
+    assert.ok(await b.waitFor(`!document.querySelector('#controlCard').hidden`, 6000), 'Control card shown');
+
+    // /api/info hangs (loadControl gives up after 3 s): unknown is not "off"
+    pc.opts.infoFail = 10;
+    await b.evaluate(`document.dispatchEvent(new Event('visibilitychange')), true`);
+    await sleep(4500);
+    assert.ok(await b.evaluate(`!document.querySelector('#controlCard').hidden`), 'Control card still visible');
+    assert.ok(await b.evaluate(`controlAllowed === true`), 'control still known as allowed');
+    pc.opts.infoFail = 0;
+    assert.deepEqual(b.errors, []);
+  }));

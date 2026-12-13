@@ -7,6 +7,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -46,12 +47,15 @@ export const sleep = ms => new Promise(r => setTimeout(r, ms));
  *         media / audio: bodies for /api/media and /api/audio (404 when unset),
  *         version: app version (default '9.9.9'): /api/info and the ?v= added to the page's /app/ links, like the PC,
  *         sw: source served as /sw.js (default: the real file, read on every request),
- *         delay: (path) => ms to hold the next page/file response for that path (one-shot; default none) }
+ *         delay: (path) => ms to hold the next page/file response for that path (one-shot; default none),
+ *         actionIcons: { [actionId]: Buffer } PNGs for /api/actions/<id>/icon (any other id: 404, like an action
+ *           without a Windows icon or an older PC); every request is recorded in iconRequests,
+ *         infoFail: number of next /api/info requests left unanswered (the page's request times out) }
  * Returns { port, url, opts, setDown(bool), stop(), start(), close() }.
  * "down" mode: every /api/* request hangs (the PC is unreachable but the page still loads).
  */
 export async function startMock(opts) {
-  const o = { id: 'pc1', bind: '127.0.0.1', port: 0, control: true, quickPosts: [], version: '9.9.9', ...opts };
+  const o = { id: 'pc1', bind: '127.0.0.1', port: 0, control: true, quickPosts: [], iconRequests: [], infoFail: 0, version: '9.9.9', ...opts };
   if (o.quick === undefined) o.quick = { soundMuted: false, micAvailable: true, micMuted: false, awake: false, clip: 'ready' };
   let down = false;
   const sockets = new Set();
@@ -95,6 +99,7 @@ export async function startMock(opts) {
       return send(res, 200, { name: 'AirPlayWin', short_name: 'AirPlayWin', start_url: '/', scope: '/', display: 'standalone' },
         'application/manifest+json');
 
+    if (p === '/api/info' && o.infoFail > 0) { o.infoFail--; return; }   // hangs: the page's request times out
     if (p === '/api/info')
       return send(res, 200, { id: o.id, name: o.name, host: o.infoHost ?? o.bind, port: o.infoPort ?? port, version: o.version, control: o.control !== false });
     if (p === '/api/pair') return send(res, 403, { error: 'invalid' });
@@ -111,6 +116,13 @@ export async function startMock(opts) {
       return;
     }
     if (p === '/api/actions') return send(res, 200, o.actions || []);
+    const iconMatch = /^\/api\/actions\/([^/]+)\/icon$/.exec(p);
+    if (iconMatch) {
+      const id = decodeURIComponent(iconMatch[1]);
+      o.iconRequests.push({ id, v: u.searchParams.get('v') });
+      const png = o.actionIcons?.[id];
+      return png ? send(res, 200, png, 'image/png') : send(res, 404, { error: 'no icon' });
+    }
     if (p === '/api/actions/apps') return send(res, 200, [{ name: 'Bloc de notas', path: 'C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Bloc de notas.lnk' }]);
     if (p === '/api/files') return send(res, 200, []);
     if (p === '/api/captures') {
@@ -311,6 +323,23 @@ export async function withCleanup(ms, body) {
     clearTimeout(timer);
     for (const r of resources.reverse()) { try { await r.close(); } catch {} }
   }
+}
+
+// A size x size PNG filled with one RGBA colour (a stand-in for a Windows program icon).
+export function solidPng(size = 32, [r, g, b, a] = [0, 120, 215, 255]) {
+  const row = Buffer.alloc(1 + size * 4);
+  for (let x = 0; x < size; x++) row.set([r, g, b, a], 1 + x * 4);
+  const raw = Buffer.concat(Array.from({ length: size }, () => row));
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4); len.writeUInt32BE(data.length);
+    const td = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+    const crc = Buffer.alloc(4); crc.writeUInt32BE(zlib.crc32(td));
+    return Buffer.concat([len, td, crc]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(size, 0); ihdr.writeUInt32BE(size, 4); ihdr[8] = 8; ihdr[9] = 6;   // 8-bit RGBA
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
 
 // small helpers shared by the tests

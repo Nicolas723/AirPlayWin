@@ -19,11 +19,12 @@ async function loadControl() {
   const pc = current;
   let allowed = null;   // null: the PC couldn't be asked (unknown, not "off")
   try { allowed = !!(await (await fetchT(pc.url + '/api/info', {}, 3000)).json()).control; } catch {}
-  if (pc !== current) return;
+  // unknown (slow network on coming back to the app): keep what is shown rather than hiding the Control card
+  if (pc !== current || allowed === null) return;
   $('#controlCard').hidden = !allowed;
-  controlAllowed = allowed === true;
+  controlAllowed = allowed;
   updateOpenBtn();
-  if (allowed !== null) shellSetControl(allowed);
+  shellSetControl(allowed);
   if (allowed) loadCaptures();
 }
 function wsSend(msg) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); }

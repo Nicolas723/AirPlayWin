@@ -19,23 +19,38 @@ public static class QuickActions
     private static readonly object _gate = new();
     private static string FilePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "AirPlayWin", "actions.json");
 
-    public static List<QuickAction> Load()
+    /// <summary>Version of the stored icons: 2 = Phosphor icon names, "auto" for the Windows icon (see <see cref="Migrate"/>).</summary>
+    public const int IconsVersion = 2;
+
+    /// <summary>
+    /// Marker written next to actions.json once its icons are in the current format. Kept apart so the file itself
+    /// stays the plain array older AirPlayWin versions read.
+    /// </summary>
+    public static string MarkerPath(string file) => Path.Combine(Path.GetDirectoryName(file)!, Path.GetFileNameWithoutExtension(file) + ".migrated");
+
+    public static List<QuickAction> Load() => Load(FilePath);
+
+    /// <summary>Reads the actions of <paramref name="file"/> (defaults if missing or broken); the first time, converts their icons and saves them.</summary>
+    public static List<QuickAction> Load(string file)
     {
         lock (_gate)
         {
             try
             {
-                if (File.Exists(FilePath))
+                if (File.Exists(file))
                 {
-                    var list = JsonSerializer.Deserialize<List<QuickAction>>(File.ReadAllText(FilePath));
+                    var list = JsonSerializer.Deserialize<List<QuickAction>>(File.ReadAllText(file));
                     if (list is null) return Defaults();
-                    var (fixedList, changed) = Repair(list);
-                    if (changed)
+                    if (IsMigrated(file)) return list;
+                    var (migrated, changed) = Migrate(list);
+                    try
                     {
-                        AppLog.Write("actions: repaired icons cut by an older version");
-                        try { Write(fixedList); } catch (Exception ex) { AppLog.Write("actions: repair save failed: " + ex.Message); }
+                        if (changed) Write(migrated, file);
+                        WriteMarker(file);
+                        if (changed) AppLog.Write("actions: icons converted to the current format");
                     }
-                    return fixedList;
+                    catch (Exception ex) { AppLog.Write("actions: icon conversion save failed: " + ex.Message); }
+                    return migrated;
                 }
             }
             catch (Exception ex) { AppLog.Write("actions: load failed: " + ex.Message); }
@@ -43,11 +58,26 @@ public static class QuickActions
         }
     }
 
-    public static void Save(List<QuickAction> actions)
+    public static void Save(List<QuickAction> actions) => Save(actions, FilePath);
+
+    /// <summary>Saves the actions (cleaned) to <paramref name="file"/>; what this version saves is already in the current icon format.</summary>
+    public static void Save(List<QuickAction> actions, string file)
     {
         var clean = Clean(actions);
-        lock (_gate) Write(clean);
+        lock (_gate)
+        {
+            Write(clean, file);
+            try { WriteMarker(file); } catch (Exception ex) { AppLog.Write("actions: marker save failed: " + ex.Message); }
+        }
     }
+
+    private static bool IsMigrated(string file)
+    {
+        try { return int.TryParse(File.ReadAllText(MarkerPath(file)).Trim(), out int v) && v >= IconsVersion; }
+        catch (Exception) { return false; }
+    }
+
+    private static void WriteMarker(string file) => File.WriteAllText(MarkerPath(file), IconsVersion.ToString());
 
     /// <summary>Longest icon kept: an emoji (older pages) or a Phosphor icon name such as "presentation-chart".</summary>
     public const int MaxIconLength = 32;
@@ -98,10 +128,56 @@ public static class QuickActions
         return (result, changed);
     }
 
-    private static void Write(List<QuickAction> actions)
+    /// <summary>Kinds whose button can show the Windows icon of what it opens (<see cref="ShellIcons"/>).</summary>
+    public static readonly string[] WindowsIconKinds = ["app", "folder", "url"];
+
+    /// <summary>Icon value meaning "the Windows icon of the program, folder or browser".</summary>
+    public const string AutoIcon = "auto";
+
+    /// <summary>Emoji of older pages and the icon each one became. Keep in step with EMOJI_ICONS in web/js/icons.js.</summary>
+    public static readonly IReadOnlyDictionary<string, string> EmojiIcons = new Dictionary<string, string>
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-        File.WriteAllText(FilePath, JsonSerializer.Serialize(actions, new JsonSerializerOptions { WriteIndented = true }));
+        ["📁"] = "folder", ["⬇️"] = "download-simple", ["📊"] = "chart-bar", ["✂️"] = "scissors", ["🖥️"] = "monitor", ["⚙️"] = "gear",
+        ["🧮"] = "calculator", ["▶️"] = "play", ["🚀"] = "rocket-launch", ["🌐"] = "globe", ["⌨️"] = "keyboard", ["💬"] = "chat-text", ["⚡"] = "lightning",
+    };
+
+    private static readonly Dictionary<string, string> KindIcons = new()
+    {
+        ["app"] = "rocket-launch", ["url"] = "globe", ["folder"] = "folder", ["keys"] = "keyboard", ["text"] = "chat-text", ["command"] = "lightning",
+    };
+
+    private static string StripVs(string s) => s.Replace("\uFE0F", "").Trim();
+    private static readonly Dictionary<string, string> EmojiByBase = EmojiIcons.ToDictionary(p => StripVs(p.Key), p => p.Value);
+
+    private static bool IsIconName(string s) => s.Length > 0 && s.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '-');
+
+    /// <summary>
+    /// Converts the icons of a list saved by an older version, once (<see cref="Load(string)"/> records it):
+    /// <see cref="Repair"/>; then apps, folders and links show their Windows icon ("auto": before this version they
+    /// could not, and showing the real program is what the pad is for); emoji of shortcuts, texts and commands
+    /// become the icon name of the page's table, or the icon of their kind.
+    /// </summary>
+    public static (List<QuickAction> Actions, bool Changed) Migrate(List<QuickAction> actions)
+    {
+        var (repaired, changed) = Repair(actions);
+        var result = repaired.Select(a =>
+        {
+            string icon = (a.Icon ?? "").Trim();
+            string fix;
+            if (WindowsIconKinds.Contains(a.Kind)) fix = AutoIcon;
+            else if (IsIconName(icon)) fix = icon;
+            else fix = EmojiByBase.TryGetValue(StripVs(icon), out var n) ? n : KindIcons.GetValueOrDefault(a.Kind, "star");
+            if (fix == a.Icon) return a;
+            changed = true;
+            return a with { Icon = fix };
+        }).ToList();
+        return (result, changed);
+    }
+
+    private static void Write(List<QuickAction> actions, string file)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(file, JsonSerializer.Serialize(actions, new JsonSerializerOptions { WriteIndented = true }));
     }
 
     /// <summary>Runs the action. Returns null on success or an error message.</summary>
@@ -179,13 +255,13 @@ public static class QuickActions
 
     private static List<QuickAction> Defaults() =>
     [
-        new("explorer", "Explorador", "📁", "folder", "%USERPROFILE%"),
-        new("downloads", "Descargas", "⬇️", "folder", "%USERPROFILE%\\Downloads"),
-        new("taskmgr", "Tareas", "📊", "keys", "ctrl+shift+esc"),
-        new("snip", "Recorte", "✂️", "keys", "win+shift+s"),
-        new("desktop", "Escritorio", "🖥️", "keys", "win+d"),
-        new("settings", "Configuración", "⚙️", "url", "ms-settings:"),
-        new("calc", "Calculadora", "🧮", "app", "calc.exe"),
-        new("youtube", "YouTube", "▶️", "url", "https://www.youtube.com"),
+        new("explorer", "Explorador", AutoIcon, "folder", "%USERPROFILE%"),
+        new("downloads", "Descargas", AutoIcon, "folder", "%USERPROFILE%\\Downloads"),
+        new("taskmgr", "Tareas", "chart-bar", "keys", "ctrl+shift+esc"),
+        new("snip", "Recorte", "scissors", "keys", "win+shift+s"),
+        new("desktop", "Escritorio", "monitor", "keys", "win+d"),
+        new("settings", "Configuración", AutoIcon, "url", "ms-settings:"),
+        new("calc", "Calculadora", AutoIcon, "app", "calc.exe"),
+        new("youtube", "YouTube", AutoIcon, "url", "https://www.youtube.com"),
     ];
 }

@@ -171,6 +171,8 @@ The **Acciones** card is a *Stream Deck*-style pad: each button does something o
 - **type a text** at the cursor,
 - **run a command** (`cmd /c`, for advanced users).
 
+Buttons that open an app, a folder or a website show the **real Windows icon** of that program or folder (websites, your default browser's), like a *Stream Deck*. In the editor, **Icono del programa (automático)** is the first icon option; if you prefer another one, pick it from the list and it stays. Shortcuts, texts and commands use the app's own icons. If the PC runs an older AirPlayWin, or the app or folder no longer exists, the button shows a generic icon. When you update, the emoji of saved actions are replaced by these icons once.
+
 ### Control the PC: mouse and keyboard
 
 **Controlar el PC → Ratón y teclado** turns the iPhone into a touchpad:

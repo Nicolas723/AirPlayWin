@@ -745,6 +745,18 @@ public sealed class FileShareServer : IAsyncDisposable
             return error is null ? Results.Ok() : Results.Json(new { error }, statusCode: 422);
         });
 
+        // the Windows icon of what a button opens (program, folder, default browser); 404: none, the page draws its own
+        app.MapGet("/api/actions/{id}/icon", (string id, HttpContext ctx) =>
+        {
+            if (RemoteControlAllowed?.Invoke() != true) return Results.Json(new { error = "disabled" }, statusCode: 403);
+            var action = Services.QuickActions.Load().FirstOrDefault(a => a.Id == id);
+            string? path = action is null ? null : Services.ShellIcons.ResolveTarget(action);
+            byte[]? png = path is null ? null : Services.ShellIcons.GetPng(path, ActionIconSize);
+            if (png is null) return Results.NotFound();
+            ctx.Response.Headers.CacheControl = "max-age=86400";   // the page's URL changes with the target (?v=)
+            return Results.File(png, "image/png");
+        });
+
         app.MapGet("/api/actions/apps", () =>
             RemoteControlAllowed?.Invoke() != true ? Results.Json(new { error = "disabled" }, statusCode: 403)
             : Results.Json(Services.QuickActions.StartMenuApps().Select(a => new { name = a.Name, path = a.Path })));
@@ -1016,6 +1028,9 @@ public sealed class FileShareServer : IAsyncDisposable
         };
         return type is null ? null : ("web." + path.Replace('/', '.'), type);
     }
+
+    // pixels of the action-pad icons: drawn at 32 CSS px, sharp on 3x phone screens
+    private const int ActionIconSize = 96;
 
     private static readonly Lazy<string> IndexHtml = new(() =>
     {

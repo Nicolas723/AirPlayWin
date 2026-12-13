@@ -179,6 +179,8 @@ La tarjeta **Acciones** es una botonera estilo *Stream Deck*: cada botón hace a
 - **escribir un texto** donde esté el cursor,
 - **ejecutar un comando** (`cmd /c`, para usuarios avanzados).
 
+Los botones que abren una app, una carpeta o una web muestran el **icono real** de ese programa o carpeta en Windows (las webs, el de tu navegador predeterminado), como un *Stream Deck*. En el editor, **Icono del programa (automático)** es la primera opción del icono; si prefieres otro, elige uno de la lista y se queda. Los atajos, textos y comandos usan los iconos de la app. Si el PC tiene una versión anterior de AirPlayWin, o la app o carpeta ya no existe, el botón muestra un icono genérico. Al actualizar, los emojis de las acciones guardadas se cambian una sola vez por estos iconos.
+
 ### Controlar el PC: ratón y teclado
 
 En **Controlar el PC → Ratón y teclado** el iPhone se convierte en touchpad:

@@ -208,7 +208,7 @@ function select(pc, quiet) {
   refresh(true);
   audio = null; $('#audioCard').hidden = true; $('#homeVolCard').hidden = true; loadAudio();
   media = null; mediaArt = ''; $('#mediaCard').hidden = true; loadMedia();
-  $('#controlCard').hidden = true; loadControl();
+  $('#controlCard').hidden = true; controlAllowed = false; updateOpenBtn(); loadControl();   // unknown until this PC answers
   actionsEditing = false; startApps = null; $('#actionsCard').hidden = true; loadActions();
   statusPc = null; $('#statusCard').hidden = true; loadStatus();
   shellPcChanged();   // pins of this PC, its quick-action state and control availability
