@@ -96,7 +96,12 @@ public static class PcClip
             try
             {
                 var videos = Environment.GetFolderPath(Environment.SpecialFolder.MyVideos);
-                _watcher = Watch(videos, c => { Action<CaptureFile>? h; lock (Gate) h = _clipSaved; h?.Invoke(c); });
+                _watcher = Watch(videos, c =>
+                {
+                    Action<CaptureFile>? handlers;
+                    lock (Gate) handlers = _clipSaved;
+                    Dispatch(handlers, c);
+                });
             }
             catch (Exception ex) { AppLog.Write("PcClip.StartWatching: " + ex.Message); }
         }
@@ -145,6 +150,21 @@ public static class PcClip
             {
                 var w = new FileSystemWatcher(_captures, "*.mp4") { NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite };
                 w.Created += (_, e) => _ = Task.Run(() => WaitAndRaise(e.FullPath, _onClip));
+                w.Error += (_, e) =>
+                {
+                    AppLog.Write("PcClip watcher error: " + e.GetException().Message);
+                    _ = Task.Run(() =>
+                    {
+                        Thread.Sleep(1000);
+                        lock (_lock)
+                        {
+                            if (_disposed || !ReferenceEquals(_fileWatcher, w)) return;
+                            w.Dispose();
+                            _fileWatcher = null;
+                            WatchFiles();
+                        }
+                    });
+                };
                 w.EnableRaisingEvents = true;
                 _fileWatcher = w;
             }
@@ -174,10 +194,21 @@ public static class PcClip
                 try { using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, System.IO.FileShare.None); }
                 catch (IOException) { continue; }
                 var fi = new FileInfo(path);
-                raise(new CaptureFile(fi.FullName, fi.Name, fi.Length, fi.LastWriteTime, true));
+                Dispatch(raise, new CaptureFile(fi.FullName, fi.Name, fi.Length, fi.LastWriteTime, true));
                 return;
             }
+            AppLog.Write("PcClip.WaitAndRaise: se descartó un clip que no quedó completo en 60 s: " + path);
         }
         catch (Exception ex) { AppLog.Write("PcClip.WaitAndRaise: " + ex.Message); }
+    }
+
+    static void Dispatch(Action<CaptureFile>? handlers, CaptureFile capture)
+    {
+        if (handlers is null) return;
+        foreach (Action<CaptureFile> handler in handlers.GetInvocationList())
+        {
+            try { handler(capture); }
+            catch (Exception ex) { AppLog.Write("PcClip.ClipSaved subscriber: " + ex.Message); }
+        }
     }
 }
