@@ -23,3 +23,6 @@ android/app/build/
 android/app/.cxx/
 android/**/*.jks
 android/**/*.keystore
+
+# subagent-driven-development scratch
+.superpowers/
