@@ -1,0 +1,57 @@
+<UserControl x:Class="AirPlayWin.Controls.QuickBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:cmd="clr-namespace:AirPlayWin.Commands"
+             Focusable="False">
+    <!-- buttons that don't fit scroll sideways (mouse wheel, or Tab brings the focused one into view) -->
+    <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Focusable="False"
+                  PreviewMouseWheel="Scroller_PreviewMouseWheel">
+        <StackPanel Orientation="Horizontal">
+            <ItemsControl x:Name="Items" Focusable="False" AutomationProperties.Name="Accesos rápidos">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button x:Name="btn" Style="{StaticResource QuickButton}" Margin="0,0,8,0" Click="Item_Click"
+                                AutomationProperties.Name="{Binding AccessibleName}" ToolTip="{Binding ToolTip}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="glyph" Style="{StaticResource Icon}" Text="{Binding Glyph}" FontSize="18" Width="20"/>
+                                <!-- MinWidth: "Activado" -> "Silenciado" doesn't shift the bar -->
+                                <StackPanel Margin="10,0,0,0" VerticalAlignment="Center" MinWidth="64">
+                                    <TextBlock Text="{Binding Title}" FontSize="13.5" FontWeight="SemiBold" LineHeight="17"
+                                               LineStackingStrategy="BlockLineHeight"/>
+                                    <TextBlock x:Name="state" Text="{Binding Text}" FontSize="12" Foreground="{StaticResource Muted}" LineHeight="15"
+                                               LineStackingStrategy="BlockLineHeight"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Button>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Tone}" Value="{x:Static cmd:QuickTone.Alert}">
+                                <Setter TargetName="btn" Property="Background" Value="{StaticResource AccentSoft}"/>
+                                <Setter TargetName="btn" Property="BorderBrush" Value="{StaticResource AccentLine}"/>
+                                <Setter TargetName="glyph" Property="Foreground" Value="{StaticResource Accent}"/>
+                                <Setter TargetName="state" Property="Foreground" Value="{StaticResource AccentText}"/>
+                                <Setter TargetName="state" Property="FontWeight" Value="SemiBold"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Tone}" Value="{x:Static cmd:QuickTone.Warning}">
+                                <Setter TargetName="state" Property="Foreground" Value="{StaticResource Amber}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Tone}" Value="{x:Static cmd:QuickTone.On}">
+                                <Setter TargetName="btn" Property="BorderBrush" Value="{StaticResource StrokeStrong}"/>
+                                <Setter TargetName="state" Property="Foreground" Value="{StaticResource Fg}"/>
+                                <Setter TargetName="state" Property="FontWeight" Value="SemiBold"/>
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button x:Name="AddButton" Style="{StaticResource QuickAddButton}" Click="AddButton_Click"
+                    ToolTip="Fijar más accesos (Ctrl+K)" AutomationProperties.Name="Fijar más accesos">
+                <TextBlock Style="{StaticResource Icon}" Text="&#xE718;" FontSize="16"/>
+            </Button>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using AirPlayWin.Commands;
 using AirPlayWin.FileShare;
 using AirPlayWin.Native;
 using AirPlayWin.Services;
@@ -117,6 +118,7 @@ public partial class MainWindow : Window
         _progressTimer.Tick += (_, _) => OnProgressTick();
 
         Video.DoubleClicked += () => Ui(ToggleFullscreen);
+        SetUpCommands();
         Loaded += OnLoaded;
         SourceInitialized += (_, _) =>
         {
@@ -677,6 +679,8 @@ public partial class MainWindow : Window
     private void ShowPanel(bool video)
     {
         Video.Visibility = video ? Visibility.Visible : Visibility.Collapsed;
+        // the command bar would squeeze the iPhone-shaped window; Ctrl+K still works over the video
+        CommandBar.Visibility = video ? Visibility.Collapsed : Visibility.Visible;
         AudioPanel.Visibility = !video && _audioOnly && _client is not null ? Visibility.Visible : Visibility.Collapsed;
         IdlePanel.Visibility = !video && AudioPanel.Visibility != Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -852,6 +856,159 @@ public partial class MainWindow : Window
         }
     }
 
+    // ---------- Ctrl+K palette and quick bar ----------
+
+    public static readonly RoutedUICommand OpenPaletteCommand = new("Buscar funciones", "OpenPalette", typeof(MainWindow));
+
+    private void SetUpCommands()
+    {
+        QuickBar.WindowInfo = () => new PcWindowState(_mirroring, _recording, _fullscreen, Topmost,
+                                                      _recording ? FormatTime((DateTime.UtcNow - _recordingSince).TotalSeconds) : "");
+        QuickBar.Execute = RunCommandAsync;
+        QuickBar.AddRequested += OpenPalette;
+        QuickBar.SetIds(_settings.PcQuickBar);
+        Palette.Execute = RunCommandAsync;
+        Palette.Pinned = () => _settings.PcQuickBar;
+        Palette.TogglePin = TogglePin;
+        // keyboard shortcuts (Ctrl+K, Ctrl+S...) need a focused element: on a fresh window nothing has the focus yet
+        // (deferred: WPF first restores the element that had the focus when the window was left)
+        Activated += (_, _) => Dispatcher.BeginInvoke(() => { if (IsActive && !IsKeyboardFocusWithin) Focus(); },
+                                                      System.Windows.Threading.DispatcherPriority.Input);
+        // the palette is drawn for the current window bounds: close it if they change
+        LocationChanged += (_, _) => Palette.Close();
+        SizeChanged += (_, _) => Palette.Close();
+    }
+
+    private void OpenPalette_Executed(object sender, ExecutedRoutedEventArgs e)
+    {
+        if (Palette.IsOpen) Palette.Close();
+        else OpenPalette();
+    }
+
+    private void OpenPalette()
+    {
+        if (!IsVisible || WindowState == WindowState.Minimized) return;
+        // under the quick bar when it shows, so pinning / unpinning is seen there at once
+        double top = CommandBar.IsVisible ? CommandBar.TranslatePoint(new Point(0, CommandBar.ActualHeight), RootGrid).Y + 12 : double.NaN;
+        Palette.Open(RootGrid, top);
+    }
+
+    /// <summary>Pins / unpins a quick bar command and saves it. Returns null when done, or why not.</summary>
+    private string? TogglePin(string id)
+    {
+        var ids = _settings.PcQuickBar.ToList();
+        if (ids.Remove(id))
+        {
+            if (ids.Count == 0) return "La barra necesita al menos un acceso";
+        }
+        else
+        {
+            if (ids.Count >= QuickBarIds.Max) return $"La barra admite {QuickBarIds.Max} accesos: quita uno antes";
+            ids.Add(id);
+        }
+        _settings.PcQuickBar = ids;
+        QuickBar.SetIds(ids);
+        try { _settings.Save(); }
+        catch (Exception ex) { AppLog.Write("save quick bar failed: " + ex.Message); return "No se pudo guardar la barra"; }
+        return null;
+    }
+
+    /// <summary>Runs a PC command from the palette or the quick bar, reusing the window's own actions.</summary>
+    private async Task RunCommandAsync(string id)
+    {
+        try
+        {
+            switch (id)
+            {
+                case "sound" or "mic" or "awake" or "clip" or "lock":
+                    ReportQuick(id, await QuickState.RunAsync(id));
+                    break;
+                case "screenshot":
+                    if (Video.Visibility == Visibility.Visible) { TakeScreenshot(); break; }
+                    var shot = await QuickState.RunAsync("screenshot");
+                    if (shot.Ok)
+                    {
+                        LogActivity("\uE722", "Captura guardada", shot.Message ?? "");
+                        SetStatus("Captura guardada en Imágenes\\AirPlayWin", "#22C55E");
+                    }
+                    else SetStatus("No se pudo guardar la captura", "#EF4444");
+                    break;
+                case "record":
+                    if (_recording || RecordButton.Visibility == Visibility.Visible) ToggleRecording();
+                    else SetStatus("Se graba lo que se duplica: empieza a duplicar la pantalla del iPhone", "#F59E0B");
+                    break;
+                case "fullscreen":
+                    if (_mirroring) ToggleFullscreen();
+                    else SetStatus("La pantalla completa es para el vídeo: empieza a duplicar la pantalla", "#F59E0B");
+                    break;
+                case "topmost":
+                    TopmostButton_Click(this, new RoutedEventArgs());
+                    SetStatus(Topmost ? "La ventana se mantiene encima" : "La ventana ya no se mantiene encima", "#22C55E");
+                    break;
+                case "clip-settings":
+                    AppLinks.Open(PcClip.SettingsUri);
+                    break;
+                case "settings":
+                    OpenSettings_Click(this, new RoutedEventArgs());
+                    break;
+                case "share-folder":
+                    if (_share is null) SetStatus("Compartir archivos está desactivado", "#F59E0B");
+                    else OpenShareFolder_Click(this, new RoutedEventArgs());
+                    break;
+                case "help":
+                    AppLinks.Open(AppLinks.Help);
+                    break;
+                case "update":
+                    SetStatus("Buscando actualizaciones…", "#22C55E");
+                    string msg = await CheckForUpdatesAsync(manual: true);
+                    if (msg.Length > 0) SetStatus(msg, "#22C55E");
+                    break;
+                default:
+                    AppLog.Write($"unknown command '{id}'");
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.Write($"command '{id}' failed: {ex}");
+            SetStatus("No se pudo completar la acción", "#EF4444");
+        }
+        QuickBar.Refresh();
+    }
+
+    private void ReportQuick(string id, QuickResult r)
+    {
+        var st = r.State;
+        switch (id)
+        {
+            case "sound" when r.Ok:
+                LogActivity(st.SoundMuted ? "\uE74F" : "\uE767", st.SoundMuted ? "Sonido del PC silenciado" : "Sonido del PC activado");
+                SetStatus(st.SoundMuted ? "Sonido del PC silenciado" : "Sonido del PC activado", "#22C55E");
+                break;
+            case "mic" when r.Ok:
+                LogActivity(st.MicMuted ? "\uEC54" : "\uE720", st.MicMuted ? "Micrófono silenciado" : "Micrófono activado");
+                SetStatus(st.MicMuted ? "Micrófono silenciado" : "Micrófono activado", "#22C55E");
+                break;
+            case "mic" when r.Message == "no-mic":
+                SetStatus("No hay ningún micrófono conectado", "#F59E0B");
+                break;
+            case "awake" when r.Ok:
+                SetStatus(st.Awake ? "El PC no se suspenderá" : "El PC vuelve a suspenderse como siempre", "#22C55E");
+                break;
+            case "clip" when r.Ok:
+                SetStatus("Guardando los últimos 30 segundos (Win+Alt+G)", "#22C55E");
+                break;
+            case "clip" when r.Message == "needs-setup":
+                SetStatus("Activa la grabación en segundo plano de la Xbox Game Bar («Ajustes de captura»)", "#F59E0B");
+                break;
+            case "lock":
+                break;
+            default:
+                if (!r.Ok) SetStatus("No se pudo completar la acción", "#EF4444");
+                break;
+        }
+    }
+
     // ---------- media keys / Windows media flyout ----------
 
     private async void OnMediaKey(MediaControls.Button b)
@@ -884,6 +1041,7 @@ public partial class MainWindow : Window
     private void OnRecordingChanged(bool on, string pathBase)
     {
         _recording = on;
+        QuickBar.Refresh();
         RecordDot.Opacity = on ? 1 : 0;
         RecordTime.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
         RecordButton.ToolTip = on ? "Detener grabación (Ctrl+R)" : "Grabar (Ctrl+R)";
@@ -1104,6 +1262,7 @@ public partial class MainWindow : Window
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (Palette.IsOpen) return;   // the palette handles its own keys (Esc closes it, not full screen)
         if (e.Key == Key.F11 && _mirroring) { ToggleFullscreen(); e.Handled = true; }
         else if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control && _mirroring) { TakeScreenshot(); e.Handled = true; }
         else if (e.Key == Key.R && Keyboard.Modifiers == ModifierKeys.Control && RecordButton.Visibility == Visibility.Visible) { ToggleRecording(); e.Handled = true; }

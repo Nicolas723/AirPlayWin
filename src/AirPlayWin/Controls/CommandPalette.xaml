@@ -1,0 +1,95 @@
+<UserControl x:Class="AirPlayWin.Controls.CommandPalette"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Focusable="False">
+    <!-- A Popup is its own window, so the palette also shows over the native video (airspace) and in full screen.
+         It covers the host with a scrim; a click on the scrim or Esc closes it. -->
+    <Popup x:Name="Pop" AllowsTransparency="True" StaysOpen="False" Placement="Relative" PopupAnimation="None"
+           Closed="Pop_Closed">
+        <Grid x:Name="ScrimLayer" Background="{StaticResource Scrim}" MouseLeftButtonDown="Scrim_MouseLeftButtonDown"
+              PreviewKeyDown="Root_PreviewKeyDown" KeyboardNavigation.TabNavigation="Cycle"
+              KeyboardNavigation.DirectionalNavigation="Contained">
+            <Border x:Name="Card" Width="580" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="12,64,12,12"
+                    Background="{StaticResource Surface}" BorderBrush="{StaticResource StrokeStrong}" BorderThickness="1"
+                    CornerRadius="16" MouseLeftButtonDown="Card_MouseLeftButtonDown"
+                    AutomationProperties.Name="Buscar funciones">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="40" ShadowDepth="12" Direction="270" Opacity="0.6" Color="Black"/>
+                </Border.Effect>
+                <DockPanel>
+                    <!-- search -->
+                    <Border DockPanel.Dock="Top" BorderBrush="{StaticResource Stroke}" BorderThickness="0,0,0,1" Padding="18,0,14,0" MinHeight="58">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" Text="&#xE721;" FontSize="17"
+                                       Foreground="{StaticResource Muted}" Margin="0,0,12,0"/>
+                            <Border DockPanel.Dock="Right" Style="{StaticResource Kbd}" Margin="10,0,0,0">
+                                <TextBlock Text="Esc" Style="{StaticResource KbdText}"/>
+                            </Border>
+                            <Grid>
+                                <TextBlock x:Name="Placeholder" Text="Buscar funciones del PC…" FontSize="16" Foreground="{StaticResource Subtle}"
+                                           VerticalAlignment="Center" IsHitTestVisible="False" Margin="2,0,0,0"/>
+                                <TextBox x:Name="SearchBox" Style="{StaticResource PaletteSearchBox}" TextChanged="SearchBox_TextChanged"
+                                         AutomationProperties.Name="Buscar funciones del PC"/>
+                            </Grid>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- footer: keys and messages -->
+                    <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Stroke}" BorderThickness="0,1,0,0" Padding="18,10">
+                        <DockPanel>
+                            <TextBlock x:Name="Message" DockPanel.Dock="Right" FontSize="12" Foreground="{StaticResource Amber}"
+                                       TextTrimming="CharacterEllipsis" Margin="12,0,0,0"/>
+                            <StackPanel Orientation="Horizontal">
+                                <Border Style="{StaticResource Kbd}" Margin="0"><TextBlock Text="↑↓" Style="{StaticResource KbdText}"/></Border>
+                                <TextBlock Text="elegir" FontSize="12" Foreground="{StaticResource Muted}" Margin="6,0,14,0" VerticalAlignment="Center"/>
+                                <Border Style="{StaticResource Kbd}" Margin="0"><TextBlock Text="Enter" Style="{StaticResource KbdText}"/></Border>
+                                <TextBlock Text="ejecutar" FontSize="12" Foreground="{StaticResource Muted}" Margin="6,0,14,0" VerticalAlignment="Center"/>
+                                <Border Style="{StaticResource Kbd}" Margin="0"><TextBlock Text="Tab" Style="{StaticResource KbdText}"/></Border>
+                                <TextBlock Text="fijar en la barra" FontSize="12" Foreground="{StaticResource Muted}" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- results -->
+                    <Grid>
+                        <TextBlock x:Name="NoResults" Visibility="Collapsed" TextWrapping="Wrap" TextAlignment="Center"
+                                   Foreground="{StaticResource Muted}" FontSize="13.5" Margin="24,28"/>
+                        <ListBox x:Name="List" Background="Transparent" BorderThickness="0" Padding="6" MaxHeight="440"
+                                 Focusable="False"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 KeyboardNavigation.TabNavigation="Continue" KeyboardNavigation.DirectionalNavigation="None"
+                                 AutomationProperties.Name="Resultados">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem" BasedOn="{StaticResource PaletteRow}">
+                                    <EventSetter Event="MouseLeftButtonUp" Handler="Row_MouseLeftButtonUp"/>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource PinButton}" Click="Pin_Click"
+                                                AutomationProperties.Name="{Binding PinName}" ToolTip="{Binding PinName}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Style="{StaticResource Icon}" Text="{Binding PinGlyph}" FontSize="13" Margin="0,0,7,0"/>
+                                                <TextBlock Text="{Binding PinText}" FontSize="12.5" FontWeight="SemiBold" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                            </StackPanel>
+                                        </Button>
+                                        <Border DockPanel.Dock="Left" Width="38" Height="38" CornerRadius="10" Background="{StaticResource Surface2}"
+                                                Margin="0,0,12,0">
+                                            <TextBlock Style="{StaticResource Icon}" Text="{Binding Glyph}" FontSize="17"/>
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                                            <TextBlock Text="{Binding Title}" FontSize="14.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Subtitle}" FontSize="12.5" Foreground="{StaticResource Muted}"
+                                                       TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Grid>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Popup>
+</UserControl>

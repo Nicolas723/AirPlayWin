@@ -35,6 +35,8 @@ public sealed class AppSettings
     /// <summary>Stable id of this PC for the LAN web app (peer list, pairing).</summary>
     public string InstanceId { get; set; } = "";
     public static string FileDevicesPath => Path.Combine(Folder, "file-devices.json");
+    /// <summary>Command ids pinned to the PC window's quick bar, in order (see Commands.QuickBarIds).</summary>
+    public List<string> PcQuickBar { get; set; } = Commands.QuickBarIds.Default.ToList();
 
     public string ResolveShareFolder() =>
         string.IsNullOrWhiteSpace(ShareFolder) ? Path.Combine(KnownFolders.Downloads, "AirPlayWin") : ShareFolder;
@@ -49,14 +51,23 @@ public sealed class AppSettings
     {
         try
         {
-            if (File.Exists(FilePath))
-                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath)) ?? new AppSettings();
+            if (File.Exists(FilePath)) return FromJson(File.ReadAllText(FilePath));
         }
         catch
         {
-            // corrupt file: fall back to defaults
+            // unreadable file: fall back to defaults
         }
         return new AppSettings();
+    }
+
+    /// <summary>Parses settings.json; a corrupt file gives the defaults and a missing/unknown quick bar is repaired.</summary>
+    public static AppSettings FromJson(string json)
+    {
+        AppSettings s;
+        try { s = JsonSerializer.Deserialize<AppSettings>(json) ?? new AppSettings(); }
+        catch (JsonException) { s = new AppSettings(); }
+        s.PcQuickBar = Commands.QuickBarIds.Sanitize(s.PcQuickBar, Commands.QuickBarIds.Known);
+        return s;
     }
 
     public void Save()

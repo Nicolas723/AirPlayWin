@@ -2,9 +2,11 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:AirPlayWin.Controls"
+        xmlns:local="clr-namespace:AirPlayWin"
         Title="AirPlayWin" Width="1120" Height="830" MinWidth="920" MinHeight="700"
         Background="#0A0A0A" WindowStartupLocation="CenterScreen" Icon="Assets/app.ico"
-        PreviewKeyDown="Window_PreviewKeyDown" StateChanged="Window_StateChanged">
+        PreviewKeyDown="Window_PreviewKeyDown" StateChanged="Window_StateChanged"
+        Focusable="True" FocusVisualStyle="{x:Null}">
 
     <!-- custom title bar: the client area extends into the caption -->
     <WindowChrome.WindowChrome>
@@ -21,6 +23,14 @@
         </Storyboard>
     </Window.Resources>
 
+    <!-- Ctrl+K: search the PC functions (command palette) -->
+    <Window.CommandBindings>
+        <CommandBinding Command="{x:Static local:MainWindow.OpenPaletteCommand}" Executed="OpenPalette_Executed"/>
+    </Window.CommandBindings>
+    <Window.InputBindings>
+        <KeyBinding Key="K" Modifiers="Control" Command="{x:Static local:MainWindow.OpenPaletteCommand}"/>
+    </Window.InputBindings>
+
     <Window.Triggers>
         <EventTrigger RoutedEvent="Window.Loaded">
             <BeginStoryboard Storyboard="{StaticResource Breathe}"/>
@@ -29,6 +39,7 @@
 
     <Grid x:Name="RootGrid">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
@@ -94,11 +105,33 @@
             </StackPanel>
         </Grid>
 
+        <!-- ===== command bar: Ctrl+K search + configurable quick bar (hidden while the video shows) ===== -->
+        <Border x:Name="CommandBar" Grid.Row="1" Background="{StaticResource Bg}" BorderBrush="{StaticResource Stroke}"
+                BorderThickness="0,0,0,1" Padding="16,0,8,12">
+            <DockPanel>
+                <Button x:Name="SearchButton" DockPanel.Dock="Left" Style="{StaticResource SearchFieldButton}" Width="244"
+                        Command="{x:Static local:MainWindow.OpenPaletteCommand}"
+                        ToolTip="Buscar funciones del PC (Ctrl+K)" AutomationProperties.Name="Buscar funciones (Ctrl+K)">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" Text="&#xE721;" FontSize="15" Margin="0,0,10,0"/>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Border Style="{StaticResource Kbd}"><TextBlock Text="Ctrl" Style="{StaticResource KbdText}"/></Border>
+                            <Border Style="{StaticResource Kbd}"><TextBlock Text="K" Style="{StaticResource KbdText}"/></Border>
+                        </StackPanel>
+                        <TextBlock Text="Buscar funciones" FontSize="14" Foreground="{StaticResource Muted}" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis"/>
+                    </DockPanel>
+                </Button>
+                <Rectangle DockPanel.Dock="Left" Width="1" Height="32" Fill="{StaticResource Stroke}" Margin="12,0"/>
+                <controls:QuickBar x:Name="QuickBar" VerticalAlignment="Center"/>
+            </DockPanel>
+        </Border>
+
         <!-- ===== mirrored video (native HWND) ===== -->
-        <controls:VideoHost x:Name="Video" Grid.Row="1" Visibility="Collapsed"/>
+        <controls:VideoHost x:Name="Video" Grid.Row="2" Visibility="Collapsed"/>
 
         <!-- ===== idle dashboard ===== -->
-        <Grid x:Name="IdlePanel" Grid.Row="1" Margin="20,4,20,20">
+        <Grid x:Name="IdlePanel" Grid.Row="2" Margin="20,16,20,20">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="16"/>
@@ -395,7 +428,7 @@
         </Grid>
 
         <!-- ===== audio-only panel ===== -->
-        <Grid x:Name="AudioPanel" Grid.Row="1" Visibility="Collapsed" ClipToBounds="True">
+        <Grid x:Name="AudioPanel" Grid.Row="2" Visibility="Collapsed" ClipToBounds="True">
             <Image x:Name="CoverBackdrop" Stretch="UniformToFill" Opacity="0.35" Margin="-80">
                 <Image.Effect>
                     <BlurEffect Radius="90" KernelType="Gaussian" RenderingBias="Performance"/>
@@ -476,7 +509,7 @@
         </Grid>
 
         <!-- ===== PIN prompt for new devices ===== -->
-        <Grid x:Name="PinOverlay" Grid.Row="1" Panel.ZIndex="20" Visibility="Collapsed" Background="#E60A0A0A">
+        <Grid x:Name="PinOverlay" Grid.Row="1" Grid.RowSpan="2" Panel.ZIndex="20" Visibility="Collapsed" Background="#E60A0A0A">
             <Border Style="{StaticResource Card}" Padding="40,32" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <StackPanel>
                     <TextBlock Text="CÓDIGO DE EMPAREJAMIENTO" Style="{StaticResource Overline}" HorizontalAlignment="Center"/>
@@ -489,5 +522,7 @@
             </Border>
         </Grid>
 
+        <!-- Ctrl+K palette (a popup over the whole window, the video included) -->
+        <controls:CommandPalette x:Name="Palette" Grid.Row="0"/>
     </Grid>
 </Window>
