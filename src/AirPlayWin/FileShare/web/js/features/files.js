@@ -215,7 +215,7 @@ async function loadCaptures() {
   try {
     const r = await api('/api/captures');
     if (pc !== current) return;
-    if (r.status === 403 || r.status === 404) { $('#capList').innerHTML = ''; capJson = ''; return; }
+    if (r.status === 403 || r.status === 404) { capUnavailable = true; $('#captures').hidden = true; $('#capList').innerHTML = ''; capJson = ''; return; }
     if (!r.ok) throw new Error(r.status);
     capUnavailable = false;
     $('#captures').hidden = shellControl !== true;

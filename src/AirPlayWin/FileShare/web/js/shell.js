@@ -265,7 +265,7 @@ function renderShell() {
   renderMasAll();
   renderMasResults();
   $('#controlOff').hidden = shellControl !== false;
-  $('#captures').hidden = shellControl !== true;   // captures and the PC explorer need control
+  $('#captures').hidden = shellControl !== true || capUnavailable;   // captures and the PC explorer need control
   $('#openFiles').hidden = shellControl !== true;
 }
 function shellSetControl(allowed) {
