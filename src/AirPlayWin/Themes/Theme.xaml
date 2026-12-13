@@ -23,7 +23,8 @@
     <SolidColorBrush x:Key="DashedStroke" Color="#3A3A3A"/>
     <SolidColorBrush x:Key="HoverTint" Color="#0FFFFFFF"/>
     <SolidColorBrush x:Key="Scrim" Color="#B8000000"/>
-    <DropShadowEffect x:Key="CardShadow" BlurRadius="24" ShadowDepth="6" Direction="270" Opacity="0.45" Color="Black"/>
+    <Color x:Key="ShadowColor">#000000</Color>
+    <DropShadowEffect x:Key="CardShadow" BlurRadius="24" ShadowDepth="6" Direction="270" Opacity="0.45" Color="{StaticResource ShadowColor}"/>
 
     <!-- logo (same geometry as tools/make_icon.py, 100x100 grid) -->
     <DrawingImage x:Key="LogoImage">

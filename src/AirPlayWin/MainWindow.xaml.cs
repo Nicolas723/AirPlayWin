@@ -697,10 +697,13 @@ public partial class MainWindow : Window
     private void ShowPanel(bool video)
     {
         Video.Visibility = video ? Visibility.Visible : Visibility.Collapsed;
+        bool hadFocus = IsKeyboardFocusWithin;
         // the command bar would squeeze the iPhone-shaped window; Ctrl+K still works over the video
         CommandBar.Visibility = video ? Visibility.Collapsed : Visibility.Visible;
         AudioPanel.Visibility = !video && _audioOnly && _client is not null ? Visibility.Visible : Visibility.Collapsed;
         IdlePanel.Visibility = !video && AudioPanel.Visibility != Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
+        // the focused element may have just collapsed (a quick bar button): keep Ctrl+K / F11 alive on the window
+        if (hadFocus && Keyboard.FocusedElement is not UIElement { IsVisible: true }) Focus();
     }
 
     // Palette is black/white with red as the only accent: the semantic colors used by callers
@@ -1018,8 +1021,6 @@ public partial class MainWindow : Window
                 break;
             case "clip" when r.Message == "needs-setup":
                 SetStatus("Activa la grabación en segundo plano de la Xbox Game Bar («Ajustes de captura»)", "#F59E0B");
-                break;
-            case "lock":
                 break;
             default:
                 if (!r.Ok) SetStatus("No se pudo completar la acción", "#EF4444");

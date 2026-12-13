@@ -12,13 +12,13 @@ public static class QuickBarIds
     /// <summary>Ids of the PC command catalog.</summary>
     public static IReadOnlySet<string> Known { get; } = PcCommandCatalog.All.Select(c => c.Id).ToHashSet(StringComparer.Ordinal);
 
-    /// <summary>Keeps the known ids once each, in order; nothing left (null, empty, only unknown) gives the defaults.</summary>
+    /// <summary>Keeps the known ids once each, in order, up to Max; nothing left (null, empty, only unknown) gives the defaults.</summary>
     public static List<string> Sanitize(IEnumerable<string>? ids, IReadOnlySet<string> known)
     {
         var result = new List<string>();
         if (ids is not null)
             foreach (var id in ids)
-                if (id is not null && known.Contains(id) && !result.Contains(id))
+                if (result.Count < Max && id is not null && known.Contains(id) && !result.Contains(id))
                     result.Add(id);
         return result.Count > 0 ? result : Default.ToList();
     }

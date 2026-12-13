@@ -28,6 +28,7 @@ public partial class QuickBar : UserControl
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(2) };
     private QuickSnapshot? _snap;
     private bool _reading;
+    private bool _dirty;   // a refresh was asked while a read was in flight: read again when it ends
 
     public QuickBar()
     {
@@ -54,16 +55,24 @@ public partial class QuickBar : UserControl
         Render();
     }
 
-    /// <summary>Reads the PC state off the UI thread and redraws. Safe to call often: overlapping reads are skipped.</summary>
+    /// <summary>Reads the PC state off the UI thread and redraws. Safe to call often: a call during a read does not
+    /// start a second one, it makes the running read repeat once so an action's new state is never missed.</summary>
     public async void Refresh()
     {
         Render();   // window-side state (recording, full screen...) needs no read
-        if (_reading) return;
+        if (_reading) { _dirty = true; return; }
         _reading = true;
-        try { _snap = await Task.Run(QuickState.Snapshot); }
-        catch (Exception ex) { AppLog.Write("quick bar state: " + ex.Message); }
+        try
+        {
+            do
+            {
+                _dirty = false;
+                try { _snap = await Task.Run(QuickState.Snapshot); }
+                catch (Exception ex) { AppLog.Write("quick bar state: " + ex.Message); }
+                Render();
+            } while (_dirty);
+        }
         finally { _reading = false; }
-        Render();
     }
 
     private void Render()
@@ -86,7 +95,7 @@ public partial class QuickBar : UserControl
         try { await Execute(item.Id); }
         catch (Exception ex) { AppLog.Write($"quick bar '{item.Id}' failed: {ex.Message}"); }
         finally { item.Busy = false; }
-        Refresh();
+        Render();   // the host already asked for a refresh after the command; this only frees the busy button
     }
 
     private void AddButton_Click(object sender, RoutedEventArgs e) => AddRequested?.Invoke();

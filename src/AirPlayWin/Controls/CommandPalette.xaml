@@ -14,7 +14,7 @@
                     CornerRadius="16" MouseLeftButtonDown="Card_MouseLeftButtonDown"
                     AutomationProperties.Name="Buscar funciones">
                 <Border.Effect>
-                    <DropShadowEffect BlurRadius="40" ShadowDepth="12" Direction="270" Opacity="0.6" Color="Black"/>
+                    <DropShadowEffect BlurRadius="40" ShadowDepth="12" Direction="270" Opacity="0.6" Color="{StaticResource ShadowColor}"/>
                 </Border.Effect>
                 <DockPanel>
                     <!-- search -->

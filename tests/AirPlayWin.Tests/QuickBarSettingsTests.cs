@@ -23,6 +23,15 @@ public class QuickBarSettingsTests
         => Assert.Equal(new[] { "sound" }, QuickBarIds.Sanitize(new[] { "sound", "nope", "sound" }, Known));
 
     [Fact]
+    public void Sanitize_caps_the_list_at_Max()
+    {
+        var many = Known.Take(QuickBarIds.Max + 4).ToList();
+        var result = QuickBarIds.Sanitize(many, Known);
+        Assert.Equal(QuickBarIds.Max, result.Count);
+        Assert.Equal(many.Take(QuickBarIds.Max), result);
+    }
+
+    [Fact]
     public void Sanitize_keeps_the_order_of_known_ids()
         => Assert.Equal(new[] { "lock", "mic", "awake" }, QuickBarIds.Sanitize(new[] { "lock", "mic", "awake", "mic" }, Known));
 

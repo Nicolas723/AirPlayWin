@@ -58,7 +58,8 @@ public partial class CommandPalette : UserControl
 
     private void Pop_Closed(object? sender, EventArgs e)
     {
-        if (_focusBefore is UIElement { IsVisible: true } el) el.Focus();
+        if (_focusBefore is UIElement { IsVisible: true, Focusable: true } el) el.Focus();
+        else Window.GetWindow(this)?.Focus();   // it went away (bar collapsed): the window keeps the shortcuts working
         _focusBefore = null;
     }
 
