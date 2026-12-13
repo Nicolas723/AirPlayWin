@@ -327,3 +327,25 @@ test('movePin en los extremos no cambia nada', () => assert.deepEqual(movePin(['
 - [ ] **Step 2:** Ejecutar todas las pruebas: `dotnet test tests/AirPlayWin.Tests`, `node --test tests/web`, `node tests/web/cdp/*.test.mjs` → todo PASS.
 - [ ] **Step 3:** Documentar: pestañas, buscador, fijar/editar, accesos rápidos, clip con Game Bar (cómo activar la grabación en segundo plano), mantener despierto, carpeta de instalación.
 - [ ] **Step 4:** Commit.
+
+### Task 13: Botonera con los iconos reales de los programas (añadida a petición de la persona, 2026-12-13)
+
+La persona eligió que los botones de la botonera muestren el **icono real del programa o carpeta en Windows** (como un Stream Deck) en lugar de emojis; los atajos de teclado, textos y comandos usan iconos Phosphor.
+
+**Files:**
+- Create: `src/AirPlayWin/Services/ShellIcons.cs`, `tests/AirPlayWin.Tests/ShellIconsTests.cs`, `tests/web/cdp/actionicons.test.mjs`
+- Modify: `src/AirPlayWin/Services/QuickActions.cs`, `src/AirPlayWin/FileShare/FileShareServer.cs`, `src/AirPlayWin/FileShare/web/js/features/actions.js`, `tests/web/cdp/harness.mjs`, `docs/AYUDA.md`, `docs/HELP.md`
+
+**Interfaces:**
+- Produces:
+  - `ShellIcons.ResolveTarget(QuickAction a) : string?` — ruta cuyo icono se muestra: `app` → la ruta (resolviendo nombres sueltos como `calc.exe` con la búsqueda de Windows en PATH/System32); `folder` → la carpeta (variables de entorno expandidas); `url` → el ejecutable del navegador predeterminado (`AssocQueryString` para `http`); `ms-settings:` → `SystemSettings.exe` si existe, si no null; `keys`/`text`/`command` → null.
+  - `ShellIcons.GetPng(string path, int size = 64) : byte[]?` — icono de Windows del archivo/carpeta/acceso directo (`.lnk` → icono del destino, sin la flecha si es posible) con `IShellItemImageFactory.GetImage` (`SIIGBF_ICONONLY`), convertido a PNG con transparencia; null si falla. Caché en memoria por ruta + fecha de modificación.
+  - `GET /api/actions/{id}/icon` → `image/png` (cabecera `Cache-Control: max-age=86400`), 404 si la acción no tiene icono de Windows; sujeto a «Permitir controlar el PC».
+  - `QuickActions.Load()` convierte una sola vez los emojis guardados a nombres de Phosphor (misma tabla que `emojiToIcon`) y guarda, ahora que el límite es de 32 caracteres.
+  - La app web: en botones `app`/`folder`/`url` muestra `<img>` con `/api/actions/<id>/icon?t=…&v=<hash de target>`; si la imagen falla (404, PC antiguo) usa el icono Phosphor. El editor ofrece «Icono del programa (automático)» como primera opción para esos tipos.
+
+- [ ] **Step 1: Pruebas que fallan:** `ResolveTarget` de `app` `calc.exe` → ruta existente que termina en `calc.exe`; `folder` `%USERPROFILE%` → carpeta existente; `keys` → null; `GetPng(notepad.exe)` → PNG válido (firma `89 50 4E 47`) de 64×64; ruta inexistente → null; `Load()` con un `actions.json` temporal con emojis → nombres Phosphor guardados (usar una ruta inyectable, nunca el archivo real de la persona). CDP: un botón `app` muestra `<img>`; con el endpoint en 404 muestra el SVG de Phosphor; sin emojis en la botonera.
+- [ ] **Step 2:** `dotnet test` y la prueba CDP → FAIL.
+- [ ] **Step 3:** Implementar.
+- [ ] **Step 4:** Todas las pruebas PASS; compilar la app.
+- [ ] **Step 5:** Commit.
