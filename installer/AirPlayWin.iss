@@ -24,6 +24,7 @@ AppComments=Receptor AirPlay para Windows: duplicar pantalla, música y archivos
 DefaultDirName={autopf}\AirPlayWin
 DefaultGroupName=AirPlayWin
 DisableProgramGroupPage=yes
+DisableDirPage=no
 LicenseFile={#SourceDir}\LICENSE
 OutputDir={#OutputDir}
 OutputBaseFilename=AirPlayWin-{#AppVersion}-setup
