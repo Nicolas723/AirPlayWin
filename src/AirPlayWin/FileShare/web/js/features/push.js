@@ -2,7 +2,8 @@
 
 // ---------- push notifications ----------
 const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-if (window.isSecureContext && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+// update(): look for a new worker on every start (after AirPlayWin is updated on the PC), not only when the browser does
+if (window.isSecureContext && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').then(r => r.update()).catch(() => {});
 function b64ToBytes(b64) {
   const s = atob(b64.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((b64.length + 3) % 4));
   return Uint8Array.from(s, c => c.charCodeAt(0));

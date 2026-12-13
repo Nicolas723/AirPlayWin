@@ -1,3 +1,4 @@
+using System.IO;
 using System.Reflection;
 using AirPlayWin.FileShare;
 using Xunit;
@@ -30,6 +31,29 @@ public class WebAssetTests
     [InlineData("/js/core.js")]
     [InlineData("js/core.exe")]
     public void RejectsBadPaths(string? path) => Assert.Null(FileShareServer.WebAsset(path));
+
+    [Fact]
+    public void AssetLinksGetTheVersion()
+    {
+        string html = "<link rel=\"stylesheet\" href=\"/app/app.css\"><script src=\"/app/js/core.js\"></script>" +
+                      "<a href=\"https://apps.apple.com/app/tailscale/id1\"></a><link rel=\"icon\" href=\"/icon-180.png\">";
+        string v = FileShareServer.WithAssetVersion(html, "1.5.0.0");
+        Assert.Contains("href=\"/app/app.css?v=1.5.0.0\"", v);
+        Assert.Contains("src=\"/app/js/core.js?v=1.5.0.0\"", v);
+        Assert.Contains("href=\"https://apps.apple.com/app/tailscale/id1\"", v);
+        Assert.Contains("href=\"/icon-180.png\"", v);
+        Assert.Equal(v, FileShareServer.WithAssetVersion(v, "1.5.0.0"));   // already versioned links are left alone
+    }
+
+    [Fact]
+    public void EveryAppLinkOfTheRealPageIsVersioned()
+    {
+        using var s = App.GetManifestResourceStream("AirPlayWin.FileShare.web.index.html")!;
+        string v = FileShareServer.WithAssetVersion(new StreamReader(s).ReadToEnd(), "2.0.0");
+        var links = System.Text.RegularExpressions.Regex.Matches(v, "(?:src|href)=\"(/app/[^\"]+)\"").Select(m => m.Groups[1].Value).ToList();
+        Assert.True(links.Count > 20);
+        Assert.All(links, l => Assert.EndsWith("?v=2.0.0", l));
+    }
 
     [Fact]
     public void IndexPageIsEmbedded() =>

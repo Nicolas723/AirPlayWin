@@ -32,9 +32,10 @@ test('web app split into /app/* files, offline start from the service worker cop
     assert.ok(await b.waitFor(`(async () => !!(await navigator.serviceWorker.ready).active)()`, 9000), 'service worker active');
     await b.navigate(`${remote.url}/?t=${TOKEN}`);
     assert.ok(await b.waitFor(connectedTo('PC-remoto'), 9000), 'connected on the second visit');
-    const cached = `(async () => !!(await caches.match('/')) && !!(await caches.match('/app/app.css'))
-      && !!(await caches.match('/app/js/core.js')))()`;
-    assert.ok(await b.waitFor(cached, 9000), 'service worker cache holds / and /app/*');
+    // the page links its files with the app version (?v=, the mock reports 9.9.9) and they are kept under those addresses
+    const cached = `(async () => !!(await caches.match('/')) && !!(await caches.match('/app/app.css?v=9.9.9'))
+      && !!(await caches.match('/app/js/core.js?v=9.9.9')))()`;
+    assert.ok(await b.waitFor(cached, 9000), 'service worker cache holds / and /app/* (versioned)');
     assert.ok(await b.waitFor(`(JSON.parse(localStorage.getItem('apw.alt') || 'null') || {}).remote === '${lan.url}'`, 9000),
       'the other address is remembered');
 

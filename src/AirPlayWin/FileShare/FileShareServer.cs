@@ -1022,8 +1022,16 @@ public sealed class FileShareServer : IAsyncDisposable
         using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("AirPlayWin.FileShare.web.index.html")
                       ?? throw new InvalidOperationException("web/index.html resource missing");
         using var r = new StreamReader(s);
-        return r.ReadToEnd();
+        return WithAssetVersion(r.ReadToEnd(), Services.UpdateChecker.CurrentVersion.ToString());
     });
+
+    /// <summary>
+    /// Adds "?v=&lt;version&gt;" to the page's links to its own files (src="/app/..." and href="/app/..."), so the
+    /// service worker's saved copies of one version can never be mixed with another version's files.
+    /// </summary>
+    public static string WithAssetVersion(string html, string version) =>
+        System.Text.RegularExpressions.Regex.Replace(html, "((?:src|href)=\")(/app/[^\"?#]+)\"",
+            m => m.Groups[1].Value + m.Groups[2].Value + "?v=" + Uri.EscapeDataString(version) + "\"");
 
     /// <summary>
     /// Picks the IPv4 address the iPhone can reach: an "up" interface with a default gateway,

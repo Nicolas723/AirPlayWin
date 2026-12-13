@@ -25,6 +25,13 @@ const TYPES = {
   '.json': 'application/json; charset=utf-8',
 };
 
+// QuickActions.MaxIconLength on the PC
+export const ICON_MAX = 32;
+
+// Same as FileShareServer.WithAssetVersion: the page's links to its /app/ files get ?v=<version>.
+export const withAssetVersion = (html, version) =>
+  html.replace(/((?:src|href)=")(\/app\/[^"?#]+)"/g, (_, a, b) => `${a}${b}?v=${encodeURIComponent(version)}"`);
+
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /**
@@ -34,13 +41,17 @@ export const sleep = ms => new Promise(r => setTimeout(r, ms));
  *         control: value of /api/info.control (default true),
  *         quick: in-memory /api/quick state (default all off, clip ready) or 404 to act like an older PC
  *           without /api/quick; every POST /api/quick id is recorded in quickPosts,
+ *         clipKeysFail: true -> POST clip answers ok:false 'keys-failed' (Win+Alt+G couldn't be pressed),
  *         captures: body for /api/captures (default 2 items; 403 when control is off),
-         media / audio: bodies for /api/media and /api/audio (404 when unset) }
+ *         media / audio: bodies for /api/media and /api/audio (404 when unset),
+ *         version: app version (default '9.9.9'): /api/info and the ?v= added to the page's /app/ links, like the PC,
+ *         sw: source served as /sw.js (default: the real file, read on every request),
+ *         delay: (path) => ms to hold the next page/file response for that path (one-shot; default none) }
  * Returns { port, url, opts, setDown(bool), stop(), start(), close() }.
  * "down" mode: every /api/* request hangs (the PC is unreachable but the page still loads).
  */
 export async function startMock(opts) {
-  const o = { id: 'pc1', bind: '127.0.0.1', port: 0, control: true, quickPosts: [], ...opts };
+  const o = { id: 'pc1', bind: '127.0.0.1', port: 0, control: true, quickPosts: [], version: '9.9.9', ...opts };
   if (o.quick === undefined) o.quick = { soundMuted: false, micAvailable: true, micMuted: false, awake: false, clip: 'ready' };
   let down = false;
   const sockets = new Set();
@@ -70,20 +81,22 @@ export async function startMock(opts) {
       if (down) return;   // hang: the request stays open until the client gives up or the server stops
     }
 
-    if (p === '/') return sendFile(res, path.join(WEB_DIR, 'index.html'));
+    const wait = o.delay?.(p) || 0;
+    if (wait && !p.startsWith('/api/')) { setTimeout(() => { o.delay = null; handler(req, res); }, wait); return; }
+    if (p === '/') return send(res, 200, withAssetVersion(fs.readFileSync(path.join(WEB_DIR, 'index.html'), 'utf8'), o.version), TYPES['.html']);
     if (p.startsWith('/app/')) {
       const rel = decodeURIComponent(p.slice('/app/'.length));
       if (!rel || rel.includes('..') || rel.includes('\\')) return send(res, 404, { error: 'not found' });
       return sendFile(res, path.join(WEB_DIR, rel));
     }
-    if (p === '/sw.js') return sendFile(res, path.join(FILESHARE_DIR, 'sw.js'));
+    if (p === '/sw.js') return o.sw != null ? send(res, 200, o.sw, TYPES['.js']) : sendFile(res, path.join(FILESHARE_DIR, 'sw.js'));
     if (p === '/icon-180.png' || p === '/icon-512.png') return sendFile(res, path.join(FILESHARE_DIR, p.slice(1)));
     if (p === '/manifest.webmanifest')
       return send(res, 200, { name: 'AirPlayWin', short_name: 'AirPlayWin', start_url: '/', scope: '/', display: 'standalone' },
         'application/manifest+json');
 
     if (p === '/api/info')
-      return send(res, 200, { id: o.id, name: o.name, host: o.infoHost ?? o.bind, port: o.infoPort ?? port, version: '9.9.9', control: o.control !== false });
+      return send(res, 200, { id: o.id, name: o.name, host: o.infoHost ?? o.bind, port: o.infoPort ?? port, version: o.version, control: o.control !== false });
     if (p === '/api/pair') return send(res, 403, { error: 'invalid' });
 
     const token = req.headers['x-token'] || u.searchParams.get('t');
@@ -93,10 +106,12 @@ export async function startMock(opts) {
     if (p === '/api/actions' && req.method === 'PUT') {
       let body = '';
       req.on('data', c => { body += c; });
-      req.on('end', () => { o.actions = JSON.parse(body || '[]'); o.actionsPuts = (o.actionsPuts || 0) + 1; send(res, 200, o.actions); });
+      // like QuickActions.Clean on the PC: the icon is trimmed and cut to MaxIconLength
+      req.on('end', () => { o.actions = JSON.parse(body || '[]').map(a => ({ ...a, icon: String(a.icon ?? '').trim().slice(0, ICON_MAX) })); o.actionsPuts = (o.actionsPuts || 0) + 1; send(res, 200, o.actions); });
       return;
     }
     if (p === '/api/actions') return send(res, 200, o.actions || []);
+    if (p === '/api/actions/apps') return send(res, 200, [{ name: 'Bloc de notas', path: 'C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Bloc de notas.lnk' }]);
     if (p === '/api/files') return send(res, 200, []);
     if (p === '/api/captures') {
       if (o.control === false) return send(res, 403, { error: 'disabled' });
@@ -122,7 +137,7 @@ export async function startMock(opts) {
         if (id === 'sound') q.soundMuted = !q.soundMuted;
         else if (id === 'mic') { if (q.micAvailable) q.micMuted = !q.micMuted; else { ok = false; message = 'no-mic'; } }
         else if (id === 'awake') q.awake = !q.awake;
-        else if (id === 'clip') { if (q.clip !== 'ready') { ok = false; message = 'needs-setup'; } }
+        else if (id === 'clip') { if (q.clip !== 'ready') { ok = false; message = 'needs-setup'; } else if (o.clipKeysFail) { ok = false; message = 'keys-failed'; } }
         else if (id === 'screenshot') message = 'Captura 2026-12-13 10.00.00.png';
         else if (id !== 'lock' && id !== 'clip-settings') return send(res, 400, { error: 'bad id' });
         send(res, 200, { ok, message, state: q });
