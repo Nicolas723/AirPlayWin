@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AirPlayWin — Maquetas del rediseño</title>
+<!--
+  Maqueta estática para aprobar el aspecto del rediseño (Plan A, Task 1).
+  No se sirve en la app. Sin scripts, fuentes externas ni CDN.
+  Iconos: dibujados con la geometría de Phosphor Icons, estilo «regular»
+  (trazo 16 sobre 256, extremos redondeados). Phosphor Icons: MIT,
+  (c) Phosphor Icons — https://phosphoricons.com
+-->
+<style>
+  :root {
+    --bg: #0A0A0A;
+    --surface-1: #141414;
+    --surface-2: #1C1C1C;
+    --surface-3: #262626;
+    --line: rgba(255, 255, 255, .07);
+    --text: #FAFAFA;
+    --text-2: #A3A3A3;
+    --accent: #E5484D;          /* solo activo / atención */
+    --accent-text: #FF7A7E;     /* rojo claro para texto pequeño (>= 4.5:1) */
+    --accent-bg: rgba(229, 72, 77, .16);
+    --accent-line: rgba(229, 72, 77, .55);
+    --green: #30A46C;           /* conectado */
+    --green-text: #3DD68C;
+    --amber: #FFB224;           /* avisos */
+    --font: -apple-system, "SF Pro Text", Roboto, "Segoe UI Variable", system-ui, sans-serif;
+    --gap: 8px;
+    --tap: 48px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: #1A1A1A;
+    color: var(--text);
+    font-family: var(--font);
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+    padding: 40px 32px 64px;
+  }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+  /* ---------- Iconos ---------- */
+  .i { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 16; stroke-linecap: round; stroke-linejoin: round; }
+  .i.s20 { width: 20px; height: 20px; }
+  .i.s28 { width: 28px; height: 28px; }
+  .i.s32 { width: 32px; height: 32px; }
+  .i.s16 { width: 16px; height: 16px; }
+
+  /* ---------- Página de la maqueta ---------- */
+  .page-head { max-width: 1760px; margin: 0 auto 32px; }
+  .page-head h1 { font-size: 28px; font-weight: 700; margin: 0 0 8px; }
+  .page-head p { color: var(--text-2); margin: 0 0 20px; font-size: 15px; line-height: 1.5; max-width: 900px; }
+  .tokens { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tok { display: flex; align-items: center; gap: 8px; background: #111; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px 6px 6px; font-size: 12px; color: var(--text-2); }
+  .tok i { width: 22px; height: 22px; border-radius: 6px; border: 1px solid rgba(255,255,255,.15); display: block; }
+  .tok b { color: var(--text); font-weight: 600; }
+  .group-title { max-width: 1760px; margin: 0 auto 16px; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); }
+
+  .phones { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 40px 36px; margin: 0 auto 64px; max-width: 1800px; }
+  .frame-cap { font-size: 15px; font-weight: 600; margin: 0 0 6px 6px; }
+  .frame-sub { font-size: 13px; color: var(--text-2); margin: 0 0 16px 6px; }
+  @media (max-width: 1800px) { .phones { zoom: .85; } }
+  @media (max-width: 1560px) { .phones { zoom: .75; } .pc-wrap { zoom: .9; } }
+  @media (max-width: 1300px) { .phones { zoom: .7; } .pc-wrap { zoom: .75; } }
+
+  /* ---------- Marco del teléfono ---------- */
+  .phone {
+    width: 390px; height: 844px; position: relative; overflow: hidden;
+    background: var(--bg); border-radius: 54px;
+    box-shadow: 0 0 0 10px #2B2B2E, 0 0 0 11px #45454A, 0 30px 60px rgba(0,0,0,.5);
+    margin: 11px;
+  }
+  .phone.tall { height: 2340px; }
+  .sbar { height: 50px; display: flex; align-items: center; justify-content: space-between; padding: 6px 34px 0 40px; font-size: 16px; font-weight: 600; position: relative; z-index: 3; }
+  .island { position: absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 120px; height: 34px; background: #000; border-radius: 20px; }
+  .batt { display: flex; align-items: center; gap: 6px; }
+  .batt span { width: 26px; height: 13px; border: 1.5px solid var(--text); border-radius: 4px; padding: 1.5px; display: block; opacity: .9; }
+  .batt span::before { content: ""; display: block; height: 100%; width: 72%; background: var(--text); border-radius: 1.5px; }
+  .screen { position: absolute; inset: 50px 0 0 0; padding: 0 16px 120px; overflow: hidden; }
+
+  /* Cabecera de la app */
+  .apphdr { display: flex; align-items: center; justify-content: space-between; min-height: 64px; gap: 8px; }
+  .apphdr h2 { font-size: 28px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
+  .apphdr .brand { font-size: 22px; }
+  .pcpick { display: flex; align-items: center; gap: 8px; min-height: var(--tap); padding: 0 12px 0 14px; border-radius: 24px; background: var(--surface-2); font-size: 15px; font-weight: 600; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); flex: none; box-shadow: 0 0 0 3px rgba(48,164,108,.22); }
+  .pcpick .i { color: var(--text-2); }
+
+  .label { display: flex; align-items: center; justify-content: space-between; min-height: 48px; margin-top: 12px; }
+  .label h3 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); }
+  .label > .linkbtn { margin-right: -12px; }
+  .lblacts { display: flex; gap: var(--gap); margin-right: -12px; }
+  .linkbtn { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); padding: 0 12px; font-size: 15px; font-weight: 600; color: var(--text); }
+
+  /* Fijados */
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); }
+  .tile { min-height: 108px; padding: 12px; border-radius: 18px; background: var(--surface-2); border: 1px solid var(--line); display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; text-align: left; }
+  .tile .name { font-size: 15px; font-weight: 600; line-height: 1.2; margin-top: 10px; }
+  .tile .state { font-size: 13px; color: var(--text-2); margin-top: 2px; line-height: 1.25; }
+  .tile.on-alert { background: var(--accent-bg); border-color: var(--accent-line); }
+  .tile.on-alert .i { color: var(--accent); }
+  .tile.on-alert .state { color: var(--accent-text); font-weight: 600; }
+
+  /* Tarjetas */
+  .card { background: var(--surface-1); border: 1px solid var(--line); border-radius: 20px; padding: 16px; }
+  .media { display: flex; align-items: center; gap: 12px; }
+  .art { width: 56px; height: 56px; border-radius: 12px; background: linear-gradient(135deg, #3A3A3E, #1E1E20); display: grid; place-items: center; color: var(--text-2); flex: none; }
+  .media .t { font-size: 16px; font-weight: 600; }
+  .media .a { font-size: 14px; color: var(--text-2); margin-top: 2px; }
+  .transport { display: flex; justify-content: center; align-items: center; gap: 24px; margin-top: 12px; }
+  .tbtn { width: var(--tap); height: var(--tap); border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); }
+  .tbtn.play { width: 60px; height: 60px; background: var(--text); color: var(--bg); }
+  .vol { display: flex; align-items: center; gap: 12px; min-height: 56px; margin-top: 8px; }
+  .vol .i { color: var(--text-2); }
+  .slider { flex: 1; height: var(--tap); display: flex; align-items: center; position: relative; }
+  .slider::before { content: ""; position: absolute; left: 0; right: 0; height: 6px; border-radius: 3px; background: var(--surface-3); }
+  .slider .fill { position: absolute; left: 0; height: 6px; border-radius: 3px; background: var(--text); }
+  .slider .thumb { position: absolute; width: 26px; height: 26px; border-radius: 50%; background: var(--text); transform: translateX(-50%); box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+  .vol .pct { font-size: 15px; font-weight: 600; min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* Barra de pestañas (vidrio esmerilado) */
+  .tabbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; padding: 6px 8px 30px; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap);
+    background: rgba(20, 20, 20, .66); -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5); border-top: 1px solid rgba(255,255,255,.08); }
+  .tab { min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 600; color: var(--text-2); border-radius: 14px; }
+  .tab.cur { color: var(--text); }
+  .tab.cur .pill { background: rgba(255,255,255,.12); }
+  .tab .pill { width: 56px; height: 30px; border-radius: 15px; display: grid; place-items: center; }
+  .homebar { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 134px; height: 5px; border-radius: 3px; background: var(--text); z-index: 5; }
+
+  /* Botones */
+  .btns { display: grid; gap: var(--gap); }
+  .btns.c2 { grid-template-columns: 1fr 1fr; }
+  .btns.c3 { grid-template-columns: repeat(3, 1fr); }
+  .btn { min-height: var(--tap); border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 600; padding: 0 12px; }
+  .btn.primary { background: var(--text); color: var(--bg); border-color: transparent; }
+  .btn.big { min-height: 64px; font-size: 17px; border-radius: 18px; }
+
+  /* Más: buscador y listas */
+  .search { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 4px 0 14px; border-radius: 16px; background: var(--surface-2); border: 1.5px solid #4A4A4A; margin-top: 4px; }
+  .search .i { color: var(--text-2); }
+  .search .q { flex: 1; font-size: 17px; }
+  .search .caret { display: inline-block; width: 2px; height: 20px; background: var(--text); vertical-align: -4px; margin-left: 1px; }
+  .search .clear { width: var(--tap); height: var(--tap); display: grid; place-items: center; color: var(--text-2); }
+  .hint { font-size: 13px; color: var(--text-2); margin: 10px 2px 0; }
+  .list { background: var(--surface-1); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 6px 0 6px 12px; }
+  .row + .row { border-top: 1px solid var(--line); }
+  .ibox { width: 38px; height: 38px; border-radius: 11px; background: var(--surface-2); display: grid; place-items: center; flex: none; }
+  .row .txt { flex: 1; min-width: 0; }
+  .row .tt { font-size: 16px; line-height: 1.25; }
+  .row .st { font-size: 13px; color: var(--text-2); line-height: 1.3; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .st mark { background: rgba(255,255,255,.12); color: var(--text); border-radius: 4px; padding: 0 3px; }
+  .star { width: var(--tap); height: var(--tap); display: grid; place-items: center; color: var(--text-2); flex: none; margin-right: 4px; }
+  .star.on { color: var(--text); }
+  .sec { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); margin: 20px 4px 8px; }
+  .sec.first { margin-top: 16px; }
+  .divider { display: flex; align-items: center; gap: 10px; margin: 24px 0 0; font-size: 13px; color: var(--text-2); }
+  .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+  /* Control */
+  .pad { height: 180px; border-radius: 20px; background: var(--surface-1); border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--text-2); font-size: 13px; text-align: center; padding: 0 24px; line-height: 1.45; }
+  .screenprev { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
+  .thumb { width: 128px; height: 80px; border-radius: 10px; flex: none; position: relative; overflow: hidden;
+    background: linear-gradient(160deg, #2E3B52 0%, #1A2233 60%, #12161F 100%); border: 1px solid var(--line); }
+  .thumb::before { content: ""; position: absolute; left: 16px; top: 12px; width: 62px; height: 40px; border-radius: 4px; background: rgba(255,255,255,.16); }
+  .thumb::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 9px; background: rgba(0,0,0,.45); }
+  .screenprev .t { font-size: 16px; font-weight: 600; }
+  .screenprev .a { font-size: 13px; color: var(--text-2); margin-top: 2px; }
+  .pres { display: grid; grid-template-columns: 1fr 1fr auto; gap: var(--gap); }
+  .timer { min-height: var(--tap); min-width: 76px; display: grid; place-items: center; border-radius: 14px; background: var(--surface-1); border: 1px solid var(--line); font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .act { min-height: 76px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 600; }
+
+  /* Archivos */
+  .sendsub { font-size: 13px; color: var(--text-2); text-align: center; margin: 8px 0 0; }
+  .file .dl { min-height: var(--tap); padding: 0 12px; margin-right: 4px; border-radius: 12px; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; background: var(--surface-2); flex: none; }
+  .caps { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); }
+  .cap { border-radius: 14px; overflow: hidden; background: var(--surface-1); border: 1px solid var(--line); }
+  .cap .img { height: 64px; position: relative; display: grid; place-items: center; color: rgba(255,255,255,.85); }
+  .cap .img.a { background: linear-gradient(150deg, #3B2D4F, #1B1626); }
+  .cap .img.b { background: linear-gradient(150deg, #24423A, #121F1B); }
+  .cap .img.c { background: linear-gradient(150deg, #48392A, #201912); }
+  .cap .lbl { padding: 8px 10px; min-height: 48px; display: flex; flex-direction: column; justify-content: center; }
+  .cap .lbl b { font-size: 13px; font-weight: 600; }
+  .cap .lbl span { font-size: 12px; color: var(--text-2); }
+  .clip { font-size: 14px; color: var(--text-2); background: var(--surface-2); border-radius: 12px; padding: 12px; line-height: 1.45; margin-bottom: 12px; }
+  .clip b { color: var(--text); font-weight: 400; }
+  .chev { width: var(--tap); height: var(--tap); display: grid; place-items: center; color: var(--text-2); }
+
+  /* ---------- Ventana del PC ---------- */
+  .pc-wrap { display: flex; justify-content: center; }
+  .pc { width: 1200px; height: 760px; background: var(--bg); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column;
+    box-shadow: 0 0 0 1px #3A3A3E, 0 30px 80px rgba(0,0,0,.6); }
+  .titlebar { height: 40px; display: flex; align-items: stretch; justify-content: space-between; background: var(--bg); flex: none; }
+  .titlebar .left { display: flex; align-items: center; gap: 12px; padding-left: 14px; font-size: 13px; }
+  .appmark { width: 22px; height: 22px; border-radius: 6px; background: var(--text); color: var(--bg); display: grid; place-items: center; }
+  .titlebar .appname { font-weight: 600; font-size: 14px; }
+  .status { display: flex; align-items: center; gap: 8px; color: var(--text-2); padding: 0 10px; height: 26px; border-radius: 13px; background: var(--surface-1); }
+  .status .dot { width: 8px; height: 8px; box-shadow: none; }
+  .status b { color: var(--green-text); font-weight: 600; }
+  .caption { display: flex; }
+  .caption span { width: 46px; display: grid; place-items: center; color: var(--text-2); }
+  .caption svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.2; }
+  .toolbar { height: 68px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--bg); }
+  .cmdk { width: 300px; min-height: var(--tap); border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); display: flex; align-items: center; gap: 10px; padding: 0 8px 0 14px; color: var(--text-2); font-size: 14px; flex: none; }
+  .cmdk span { flex: 1; text-align: left; }
+  kbd { font-family: var(--font); font-size: 12px; font-weight: 600; color: var(--text); background: var(--surface-3); border: 1px solid rgba(255,255,255,.1); border-bottom-width: 2px; border-radius: 6px; padding: 3px 7px; }
+  .vsep { width: 1px; height: 32px; background: var(--line); flex: none; }
+  .quick { display: flex; gap: var(--gap); flex: 1; }
+  .qbtn { min-height: var(--tap); padding: 0 14px 0 12px; border-radius: 12px; background: var(--surface-1); border: 1px solid var(--line); display: flex; align-items: center; gap: 10px; text-align: left; }
+  .qbtn .n { font-size: 14px; font-weight: 600; line-height: 1.15; display: block; }
+  .qbtn .s { font-size: 12px; color: var(--text-2); display: block; line-height: 1.2; }
+  .qbtn.on-alert { background: var(--accent-bg); border-color: var(--accent-line); }
+  .qbtn.on-alert .i { color: var(--accent); }
+  .qbtn.on-alert .s { color: var(--accent-text); font-weight: 600; }
+  .qbtn.addq { background: transparent; border: 1.5px dashed #3A3A3A; color: var(--text-2); padding: 0 14px; }
+  .pc-body { flex: 1; display: flex; min-height: 0; }
+  .main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px 48px; }
+  .bigicon { width: 72px; height: 72px; border-radius: 22px; background: var(--surface-2); display: grid; place-items: center; margin-bottom: 20px; color: var(--text-2); }
+  .main h2 { font-size: 30px; font-weight: 700; margin: 0 0 8px; letter-spacing: -.01em; }
+  .main > p { color: var(--text-2); font-size: 15px; margin: 0 0 28px; text-align: center; max-width: 520px; line-height: 1.5; }
+  .pair { display: flex; gap: 24px; align-items: center; background: var(--surface-1); border: 1px solid var(--line); border-radius: 22px; padding: 20px 28px 20px 20px; }
+  .qr { width: 168px; height: 168px; background: #fff; border-radius: 12px; padding: 10px; flex: none; }
+  .qr svg { width: 100%; height: 100%; display: block; }
+  .pair h4 { margin: 0 0 6px; font-size: 17px; font-weight: 600; }
+  .pair p { margin: 0 0 16px; font-size: 14px; color: var(--text-2); line-height: 1.5; max-width: 300px; }
+  .code { display: flex; gap: 6px; margin-bottom: 14px; }
+  .code span { width: 38px; height: 48px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); display: grid; place-items: center; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .code .gap { width: 8px; background: none; border: 0; }
+  .addr { font-size: 13px; color: var(--text-2); }
+  .addr b { color: var(--text); font-weight: 600; }
+  .activity { width: 330px; flex: none; background: var(--surface-1); border-left: 1px solid var(--line); display: flex; flex-direction: column; }
+  .activity .head { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 4px 20px; min-height: 56px; }
+  .activity .head h3 { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); }
+  .iconbtn { width: var(--tap); height: var(--tap); border-radius: 12px; display: grid; place-items: center; color: var(--text-2); }
+  .feed { flex: 1; padding: 0 12px; overflow: hidden; }
+  .ev { display: flex; gap: 12px; align-items: center; min-height: 56px; padding: 8px; border-radius: 12px; }
+  .ev .ibox { width: 34px; height: 34px; border-radius: 10px; }
+  .ev .txt { flex: 1; min-width: 0; }
+  .ev .tt { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ev .st { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+  .ev time { font-size: 12px; color: var(--text-2); flex: none; align-self: flex-start; margin-top: 2px; }
+  .ev.hl { background: var(--surface-2); }
+  .connected { color: var(--green-text); }
+  .feed .day { font-size: 12px; font-weight: 600; color: var(--text-2); margin: 12px 8px 4px; }
+  .activity .foot { padding: 12px 20px 16px; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+
+<!-- Iconos (geometría de Phosphor, estilo regular, viewBox 256) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-house" viewBox="0 0 256 256"><path d="M104,216V152h48v64h64V120a8,8,0,0,0-2.34-5.66l-80-80a8,8,0,0,0-11.32,0l-80,80A8,8,0,0,0,40,120v96Z"/></symbol>
+  <symbol id="i-cursor-click" viewBox="0 0 256 256"><path d="M96,96l52,136,22-60,60-22Z"/><line x1="170" y1="172" x2="222" y2="224"/><line x1="96" y1="56" x2="96" y2="24"/><line x1="56" y1="96" x2="24" y2="96"/><line x1="64" y1="64" x2="44" y2="44"/><line x1="140" y1="56" x2="156" y2="40"/><line x1="56" y1="140" x2="40" y2="156"/></symbol>
+  <symbol id="i-folder-simple" viewBox="0 0 256 256"><path d="M216,208H40a8,8,0,0,1-8-8V64a8,8,0,0,1,8-8H93.33a8.1,8.1,0,0,1,4.8,1.6l27.74,20.8a8.1,8.1,0,0,0,4.8,1.6H216a8,8,0,0,1,8,8V200A8,8,0,0,1,216,208Z"/></symbol>
+  <symbol id="i-dots-three" viewBox="0 0 256 256"><circle cx="60" cy="128" r="14" fill="currentColor" stroke="none"/><circle cx="128" cy="128" r="14" fill="currentColor" stroke="none"/><circle cx="196" cy="128" r="14" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-magnifying-glass" viewBox="0 0 256 256"><circle cx="112" cy="112" r="80"/><line x1="168.57" y1="168.57" x2="224" y2="224"/></symbol>
+  <symbol id="i-star" viewBox="0 0 256 256"><path d="M135.34,28.9l23.23,55.36a8,8,0,0,0,6.67,4.88l59.46,5.14a8,8,0,0,1,4.54,14.07L184.13,147.7a8.08,8.08,0,0,0-2.56,7.91l13.52,58.25a8,8,0,0,1-11.89,8.69l-51.1-31a7.92,7.92,0,0,0-8.2,0l-51.1,31a8,8,0,0,1-11.89-8.69l13.52-58.25a8.08,8.08,0,0,0-2.56-7.91L26.76,108.35a8,8,0,0,1,4.54-14.07l59.46-5.14a8,8,0,0,0,6.67-4.88L120.66,28.9A8,8,0,0,1,135.34,28.9Z"/></symbol>
+  <symbol id="i-star-fill" viewBox="0 0 256 256"><path fill="currentColor" d="M135.34,28.9l23.23,55.36a8,8,0,0,0,6.67,4.88l59.46,5.14a8,8,0,0,1,4.54,14.07L184.13,147.7a8.08,8.08,0,0,0-2.56,7.91l13.52,58.25a8,8,0,0,1-11.89,8.69l-51.1-31a7.92,7.92,0,0,0-8.2,0l-51.1,31a8,8,0,0,1-11.89-8.69l13.52-58.25a8.08,8.08,0,0,0-2.56-7.91L26.76,108.35a8,8,0,0,1,4.54-14.07l59.46-5.14a8,8,0,0,0,6.67-4.88L120.66,28.9A8,8,0,0,1,135.34,28.9Z"/></symbol>
+  <symbol id="i-speaker-high" viewBox="0 0 256 256"><path d="M80,168H32a8,8,0,0,1-8-8V96a8,8,0,0,1,8-8H80l72-56V224Z"/><line x1="80" y1="88" x2="80" y2="168"/><path d="M192,106.85a32,32,0,0,1,0,42.3"/><path d="M221.67,80a72,72,0,0,1,0,96"/></symbol>
+  <symbol id="i-speaker-x" viewBox="0 0 256 256"><path d="M80,168H32a8,8,0,0,1-8-8V96a8,8,0,0,1,8-8H80l72-56V224Z"/><line x1="240" y1="104" x2="192" y2="152"/><line x1="240" y1="152" x2="192" y2="104"/><line x1="80" y1="88" x2="80" y2="168"/></symbol>
+  <symbol id="i-microphone" viewBox="0 0 256 256"><rect x="88" y="24" width="80" height="144" rx="40"/><line x1="128" y1="200" x2="128" y2="232"/><path d="M200,128a72,72,0,0,1-144,0"/></symbol>
+  <symbol id="i-microphone-slash" viewBox="0 0 256 256"><line x1="48" y1="40" x2="208" y2="216"/><line x1="128" y1="200" x2="128" y2="232"/><path d="M94.4,61.7A40,40,0,0,1,168,64v57.6"/><path d="M162.1,161.9A40,40,0,0,1,88,128V87.6"/><path d="M200,128a71.6,71.6,0,0,1-8.3,33.6"/><path d="M176.1,181.9A72,72,0,0,1,56,128"/></symbol>
+  <symbol id="i-record" viewBox="0 0 256 256"><circle cx="128" cy="128" r="96"/><circle cx="128" cy="128" r="48" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 256 256"><path d="M208,208H48a16,16,0,0,1-16-16V80A16,16,0,0,1,48,64H80L96,40h64l16,24h32a16,16,0,0,1,16,16V192A16,16,0,0,1,208,208Z"/><circle cx="128" cy="132" r="36"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 256 256"><rect x="40" y="88" width="176" height="128" rx="8"/><path d="M88,88V56a40,40,0,0,1,80,0V88"/><circle cx="128" cy="152" r="12" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 256 256"><rect x="32" y="48" width="192" height="144" rx="16"/><line x1="160" y1="224" x2="96" y2="224"/></symbol>
+  <symbol id="i-play" viewBox="0 0 256 256"><path d="M72,39.88V216.12a8,8,0,0,0,12.15,6.69l144.08-88.12a7.82,7.82,0,0,0,0-13.38L84.15,33.19A8,8,0,0,0,72,39.88Z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 256 256"><rect x="152" y="40" width="56" height="176" rx="8"/><rect x="48" y="40" width="56" height="176" rx="8"/></symbol>
+  <symbol id="i-skip-back" viewBox="0 0 256 256"><path d="M200,47.88V208.12a8,8,0,0,1-12.19,6.65L59.7,134.65a7.83,7.83,0,0,1,0-13.3L187.81,41.23A8,8,0,0,1,200,47.88Z"/><line x1="56" y1="40" x2="56" y2="216"/></symbol>
+  <symbol id="i-skip-forward" viewBox="0 0 256 256"><path d="M56,47.88V208.12a8,8,0,0,0,12.19,6.65L196.3,134.65a7.83,7.83,0,0,0,0-13.3L68.19,41.23A8,8,0,0,0,56,47.88Z"/><line x1="200" y1="40" x2="200" y2="216"/></symbol>
+  <symbol id="i-push-pin" viewBox="0 0 256 256"><line x1="96" y1="160" x2="48" y2="208"/><path d="M227.31,96l-67.3,67.3c6.66,13.4,4.37,34.31-6.27,44.94a8,8,0,0,1-11.32,0L48,113.82a8,8,0,0,1,0-11.32c10.63-10.64,31.54-12.93,44.94-6.27L160,28.69a8,8,0,0,1,11.32,0l56,56A8,8,0,0,1,227.31,96Z"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 256 256"><circle cx="128" cy="128" r="40"/><path d="M41.43,178.09A99.14,99.14,0,0,1,31.36,153.8l16.78-21a81.59,81.59,0,0,1,0-9.64l-16.77-21a99.43,99.43,0,0,1,10.05-24.3l26.71-3a81,81,0,0,1,6.81-6.81l3-26.7A99.14,99.14,0,0,1,102.2,31.36l21,16.78a81.59,81.59,0,0,1,9.64,0l21-16.77a99.43,99.43,0,0,1,24.3,10.05l3,26.71a81,81,0,0,1,6.81,6.81l26.7,3a99.14,99.14,0,0,1,10.07,24.29l-16.78,21a81.59,81.59,0,0,1,0,9.64l16.77,21a99.43,99.43,0,0,1-10,24.3l-26.71,3a81,81,0,0,1-6.81,6.81l-3,26.7a99.14,99.14,0,0,1-24.29,10.07l-21-16.78a81.59,81.59,0,0,1-9.64,0l-21,16.77a99.43,99.43,0,0,1-24.3-10l-3-26.71a81,81,0,0,1-6.81-6.81Z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 256 256"><line x1="200" y1="56" x2="56" y2="200"/><line x1="200" y1="200" x2="56" y2="56"/></symbol>
+  <symbol id="i-check" viewBox="0 0 256 256"><polyline points="40 144 96 200 224 72"/></symbol>
+  <symbol id="i-presentation-chart" viewBox="0 0 256 256"><path d="M208,184H48a8,8,0,0,1-8-8V40H216V176A8,8,0,0,1,208,184Z"/><line x1="24" y1="40" x2="232" y2="40"/><line x1="96" y1="184" x2="72" y2="224"/><line x1="160" y1="184" x2="184" y2="224"/><line x1="96" y1="120" x2="96" y2="144"/><line x1="128" y1="104" x2="128" y2="144"/><line x1="160" y1="88" x2="160" y2="144"/></symbol>
+  <symbol id="i-keyboard" viewBox="0 0 256 256"><rect x="24" y="56" width="208" height="144" rx="8"/><line x1="64" y1="128" x2="192" y2="128"/><line x1="64" y1="96" x2="192" y2="96"/><line x1="64" y1="160" x2="72" y2="160"/><line x1="104" y1="160" x2="152" y2="160"/><line x1="184" y1="160" x2="192" y2="160"/></symbol>
+  <symbol id="i-download-simple" viewBox="0 0 256 256"><line x1="128" y1="144" x2="128" y2="32"/><polyline points="216 144 216 208 40 208 40 144"/><polyline points="168 104 128 144 88 104"/></symbol>
+  <symbol id="i-upload-simple" viewBox="0 0 256 256"><line x1="128" y1="152" x2="128" y2="40"/><polyline points="216 152 216 208 40 208 40 152"/><polyline points="88 80 128 40 168 80"/></symbol>
+  <symbol id="i-clipboard-text" viewBox="0 0 256 256"><line x1="96" y1="152" x2="160" y2="152"/><line x1="96" y1="120" x2="160" y2="120"/><path d="M160,40h40a8,8,0,0,1,8,8V216a8,8,0,0,1-8,8H56a8,8,0,0,1-8-8V48a8,8,0,0,1,8-8H96"/><path d="M88,72V64a40,40,0,0,1,80,0v8Z"/></symbol>
+  <symbol id="i-files" viewBox="0 0 256 256"><path d="M168,224H56a8,8,0,0,1-8-8V72a8,8,0,0,1,8-8h80l40,40V216A8,8,0,0,1,168,224Z"/><path d="M80,64V40a8,8,0,0,1,8-8h80l40,40V184a8,8,0,0,1-8,8H176"/><line x1="88" y1="152" x2="136" y2="152"/><line x1="88" y1="184" x2="136" y2="184"/></symbol>
+  <symbol id="i-file" viewBox="0 0 256 256"><path d="M200,224H56a8,8,0,0,1-8-8V40a8,8,0,0,1,8-8h96l56,56V216A8,8,0,0,1,200,224Z"/><polyline points="152 32 152 88 208 88"/></symbol>
+  <symbol id="i-image" viewBox="0 0 256 256"><rect x="32" y="48" width="192" height="160" rx="8"/><circle cx="156" cy="100" r="16"/><path d="M147.31,164,173,138.34a8,8,0,0,1,11.31,0L224,178.06"/><path d="M32,168.69l54.34-54.35a8,8,0,0,1,11.32,0L191.31,208"/></symbol>
+  <symbol id="i-video" viewBox="0 0 256 256"><rect x="24" y="64" width="160" height="128" rx="8"/><polyline points="184 112 232 80 232 176 184 144"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 256 256"><line x1="40" y1="128" x2="216" y2="128"/><line x1="128" y1="40" x2="128" y2="216"/></symbol>
+  <symbol id="i-caret-down" viewBox="0 0 256 256"><polyline points="208 96 128 176 48 96"/></symbol>
+  <symbol id="i-caret-right" viewBox="0 0 256 256"><polyline points="96 48 176 128 96 208"/></symbol>
+  <symbol id="i-caret-left" viewBox="0 0 256 256"><polyline points="160 208 80 128 160 48"/></symbol>
+  <symbol id="i-sidebar-right" viewBox="0 0 256 256"><rect x="32" y="48" width="192" height="160" rx="8"/><line x1="160" y1="48" x2="160" y2="208"/></symbol>
+  <symbol id="i-music-notes" viewBox="0 0 256 256"><circle cx="180" cy="164" r="28"/><circle cx="52" cy="196" r="28"/><line x1="208" y1="72" x2="80" y2="104"/><polyline points="80 196 80 72 208 40 208 164"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 256 256"><line x1="64" y1="40" x2="64" y2="216"/><line x1="128" y1="40" x2="128" y2="216"/><line x1="192" y1="40" x2="192" y2="216"/><circle cx="64" cy="160" r="20" fill="#1C1C1C"/><circle cx="128" cy="88" r="20" fill="#1C1C1C"/><circle cx="192" cy="176" r="20" fill="#1C1C1C"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 256 256"><circle cx="128" cy="128" r="56"/><line x1="128" y1="40" x2="128" y2="32"/><line x1="128" y1="224" x2="128" y2="216"/><line x1="40" y1="128" x2="32" y2="128"/><line x1="224" y1="128" x2="216" y2="128"/><line x1="65.77" y1="65.77" x2="60.12" y2="60.12"/><line x1="195.88" y1="195.88" x2="190.23" y2="190.23"/><line x1="65.77" y1="190.23" x2="60.12" y2="195.88"/><line x1="195.88" y1="60.12" x2="190.23" y2="65.77"/></symbol>
+  <symbol id="i-power" viewBox="0 0 256 256"><line x1="128" y1="48" x2="128" y2="124"/><path d="M176,56a88,88,0,1,1-96,0"/></symbol>
+  <symbol id="i-coffee" viewBox="0 0 256 256"><line x1="88" y1="24" x2="88" y2="56"/><line x1="120" y1="24" x2="120" y2="56"/><line x1="152" y1="24" x2="152" y2="56"/><line x1="32" y1="216" x2="208" y2="216"/><path d="M75.21,216A96,96,0,0,1,32,136V88H208v48a96,96,0,0,1-43.21,80"/><path d="M208,88a32,32,0,0,1,0,64h-3.38"/></symbol>
+  <symbol id="i-list-checks" viewBox="0 0 256 256"><line x1="128" y1="128" x2="216" y2="128"/><line x1="128" y1="64" x2="216" y2="64"/><line x1="128" y1="192" x2="216" y2="192"/><polyline points="40 64 56 80 88 48"/><polyline points="40 128 56 144 88 112"/><polyline points="40 192 56 208 88 176"/></symbol>
+  <symbol id="i-app-window" viewBox="0 0 256 256"><rect x="32" y="48" width="192" height="160" rx="8"/><line x1="32" y1="96" x2="224" y2="96"/><circle cx="64" cy="72" r="10" fill="currentColor" stroke="none"/><circle cx="96" cy="72" r="10" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 256 256"><path d="M24,184V161.13C24,103.65,70.15,56.2,127.63,56A104,104,0,0,1,232,160v24a8,8,0,0,1-8,8H32A8,8,0,0,1,24,184Z"/><line x1="128" y1="56" x2="128" y2="80"/><line x1="128" y1="160" x2="168" y2="104"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 256 256"><circle cx="128" cy="128" r="96"/><line x1="32" y1="128" x2="224" y2="128"/><ellipse cx="128" cy="128" rx="40" ry="96"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 256 256"><path d="M96,192a32,32,0,0,0,64,0"/><path d="M56,104a72,72,0,0,1,144,0c0,35.82,8.3,64.6,14.9,76A8,8,0,0,1,208,192H48a8,8,0,0,1-6.88-12C47.71,168.6,56,139.81,56,104Z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 256 256"><path d="M122.34,71.6l5.11-5.1a46.82,46.82,0,0,1,66.21,0h0a46.81,46.81,0,0,1,0,66.21l-24.35,24.35a46.81,46.81,0,0,1-66.21,0h0"/><path d="M133.66,184.4l-5.11,5.1a46.82,46.82,0,0,1-66.21,0h0a46.81,46.81,0,0,1,0-66.21L86.69,98.94a46.81,46.81,0,0,1,66.21,0h0"/></symbol>
+  <symbol id="i-question" viewBox="0 0 256 256"><circle cx="128" cy="128" r="96"/><circle cx="128" cy="180" r="12" fill="currentColor" stroke="none"/><path d="M128,144v-8c17.67,0,32-12.54,32-28s-14.33-28-32-28-32,12.54-32,28v4"/></symbol>
+  <symbol id="i-info" viewBox="0 0 256 256"><circle cx="128" cy="128" r="96"/><polyline points="120 120 128 120 128 176 136 176"/><circle cx="126" cy="84" r="12" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-device-mobile" viewBox="0 0 256 256"><rect x="64" y="24" width="128" height="208" rx="16"/><line x1="64" y1="56" x2="192" y2="56"/><line x1="64" y1="200" x2="192" y2="200"/></symbol>
+  <symbol id="i-arrows-left-right" viewBox="0 0 256 256"><polyline points="176 144 208 176 176 208"/><line x1="48" y1="176" x2="208" y2="176"/><polyline points="80 112 48 80 80 48"/><line x1="208" y1="80" x2="48" y2="80"/></symbol>
+  <symbol id="i-film-slate" viewBox="0 0 256 256"><rect x="32" y="104" width="192" height="104" rx="8"/><path d="M32,104,207.39,57.5a8,8,0,0,1,9.79,5.67L224,88"/><line x1="67.71" y1="94.53" x2="119.66" y2="124.53"/><line x1="132.29" y1="77.47" x2="184.24" y2="107.47"/></symbol>
+</svg>
+
+<header class="page-head">
+  <h1>AirPlayWin — Maquetas del rediseño</h1>
+  <p>Propuesta para aprobar el aspecto antes de programar. Es una imagen estática: no se sirve en la app y los botones no hacen nada. Móvil a 390 px de ancho; ventana del PC a 1200 × 760. Iconos SVG de Phosphor, fuente del sistema, mínimo 48 px por objetivo táctil y 8 px de separación.</p>
+  <div class="tokens" aria-label="Colores">
+    <span class="tok"><i style="background:#0A0A0A"></i><b>Fondo</b> #0A0A0A</span>
+    <span class="tok"><i style="background:#141414"></i><b>Superficie</b> #141414</span>
+    <span class="tok"><i style="background:#1C1C1C"></i><b>Superficie 2</b> #1C1C1C</span>
+    <span class="tok"><i style="background:#FAFAFA"></i><b>Texto</b> #FAFAFA</span>
+    <span class="tok"><i style="background:#A3A3A3"></i><b>Texto 2</b> #A3A3A3</span>
+    <span class="tok"><i style="background:#E5484D"></i><b>Activo / atención</b> #E5484D</span>
+    <span class="tok"><i style="background:#FF7A7E"></i><b>Rojo texto pequeño</b> #FF7A7E</span>
+    <span class="tok"><i style="background:#30A46C"></i><b>Conectado</b> #30A46C</span>
+    <span class="tok"><i style="background:#FFB224"></i><b>Aviso</b> #FFB224</span>
+  </div>
+</header>
+
+<div class="group-title">Móvil · app web (iPhone como app de inicio, Android en la app)</div>
+
+<div class="phones">
+
+  <!-- ================= INICIO ================= -->
+  <section>
+    <p class="frame-cap">Inicio</p>
+    <p class="frame-sub">Fijados (micro silenciado), Sonando en el PC y volumen</p>
+    <div class="phone">
+      <div class="sbar"><span>9:41</span><span class="island"></span><span class="batt"><span></span></span></div>
+      <div class="screen">
+        <div class="apphdr">
+          <h2 class="brand">AirPlayWin</h2>
+          <button class="pcpick" aria-label="PC actual: Nykz, conectado. Cambiar de PC"><span class="dot"></span>Nykz<svg class="i s20"><use href="#i-caret-down"/></svg></button>
+        </div>
+
+        <div class="label"><h3>Fijados</h3><span class="lblacts"><button class="linkbtn"><svg class="i s20"><use href="#i-plus"/></svg>Añadir</button><button class="linkbtn">Editar</button></span></div>
+        <div class="tiles">
+          <button class="tile">
+            <svg class="i s28"><use href="#i-speaker-high"/></svg>
+            <span><span class="name" style="display:block">Sonido</span><span class="state" style="display:block">Activado</span></span>
+          </button>
+          <button class="tile on-alert" aria-pressed="true">
+            <svg class="i s28"><use href="#i-microphone-slash"/></svg>
+            <span><span class="name" style="display:block">Micrófono</span><span class="state" style="display:block">Silenciado</span></span>
+          </button>
+          <button class="tile">
+            <svg class="i s28"><use href="#i-record"/></svg>
+            <span><span class="name" style="display:block">Clip 30 s</span><span class="state" style="display:block">Listo</span></span>
+          </button>
+          <button class="tile">
+            <svg class="i s28"><use href="#i-camera"/></svg>
+            <span><span class="name" style="display:block">Captura</span><span class="state" style="display:block">De la pantalla</span></span>
+          </button>
+          <button class="tile">
+            <svg class="i s28"><use href="#i-lock"/></svg>
+            <span><span class="name" style="display:block">Bloquear</span><span class="state" style="display:block">El PC</span></span>
+          </button>
+          <button class="tile">
+            <svg class="i s28"><use href="#i-monitor"/></svg>
+            <span><span class="name" style="display:block">Ver pantalla</span><span class="state" style="display:block">En directo</span></span>
+          </button>
+        </div>
+
+        <div class="label"><h3>Sonando en el PC</h3></div>
+        <div class="card">
+          <div class="media">
+            <div class="art"><svg class="i s28"><use href="#i-music-notes"/></svg></div>
+            <div><div class="t">Blinding Lights</div><div class="a">The Weeknd · Spotify</div></div>
+          </div>
+          <div class="transport">
+            <button class="tbtn" aria-label="Anterior"><svg class="i s20"><use href="#i-skip-back"/></svg></button>
+            <button class="tbtn play" aria-label="Pausar"><svg class="i"><use href="#i-pause"/></svg></button>
+            <button class="tbtn" aria-label="Siguiente"><svg class="i s20"><use href="#i-skip-forward"/></svg></button>
+          </div>
+          <div class="vol" aria-label="Volumen general 64 %">
+            <svg class="i"><use href="#i-speaker-high"/></svg>
+            <div class="slider"><div class="fill" style="width:64%"></div><div class="thumb" style="left:64%"></div></div>
+            <span class="pct">64 %</span>
+          </div>
+        </div>
+      </div>
+      <nav class="tabbar">
+        <button class="tab cur" aria-current="page"><span class="pill"><svg class="i"><use href="#i-house"/></svg></span>Inicio</button>
+        <button class="tab"><span class="pill"><svg class="i"><use href="#i-cursor-click"/></svg></span>Control</button>
+        <button class="tab"><span class="pill"><svg class="i"><use href="#i-folder-simple"/></svg></span>Archivos</button>
+        <button class="tab"><span class="pill"><svg class="i"><use href="#i-dots-three"/></svg></span>Más</button>
+      </nav>
+      <span class="homebar"></span>
+    </div>
+  </section>
+
+  <!-- ================= MÁS ================= -->
+  <section>
+    <p class="frame-cap">Más — buscando «mute»</p>
+    <p class="frame-sub">Pantalla completa desplazada; estrella rellena = fijado en Inicio</p>
+    <div class="phone tall">
+      <div class="sbar"><span>9:41</span><span class="island"></span><span class="batt"><span></span></span></div>
+      <div class="screen">
+        <div class="apphdr">
+          <h2>Más</h2>
+          <button class="pcpick" aria-label="PC actual: Nykz, conectado. Cambiar de PC"><span class="dot"></span>Nykz<svg class="i s20"><use href="#i-caret-down"/></svg></button>
+        </div>
+        <div class="search" role="search">
+          <svg class="i s20"><use href="#i-magnifying-glass"/></svg>
+          <span class="q">mute<span class="caret"></span></span>
+          <button class="clear" aria-label="Borrar búsqueda"><svg class="i s20"><use href="#i-x"/></svg></button>
+        </div>
+        <p class="hint">2 resultados</p>
+
+        <div class="sec first">Audio</div>
+        <div class="list">
+          <div class="row">
+            <span class="ibox"><svg class="i s20"><use href="#i-speaker-high"/></svg></span>
+            <span class="txt"><span class="tt" style="display:block">Sonido</span><span class="st" style="display:block">Silenciar el sonido del PC · <mark>mute</mark></span></span>
+            <button class="star on" aria-label="Quitar Sonido de Inicio" aria-pressed="true"><svg class="i s20"><use href="#i-star-fill"/></svg></button>
+          </div>
+          <div class="row">
+            <span class="ibox"><svg class="i s20"><use href="#i-microphone"/></svg></span>
+            <span class="txt"><span class="tt" style="display:block">Micrófono</span><span class="st" style="display:block">Silenciar el micro del PC · <mark>mute</mark></span></span>
+            <button class="star on" aria-label="Quitar Micrófono de Inicio" aria-pressed="true"><svg class="i s20"><use href="#i-star-fill"/></svg></button>
+          </div>
+        </div>
+
+        <div class="divider">Todas las funciones</div>
+
+        <div class="sec">Audio</div>
+        <div class="list">
+          <div class="row"><span class="ibox"><svg class="i s20"><use href="#i-speaker-high"/></svg></span><span class="txt"><span class="tt" style="display:block">Sonido</span><span class="st" style="display:block">Silenciar o activar el sonido</span></span><button class="star on" aria-label="Quitar de Inicio"><svg class="i s20"><use href="#i-star-fill"/></svg></button></div>
+          <div class="row"><span class="ibox"><svg class="i s20"><use href="#i-microphone"/></svg></span><span class="txt"><span class="tt" style="display:block">Micrófono</span><span class="st" style="display:block">Silenciar el micro predeterminado</span></span><button class="star on" aria-label="Quitar de Inicio"><svg class="i s20"><use href="#i-star-fill"/></svg></button></div>
+          <div class="row"><span class="ibox"><svg class="i s20"><use href="#i-sliders"/></svg></span><span class="txt"><span class="tt" style="display:block">Audio del PC</span><span class="st" style="display:block">Salidas y volumen por app</span></span><button class="star" aria-label="Fijar en Inicio"><svg class="i s20"><use href="#i-star"/></svg></button></div>
+          <div class="row"><span class="ibox"><svg class="i s20"><use href="#i-music-notes"/></svg></span><span class="txt"><span class="tt" style="display:block">Sonando en el PC</span><span class="st" style="display:block">Reproducir, pausar y saltar</span></span><button class="star" aria-label="Fijar en Inicio"><svg class="i s20"><use href="#i-star"/></svg></button></div>
+        </div>
+
+        <div class="sec">Pantalla</div>
+        <div class="list">
+          <div class="row"><span class="ibox"><svg class="i s20"><use href="#i-monitor"/></svg></span><span class="txt"><span class="tt" style="display:block">Ver pantalla</span><span class="st" style="display:block">La pantalla del PC en directo</span></span><button class="star on" aria-label="Quitar de Inicio"><svg class="i s20"><use href="#i-star-fill"/></svg></button></div>
+          <div class="row"><span class="ibox"><svg class="i s20"><use href="#i-camera"/></svg></span><span class="txt"><span class="tt" style="display:block">Captura</span><span class="st" style="display:block">Guardar una imagen de la pantalla</span></span><button class="star on" aria-label="Quitar de Inicio"><svg class="i s20"><use href="#i-star-fill"/></svg></button></div>
+          <div class="row"><span class="ibox"><svg class="i s20"><use href="#i-record"/></svg></span><span class="txt"><span class="tt" style="display:block">Clip 30 s</span><span class="st" style="display:block">Guardar los últimos 30 s (Game Bar)</span></span><button class="star on" aria-label="Quitar de Inicio"><svg class="i s20"><use href="#i-star-fill"/></svg></button></div>
+          <div class="row"><span class="ibox"><svg class="i s20"><use href="#i-presentation-chart"/></svg></span><span class="txt"><span class="tt" style="display:block">Presentación</span><span class="st" style="display:block">Pasar diapositivas y cronómetro</span></span><button class="star" aria-label="Fijar en Inicio"><svg class="i s20"><use href="#i-star"/></svg></button></div>
+          <div class="row"><span class="ibox"><svg class="i s20"><use href="#i-sun"/></svg></span><span class="txt"><span class="tt" style="display:block">Brillo</span><span class="st" style="display:block">Brillo y luz nocturna</span></span><button class="star" aria-label="Fijar en Inicio"><svg class="i s20"><use href="#i-star"/></svg></button></div>
+        </div>
+
+        <div class="sec">Sistema</div>
+        <div class="list">
+          <div class="row"><span class="ibox"><svg class="i s20"><use href="#i-lock"/></svg></span><span class="txt"><span class="tt" style="display:block">Bloquear</span><span class="st" style="display:block">Bloquear el PC al momento</span></span><button class="star on" aria-label="Quitar de Inicio"><svg class="i s20"><use href="#i-star-fill"/></svg></button></div>
+          <div class="row"><span class="ibox"><svg class="i s20"><use href="#i-coffee"/></svg></span><span class="txt"><span class="tt" style="display:block">Mantener despierto</span><span class="st" style="display:block">Que el PC no se suspenda</span></span><button class="star" aria-label="Fijar en Inicio"><svg class="i s20"><use href="#i-star"/></svg></button></div>
+          <div class="row"><span class="ibox"><svg class="i s20"><use href="#i-power"/></svg></span><span class="txt"><span class="tt" style="display:block">Energía</span><span class="st" style="display:block">Apagar, reiniciar o suspender</span></span><button class="star" aria-label="Fijar en Inicio"><svg class="i s20"><use href="#i-star"/></svg></button></div>
+          <div class="row"><span class="ibox"><svg class="i s20"><use href="#i-list-checks"/></svg></span><span class="txt"><span class="tt" style="display:block">Tareas</span><span class="st" style="display:block">Programas abiertos y su consumo</span></span><button class="star" aria-label="Fijar en Inicio"><svg class="i s20"><use href="#i-star"/></svg></button></div>
+          <div class="row"><span class="ibox"><svg class="i s20"><use href="#i-app-window"/></svg></span><span class="txt"><span class="tt" style="display:block">Ventanas</span><span class="st" style="display:block">Cambiar de ventana</span></span><button class="star" aria-label="Fijar en Inicio"><svg class="i s20"><use href="#i-star"/></svg></button></div>
+          <div class="row"><span class="ibox"><svg class="i s20"><use href="#i-gauge"/></svg></span><span class="txt"><span class="tt" style="display:block">Estado del PC</span><span class="st" style="display:block">CPU, memoria, batería y disco</span></span><button class="star" aria-label="Fijar en Inicio"><svg class="i s20"><use href="#i-star"/></svg></button></div>
+        </div>
+
+        <div class="sec">Archivos</div>
+        <div class="list">
+          <div class="row"><span class="ibox"><svg class="i s20"><use href="#i-upload-simple"/></svg></span><span class="txt"><span class="tt" style="display:block">Enviar al PC</span><span class="st" style="display:block">Fotos, vídeos y archivos</span></span><button class="star" aria-label="Fijar en Inicio"><svg class="i s20"><use href="#i-star"/></svg></button></div>
+          <div class="row"><span class="ibox"><svg class="i s20"><use href="#i-files"/></svg></span><span class="txt"><span class="tt" style="display:block">Últimas capturas</span><span class="st" style="display:block">Abrir o descargar capturas y clips</span></span><button class="star" aria-label="Fijar en Inicio"><svg class="i s20"><use href="#i-star"/></svg></button></div>
+          <div class="row"><span class="ibox"><svg class="i s20"><use href="#i-clipboard-text"/></svg></span><span class="txt"><span class="tt" style="display:block">Portapapeles</span><span class="st" style="display:block">Texto e imágenes entre móvil y PC</span></span><button class="star" aria-label="Fijar en Inicio"><svg class="i s20"><use href="#i-star"/></svg></button></div>
+          <div class="row"><span class="ibox"><svg class="i s20"><use href="#i-folder-simple"/></svg></span><span class="txt"><span class="tt" style="display:block">Explorar el PC</span><span class="st" style="display:block">Navegar por las carpetas</span></span><button class="star" aria-label="Fijar en Inicio"><svg class="i s20"><use href="#i-star"/></svg></button></div>
+        </div>
+
+        <div class="sec">Conexión</div>
+        <div class="list">
+          <div class="row"><span class="ibox"><svg class="i s20"><use href="#i-globe"/></svg></span><span class="txt"><span class="tt" style="display:block">Usar fuera de casa</span><span class="st" style="display:block">Conectar por Tailscale</span></span><button class="star" aria-label="Fijar en Inicio"><svg class="i s20"><use href="#i-star"/></svg></button></div>
+          <div class="row"><span class="ibox"><svg class="i s20"><use href="#i-bell"/></svg></span><span class="txt"><span class="tt" style="display:block">Notificaciones</span><span class="st" style="display:block" ><span style="color:var(--amber)">Necesita HTTPS</span> · avisos del PC</span></span><button class="star" aria-label="Fijar en Inicio"><svg class="i s20"><use href="#i-star"/></svg></button></div>
+          <div class="row"><span class="ibox"><svg class="i s20"><use href="#i-link"/></svg></span><span class="txt"><span class="tt" style="display:block">Atajo de iOS</span><span class="st" style="display:block">«Enviar al PC» desde Compartir</span></span><button class="star" aria-label="Fijar en Inicio"><svg class="i s20"><use href="#i-star"/></svg></button></div>
+          <div class="row"><span class="ibox"><svg class="i s20"><use href="#i-arrows-left-right"/></svg></span><span class="txt"><span class="tt" style="display:block">Cambiar de PC</span><span class="st" style="display:block">Elegir otro PC vinculado</span></span><button class="star" aria-label="Fijar en Inicio"><svg class="i s20"><use href="#i-star"/></svg></button></div>
+        </div>
+
+        <div class="sec">Ayuda</div>
+        <div class="list">
+          <div class="row"><span class="ibox"><svg class="i s20"><use href="#i-question"/></svg></span><span class="txt"><span class="tt" style="display:block">Ayuda</span><span class="st" style="display:block">Cómo usar AirPlayWin</span></span><button class="star" aria-label="Fijar en Inicio"><svg class="i s20"><use href="#i-star"/></svg></button></div>
+          <div class="row"><span class="ibox"><svg class="i s20"><use href="#i-info"/></svg></span><span class="txt"><span class="tt" style="display:block">Acerca de</span><span class="st" style="display:block">Versión y licencias</span></span><button class="star" aria-label="Fijar en Inicio"><svg class="i s20"><use href="#i-star"/></svg></button></div>
+        </div>
+      </div>
+      <nav class="tabbar">
+        <button class="tab"><span class="pill"><svg class="i"><use href="#i-house"/></svg></span>Inicio</button>
+        <button class="tab"><span class="pill"><svg class="i"><use href="#i-cursor-click"/></svg></span>Control</button>
+        <button class="tab"><span class="pill"><svg class="i"><use href="#i-folder-simple"/></svg></span>Archivos</button>
+        <button class="tab cur" aria-current="page"><span class="pill"><svg class="i"><use href="#i-dots-three"/></svg></span>Más</button>
+      </nav>
+      <span class="homebar"></span>
+    </div>
+  </section>
+
+  <!-- ================= CONTROL ================= -->
+  <section>
+    <p class="frame-cap">Control</p>
+    <p class="frame-sub">Touchpad y teclado, pantalla en directo, presentación, acciones</p>
+    <div class="phone">
+      <div class="sbar"><span>9:41</span><span class="island"></span><span class="batt"><span></span></span></div>
+      <div class="screen">
+        <div class="apphdr">
+          <h2>Control</h2>
+          <button class="pcpick" aria-label="PC actual: Nykz, conectado. Cambiar de PC"><span class="dot"></span>Nykz<svg class="i s20"><use href="#i-caret-down"/></svg></button>
+        </div>
+        <div class="pad">
+          <svg class="i s32"><use href="#i-cursor-click"/></svg>
+          Desliza para mover · toca para hacer clic<br>dos dedos para desplazar
+        </div>
+        <div class="btns c3" style="margin-top:8px">
+          <button class="btn">Clic</button>
+          <button class="btn">Clic derecho</button>
+          <button class="btn"><svg class="i s20"><use href="#i-keyboard"/></svg>Teclado</button>
+        </div>
+
+        <div class="label"><h3>Pantalla del PC</h3></div>
+        <div class="card">
+          <div class="screenprev">
+            <div class="thumb"></div>
+            <div><div class="t">Pantalla 1</div><div class="a">1920 × 1080 · en directo</div></div>
+          </div>
+          <div class="btns c2">
+            <button class="btn"><svg class="i s20"><use href="#i-monitor"/></svg>Ver</button>
+            <button class="btn"><svg class="i s20"><use href="#i-cursor-click"/></svg>Controlar</button>
+          </div>
+        </div>
+
+        <div class="label"><h3>Presentación</h3></div>
+        <div class="pres">
+          <button class="btn"><svg class="i s20"><use href="#i-caret-left"/></svg>Anterior</button>
+          <button class="btn primary">Siguiente<svg class="i s20"><use href="#i-caret-right"/></svg></button>
+          <span class="timer">4:12</span>
+        </div>
+
+        <div class="label"><h3>Acciones</h3><button class="linkbtn">Editar</button></div>
+        <div class="btns c3">
+          <button class="act"><svg class="i"><use href="#i-play"/></svg>Spotify</button>
+          <button class="act"><svg class="i"><use href="#i-film-slate"/></svg>Modo cine</button>
+          <button class="act"><svg class="i"><use href="#i-app-window"/></svg>Escritorio</button>
+        </div>
+      </div>
+      <nav class="tabbar">
+        <button class="tab"><span class="pill"><svg class="i"><use href="#i-house"/></svg></span>Inicio</button>
+        <button class="tab cur" aria-current="page"><span class="pill"><svg class="i"><use href="#i-cursor-click"/></svg></span>Control</button>
+        <button class="tab"><span class="pill"><svg class="i"><use href="#i-folder-simple"/></svg></span>Archivos</button>
+        <button class="tab"><span class="pill"><svg class="i"><use href="#i-dots-three"/></svg></span>Más</button>
+      </nav>
+      <span class="homebar"></span>
+    </div>
+  </section>
+
+  <!-- ================= ARCHIVOS ================= -->
+  <section>
+    <p class="frame-cap">Archivos</p>
+    <p class="frame-sub">Enviar, descargar, últimas capturas, portapapeles y explorar</p>
+    <div class="phone">
+      <div class="sbar"><span>9:41</span><span class="island"></span><span class="batt"><span></span></span></div>
+      <div class="screen">
+        <div class="apphdr">
+          <h2>Archivos</h2>
+          <button class="pcpick" aria-label="PC actual: Nykz, conectado. Cambiar de PC"><span class="dot"></span>Nykz<svg class="i s20"><use href="#i-caret-down"/></svg></button>
+        </div>
+        <button class="btn primary big" style="width:100%"><svg class="i"><use href="#i-upload-simple"/></svg>Enviar al PC</button>
+        <p class="sendsub">Fotos, vídeos o cualquier archivo · se guardan en Descargas</p>
+
+        <div class="label"><h3>Para descargar</h3></div>
+        <div class="list">
+          <div class="row file">
+            <span class="ibox"><svg class="i s20"><use href="#i-image"/></svg></span>
+            <span class="txt"><span class="tt" style="display:block">IMG_6741.png</span><span class="st" style="display:block">2,4 MB · hace 5 min</span></span>
+            <button class="dl"><svg class="i s20"><use href="#i-download-simple"/></svg>Descargar</button>
+          </div>
+          <div class="row file">
+            <span class="ibox"><svg class="i s20"><use href="#i-file"/></svg></span>
+            <span class="txt"><span class="tt" style="display:block">presupuesto.pdf</span><span class="st" style="display:block">380 KB · ayer</span></span>
+            <button class="dl"><svg class="i s20"><use href="#i-download-simple"/></svg>Descargar</button>
+          </div>
+        </div>
+
+        <div class="label"><h3>Últimas capturas</h3><button class="linkbtn">Ver todas</button></div>
+        <div class="caps">
+          <button class="cap"><div class="img a"><svg class="i s28"><use href="#i-video"/></svg></div><div class="lbl"><b>Clip 30 s</b><span>10:38</span></div></button>
+          <button class="cap"><div class="img b"><svg class="i s28"><use href="#i-image"/></svg></div><div class="lbl"><b>Captura</b><span>10:30</span></div></button>
+          <button class="cap"><div class="img c"><svg class="i s28"><use href="#i-image"/></svg></div><div class="lbl"><b>Captura</b><span>Ayer</span></div></button>
+        </div>
+
+        <div class="label"><h3>Portapapeles</h3></div>
+        <div class="card">
+          <div class="clip">En el PC: <b>https://ejemplo.com/receta-de-tortilla</b></div>
+          <div class="btns c2">
+            <button class="btn"><svg class="i s20"><use href="#i-download-simple"/></svg>Traer del PC</button>
+            <button class="btn"><svg class="i s20"><use href="#i-upload-simple"/></svg>Enviar al PC</button>
+          </div>
+        </div>
+
+        <div class="list" style="margin-top:16px">
+          <div class="row">
+            <span class="ibox"><svg class="i s20"><use href="#i-folder-simple"/></svg></span>
+            <span class="txt"><span class="tt" style="display:block">Explorar el PC</span><span class="st" style="display:block">Navegar por las carpetas</span></span>
+            <span class="chev"><svg class="i s20"><use href="#i-caret-right"/></svg></span>
+          </div>
+        </div>
+      </div>
+      <nav class="tabbar">
+        <button class="tab"><span class="pill"><svg class="i"><use href="#i-house"/></svg></span>Inicio</button>
+        <button class="tab"><span class="pill"><svg class="i"><use href="#i-cursor-click"/></svg></span>Control</button>
+        <button class="tab cur" aria-current="page"><span class="pill"><svg class="i"><use href="#i-folder-simple"/></svg></span>Archivos</button>
+        <button class="tab"><span class="pill"><svg class="i"><use href="#i-dots-three"/></svg></span>Más</button>
+      </nav>
+      <span class="homebar"></span>
+    </div>
+  </section>
+</div>
+
+<div class="group-title">Ventana del PC · 1200 × 760</div>
+
+<div class="pc-wrap">
+  <div class="pc">
+    <div class="titlebar">
+      <div class="left">
+        <span class="appmark"><svg class="i s16"><use href="#i-monitor"/></svg></span>
+        <span class="appname">AirPlayWin</span>
+        <span class="status"><span class="dot"></span><b>Conectado</b> · iPhone 15</span>
+      </div>
+      <div class="caption" aria-hidden="true">
+        <span><svg viewBox="0 0 14 14"><line x1="2" y1="7" x2="12" y2="7"/></svg></span>
+        <span><svg viewBox="0 0 14 14"><rect x="2.5" y="2.5" width="9" height="9" rx="1"/></svg></span>
+        <span><svg viewBox="0 0 14 14"><line x1="2.5" y1="2.5" x2="11.5" y2="11.5"/><line x1="11.5" y1="2.5" x2="2.5" y2="11.5"/></svg></span>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button class="cmdk"><svg class="i s20"><use href="#i-magnifying-glass"/></svg><span>Buscar funciones</span><kbd>Ctrl</kbd><kbd>K</kbd></button>
+      <span class="vsep"></span>
+      <div class="quick" aria-label="Accesos rápidos">
+        <button class="qbtn"><svg class="i s20"><use href="#i-speaker-high"/></svg><span><span class="n">Sonido</span><span class="s">Activado</span></span></button>
+        <button class="qbtn on-alert" aria-pressed="true"><svg class="i s20"><use href="#i-microphone-slash"/></svg><span><span class="n">Micrófono</span><span class="s">Silenciado</span></span></button>
+        <button class="qbtn"><svg class="i s20"><use href="#i-record"/></svg><span><span class="n">Clip 30 s</span><span class="s">Win+Alt+G</span></span></button>
+        <button class="qbtn"><svg class="i s20"><use href="#i-camera"/></svg><span><span class="n">Captura</span><span class="s">Pantalla</span></span></button>
+        <button class="qbtn"><svg class="i s20"><use href="#i-video"/></svg><span><span class="n">Grabar</span><span class="s">Detenido</span></span></button>
+        <button class="qbtn addq" aria-label="Fijar más accesos"><svg class="i s20"><use href="#i-push-pin"/></svg></button>
+      </div>
+      <button class="btn" style="background:var(--surface-1)"><svg class="i s20"><use href="#i-gear"/></svg>Ajustes</button>
+    </div>
+
+    <div class="pc-body">
+      <div class="main">
+        <div class="bigicon"><svg class="i s32"><use href="#i-monitor"/></svg></div>
+        <h2>Esperando AirPlay</h2>
+        <p>En el iPhone, abre <b style="color:var(--text);font-weight:600">Duplicar pantalla</b> y elige «Nykz». La música y los vídeos también llegan aquí.</p>
+        <div class="pair">
+          <div class="qr" aria-label="Código QR para abrir la app web"><svg viewBox="-0.5 -0.5 26 26" shape-rendering="crispEdges"><path fill="#0A0A0A" d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM8 0h1v1h-1zM9 0h1v1h-1zM10 0h1v1h-1zM11 0h1v1h-1zM12 0h1v1h-1zM14 0h1v1h-1zM15 0h1v1h-1zM18 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM21 0h1v1h-1zM22 0h1v1h-1zM23 0h1v1h-1zM24 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM12 1h1v1h-1zM13 1h1v1h-1zM15 1h1v1h-1zM16 1h1v1h-1zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM11 2h1v1h-1zM15 2h1v1h-1zM18 2h1v1h-1zM20 2h1v1h-1zM21 2h1v1h-1zM22 2h1v1h-1zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM9 3h1v1h-1zM10 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM14 3h1v1h-1zM18 3h1v1h-1zM20 3h1v1h-1zM21 3h1v1h-1zM22 3h1v1h-1zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM15 4h1v1h-1zM18 4h1v1h-1zM20 4h1v1h-1zM21 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM12 5h1v1h-1zM13 5h1v1h-1zM14 5h1v1h-1zM15 5h1v1h-1zM16 5h1v1h-1zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM12 6h1v1h-1zM13 6h1v1h-1zM14 6h1v1h-1zM18 6h1v1h-1zM19 6h1v1h-1zM20 6h1v1h-1zM21 6h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM10 7h1v1h-1zM14 7h1v1h-1zM15 7h1v1h-1zM16 7h1v1h-1zM0 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM8 8h1v1h-1zM11 8h1v1h-1zM12 8h1v1h-1zM15 8h1v1h-1zM16 8h1v1h-1zM17 8h1v1h-1zM20 8h1v1h-1zM24 8h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM7 9h1v1h-1zM10 9h1v1h-1zM11 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM15 9h1v1h-1zM16 9h1v1h-1zM17 9h1v1h-1zM19 9h1v1h-1zM20 9h1v1h-1zM23 9h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM12 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM19 10h1v1h-1zM0 11h1v1h-1zM5 11h1v1h-1zM7 11h1v1h-1zM12 11h1v1h-1zM16 11h1v1h-1zM17 11h1v1h-1zM18 11h1v1h-1zM19 11h1v1h-1zM20 11h1v1h-1zM21 11h1v1h-1zM0 12h1v1h-1zM3 12h1v1h-1zM6 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM12 12h1v1h-1zM13 12h1v1h-1zM15 12h1v1h-1zM16 12h1v1h-1zM17 12h1v1h-1zM19 12h1v1h-1zM21 12h1v1h-1zM22 12h1v1h-1zM23 12h1v1h-1zM1 13h1v1h-1zM5 13h1v1h-1zM6 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM10 13h1v1h-1zM11 13h1v1h-1zM14 13h1v1h-1zM15 13h1v1h-1zM19 13h1v1h-1zM20 13h1v1h-1zM22 13h1v1h-1zM23 13h1v1h-1zM2 14h1v1h-1zM4 14h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1zM10 14h1v1h-1zM11 14h1v1h-1zM13 14h1v1h-1zM14 14h1v1h-1zM15 14h1v1h-1zM16 14h1v1h-1zM17 14h1v1h-1zM18 14h1v1h-1zM19 14h1v1h-1zM21 14h1v1h-1zM23 14h1v1h-1zM24 14h1v1h-1zM0 15h1v1h-1zM1 15h1v1h-1zM2 15h1v1h-1zM5 15h1v1h-1zM6 15h1v1h-1zM8 15h1v1h-1zM10 15h1v1h-1zM11 15h1v1h-1zM13 15h1v1h-1zM17 15h1v1h-1zM21 15h1v1h-1zM22 15h1v1h-1zM23 15h1v1h-1zM24 15h1v1h-1zM0 16h1v1h-1zM2 16h1v1h-1zM3 16h1v1h-1zM4 16h1v1h-1zM8 16h1v1h-1zM9 16h1v1h-1zM10 16h1v1h-1zM11 16h1v1h-1zM12 16h1v1h-1zM13 16h1v1h-1zM14 16h1v1h-1zM18 16h1v1h-1zM20 16h1v1h-1zM21 16h1v1h-1zM22 16h1v1h-1zM23 16h1v1h-1zM24 16h1v1h-1zM8 17h1v1h-1zM9 17h1v1h-1zM10 17h1v1h-1zM17 17h1v1h-1zM18 17h1v1h-1zM20 17h1v1h-1zM23 17h1v1h-1zM0 18h1v1h-1zM1 18h1v1h-1zM2 18h1v1h-1zM3 18h1v1h-1zM4 18h1v1h-1zM5 18h1v1h-1zM6 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM16 18h1v1h-1zM17 18h1v1h-1zM18 18h1v1h-1zM24 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM8 19h1v1h-1zM9 19h1v1h-1zM10 19h1v1h-1zM12 19h1v1h-1zM15 19h1v1h-1zM16 19h1v1h-1zM17 19h1v1h-1zM22 19h1v1h-1zM23 19h1v1h-1zM24 19h1v1h-1zM0 20h1v1h-1zM2 20h1v1h-1zM3 20h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM9 20h1v1h-1zM11 20h1v1h-1zM12 20h1v1h-1zM13 20h1v1h-1zM15 20h1v1h-1zM18 20h1v1h-1zM19 20h1v1h-1zM22 20h1v1h-1zM23 20h1v1h-1zM24 20h1v1h-1zM0 21h1v1h-1zM2 21h1v1h-1zM3 21h1v1h-1zM4 21h1v1h-1zM6 21h1v1h-1zM11 21h1v1h-1zM13 21h1v1h-1zM14 21h1v1h-1zM15 21h1v1h-1zM16 21h1v1h-1zM17 21h1v1h-1zM18 21h1v1h-1zM19 21h1v1h-1zM20 21h1v1h-1zM21 21h1v1h-1zM23 21h1v1h-1zM0 22h1v1h-1zM2 22h1v1h-1zM3 22h1v1h-1zM4 22h1v1h-1zM6 22h1v1h-1zM10 22h1v1h-1zM11 22h1v1h-1zM12 22h1v1h-1zM13 22h1v1h-1zM14 22h1v1h-1zM16 22h1v1h-1zM18 22h1v1h-1zM19 22h1v1h-1zM21 22h1v1h-1zM22 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM8 23h1v1h-1zM11 23h1v1h-1zM12 23h1v1h-1zM14 23h1v1h-1zM15 23h1v1h-1zM16 23h1v1h-1zM17 23h1v1h-1zM20 23h1v1h-1zM22 23h1v1h-1zM24 23h1v1h-1zM0 24h1v1h-1zM1 24h1v1h-1zM2 24h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM5 24h1v1h-1zM6 24h1v1h-1zM8 24h1v1h-1zM9 24h1v1h-1zM10 24h1v1h-1zM11 24h1v1h-1zM12 24h1v1h-1zM13 24h1v1h-1zM14 24h1v1h-1zM15 24h1v1h-1zM19 24h1v1h-1zM20 24h1v1h-1zM22 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1z"/></svg></div>
+          <div>
+            <h4>Usa el móvil como mando</h4>
+            <p>Escanea el código con la cámara del móvil y escribe este número para vincularlo.</p>
+            <div class="code"><span>4</span><span>8</span><span>2</span><span class="gap"></span><span>9</span><span>1</span><span>3</span></div>
+            <div class="addr">O abre <b>http://192.168.1.34:8181</b></div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="activity">
+        <div class="head"><h3>Actividad</h3><button class="iconbtn" aria-label="Plegar actividad"><svg class="i s20"><use href="#i-sidebar-right"/></svg></button></div>
+        <div class="feed">
+          <div class="ev hl"><span class="ibox connected"><svg class="i s20"><use href="#i-device-mobile"/></svg></span><span class="txt"><span class="tt" style="display:block">iPhone 15 se conectó</span><span class="st" style="display:block"><span class="connected">Conectado</span> · por la red de casa</span></span><time>Ahora</time></div>
+          <div class="ev"><span class="ibox"><svg class="i s20"><use href="#i-download-simple"/></svg></span><span class="txt"><span class="tt" style="display:block">IMG_6741.png</span><span class="st" style="display:block">Recibido del iPhone · 2,4 MB</span></span><time>10:41</time></div>
+          <div class="ev"><span class="ibox"><svg class="i s20"><use href="#i-record"/></svg></span><span class="txt"><span class="tt" style="display:block">Clip guardado · 30 s</span><span class="st" style="display:block">Vídeos\Capturas</span></span><time>10:38</time></div>
+          <div class="ev"><span class="ibox"><svg class="i s20"><use href="#i-camera"/></svg></span><span class="txt"><span class="tt" style="display:block">Captura guardada</span><span class="st" style="display:block">Pedida desde el móvil</span></span><time>10:30</time></div>
+          <div class="ev"><span class="ibox"><svg class="i s20"><use href="#i-microphone-slash"/></svg></span><span class="txt"><span class="tt" style="display:block">Micrófono silenciado</span><span class="st" style="display:block">Desde el iPhone</span></span><time>10:05</time></div>
+          <div class="ev"><span class="ibox"><svg class="i s20"><use href="#i-upload-simple"/></svg></span><span class="txt"><span class="tt" style="display:block">presupuesto.pdf</span><span class="st" style="display:block">Listo para descargar en el móvil</span></span><time>9:52</time></div>
+          <div class="day">Ayer</div>
+          <div class="ev"><span class="ibox"><svg class="i s20"><use href="#i-lock"/></svg></span><span class="txt"><span class="tt" style="display:block">PC bloqueado</span><span class="st" style="display:block">Desde el iPhone</span></span><time>23:14</time></div>
+          <div class="ev"><span class="ibox"><svg class="i s20"><use href="#i-music-notes"/></svg></span><span class="txt"><span class="tt" style="display:block">Música por AirPlay</span><span class="st" style="display:block">iPhone 15 · 42 min</span></span><time>21:30</time></div>
+        </div>
+        <div class="foot"><button class="btn" style="width:100%"><svg class="i s20"><use href="#i-folder-simple"/></svg>Abrir carpeta de descargas</button></div>
+      </aside>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
