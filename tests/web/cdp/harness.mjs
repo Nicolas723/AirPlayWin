@@ -1,0 +1,264 @@
+// CDP test harness for the phone web app.
+//  - startMock(): a fake AirPlayWin server (Node http) that serves the real files from
+//    src/AirPlayWin/FileShare/web/ at / and /app/*, plus /sw.js and a few fake API endpoints.
+//  - launchBrowser(): Edge headless driven over the Chrome DevTools Protocol (global WebSocket).
+//  - withCleanup(): overall timeout + guaranteed cleanup (Edge process tree, servers) even on failure.
+import http from 'node:http';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn, execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+export const FILESHARE_DIR = path.resolve(HERE, '../../../src/AirPlayWin/FileShare');
+export const WEB_DIR = path.join(FILESHARE_DIR, 'web');
+// the single-file page from before the split, so the same tests can describe the old behaviour
+const LEGACY_INDEX = path.join(FILESHARE_DIR, 'index.html');
+export const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+export const TOKEN = 'tok';
+
+const TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.json': 'application/json; charset=utf-8',
+};
+
+export const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/**
+ * Fake AirPlayWin server.
+ * opts: { name, id = 'pc1', bind = '127.0.0.1', urlHost = bind, port = 0, infoHost = bind, infoPort = <own port>,
+ *         remote: object for /api/remote (or a function returning it) }
+ * Returns { port, url, opts, setDown(bool), stop(), start(), close() }.
+ * "down" mode: every /api/* request hangs (the PC is unreachable but the page still loads).
+ */
+export async function startMock(opts) {
+  const o = { id: 'pc1', bind: '127.0.0.1', port: 0, ...opts };
+  let down = false;
+  const sockets = new Set();
+  let port = o.port;
+
+  const send = (res, status, body, type) => {
+    res.writeHead(status, {
+      'Content-Type': type || 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+    });
+    res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
+  };
+  const sendFile = (res, file) => {
+    const type = TYPES[path.extname(file).toLowerCase()];
+    if (!type || !fs.existsSync(file) || !fs.statSync(file).isFile()) return send(res, 404, { error: 'not found' });
+    send(res, 200, fs.readFileSync(file), type);
+  };
+
+  const handler = (req, res) => {
+    const u = new URL(req.url, `http://${req.headers.host}`);
+    const p = u.pathname;
+    if (p.startsWith('/api/')) {
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Access-Control-Allow-Headers', 'X-Token, X-File-Name, Content-Type');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+      if (down) return;   // hang: the request stays open until the client gives up or the server stops
+    }
+
+    if (p === '/') {
+      const index = path.join(WEB_DIR, 'index.html');
+      return sendFile(res, fs.existsSync(index) ? index : LEGACY_INDEX);
+    }
+    if (p.startsWith('/app/')) {
+      const rel = decodeURIComponent(p.slice('/app/'.length));
+      if (!rel || rel.includes('..') || rel.includes('\\')) return send(res, 404, { error: 'not found' });
+      return sendFile(res, path.join(WEB_DIR, rel));
+    }
+    if (p === '/sw.js') return sendFile(res, path.join(FILESHARE_DIR, 'sw.js'));
+    if (p === '/icon-180.png' || p === '/icon-512.png') return sendFile(res, path.join(FILESHARE_DIR, p.slice(1)));
+    if (p === '/manifest.webmanifest')
+      return send(res, 200, { name: 'AirPlayWin', short_name: 'AirPlayWin', start_url: '/', scope: '/', display: 'standalone' },
+        'application/manifest+json');
+
+    if (p === '/api/info')
+      return send(res, 200, { id: o.id, name: o.name, host: o.infoHost ?? o.bind, port: o.infoPort ?? port, version: '9.9.9', control: true });
+    if (p === '/api/pair') return send(res, 403, { error: 'invalid' });
+
+    const token = req.headers['x-token'] || u.searchParams.get('t');
+    if (token !== TOKEN) return send(res, 401, { error: 'unauthorized' });
+
+    if (p === '/api/peers') return send(res, 200, [{ id: o.id, name: o.name, url: `http://${o.bind}:${port}`, self: true }]);
+    if (p === '/api/files') return send(res, 200, []);
+    if (p === '/api/remote') {
+      const r = typeof o.remote === 'function' ? o.remote() : o.remote;
+      return send(res, 200, r || { installed: false, running: false, https: false, url: null });
+    }
+    return send(res, 404, { error: 'not found' });
+  };
+
+  let server = null;
+  const start = () => new Promise((resolve, reject) => {
+    server = http.createServer(handler);
+    server.on('connection', s => { sockets.add(s); s.on('close', () => sockets.delete(s)); });
+    server.once('error', reject);
+    server.listen(port, o.bind, () => { port = server.address().port; resolve(); });
+  });
+  const stop = () => new Promise(resolve => {
+    if (!server) return resolve();
+    const s = server; server = null;
+    for (const sock of sockets) sock.destroy();
+    sockets.clear();
+    s.close(() => resolve());
+  });
+
+  await start();
+  const host = o.urlHost || o.bind;   // e.g. 'localhost' (a secure context, so the service worker runs)
+  return {
+    get port() { return port; },
+    get url() { return `http://${host}:${port}`; },
+    opts: o,
+    setDown(v) { down = !!v; },
+    start,
+    stop,
+    close: stop,
+  };
+}
+
+// Kill only the process tree we started.
+function killTree(pid) {
+  if (!pid) return;
+  try { execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' }); } catch {}
+}
+const liveBrowsers = new Set();
+process.on('exit', () => { for (const pid of liveBrowsers) killTree(pid); });
+
+/**
+ * Launches Edge headless with a temporary profile and connects to its page target.
+ * Returns { navigate(url), evaluate(expr), waitFor(expr, ms), screenshot(file), sleep, errors, close() }.
+ */
+export async function launchBrowser({ width = 390, height = 844 } = {}) {
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'apw-cdp-'));
+  const proc = spawn(EDGE, [
+    '--headless=new', '--disable-gpu', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
+    '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-sync',
+    `--window-size=${width},${height}`, 'about:blank',
+  ], { stdio: 'ignore' });
+  liveBrowsers.add(proc.pid);
+
+  let ws = null, closed = false;
+  const close = async () => {
+    if (closed) return;
+    closed = true;
+    try { ws?.close(); } catch {}
+    killTree(proc.pid);
+    liveBrowsers.delete(proc.pid);
+    for (let i = 0; i < 20; i++) {   // Edge may hold the profile for a moment after exiting
+      try { fs.rmSync(profile, { recursive: true, force: true }); break; } catch { await sleep(250); }
+    }
+  };
+
+  try {
+    // DevToolsActivePort: first line = port chosen by --remote-debugging-port=0
+    const portFile = path.join(profile, 'DevToolsActivePort');
+    let devPort = null;
+    for (let i = 0; i < 80 && !devPort; i++) {
+      if (fs.existsSync(portFile)) devPort = Number(fs.readFileSync(portFile, 'utf8').split('\n')[0]) || null;
+      if (!devPort) await sleep(250);
+    }
+    if (!devPort) throw new Error('Edge did not open its DevTools port');
+    let target = null;
+    for (let i = 0; i < 40 && !target; i++) {
+      try {
+        const list = await (await fetch(`http://127.0.0.1:${devPort}/json/list`)).json();
+        target = list.find(t => t.type === 'page');
+      } catch {}
+      if (!target) await sleep(250);
+    }
+    if (!target) throw new Error('no page target');
+
+    ws = new WebSocket(target.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = () => reject(new Error('CDP connect failed')); });
+    let nextId = 1;
+    const pending = new Map();
+    const listeners = new Set();
+    const errors = [];
+    ws.onmessage = ev => {
+      const m = JSON.parse(ev.data);
+      if (m.id && pending.has(m.id)) {
+        const { resolve, reject } = pending.get(m.id); pending.delete(m.id);
+        if (m.error) reject(new Error(m.error.message)); else resolve(m.result);
+      } else if (m.method) {
+        if (m.method === 'Runtime.exceptionThrown') {
+          const d = m.params.exceptionDetails;
+          errors.push(`${d.exception?.description || d.text} (${d.url || ''}:${d.lineNumber})`);
+        }
+        for (const l of listeners) l(m);
+      }
+    };
+    ws.onclose = () => { for (const { reject } of pending.values()) reject(new Error('CDP closed')); pending.clear(); };
+    const send = (method, params = {}) => {
+      if (closed) return Promise.reject(new Error('browser closed'));
+      const id = nextId++;
+      return new Promise((resolve, reject) => { pending.set(id, { resolve, reject }); ws.send(JSON.stringify({ id, method, params })); });
+    };
+    await send('Page.enable');
+    await send('Runtime.enable');
+
+    const navigate = async url => {
+      let onLoad;
+      const loaded = new Promise(r => { onLoad = m => { if (m.method === 'Page.loadEventFired') r(); }; listeners.add(onLoad); });
+      try {
+        await send('Page.navigate', { url });
+        await Promise.race([loaded, sleep(10000)]);
+      } finally { listeners.delete(onLoad); }
+    };
+    const evaluate = async expr => {
+      const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
+      if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+      return r.result.value;
+    };
+    // polls a boolean expression; returns true as soon as it holds, false after ms
+    const waitFor = async (expr, ms) => {
+      const end = Date.now() + ms;
+      while (Date.now() < end) {
+        if (closed) throw new Error('browser closed');
+        try { if (await evaluate(expr)) return true; } catch (e) { if (closed) throw e; }
+        await sleep(250);
+      }
+      return false;
+    };
+    const screenshot = async file => {
+      const r = await send('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(file, Buffer.from(r.data, 'base64'));
+      return r.data;
+    };
+    return { navigate, evaluate, waitFor, screenshot, sleep, errors, send, close };
+  } catch (e) {
+    await close();
+    throw e;
+  }
+}
+
+/**
+ * Runs body(track) with an overall timeout; everything passed to track() (anything with close())
+ * is closed afterwards, in reverse order, whether the body passed, threw or timed out.
+ */
+export async function withCleanup(ms, body) {
+  const resources = [];
+  const track = r => { resources.push(r); return r; };
+  let timer;
+  try {
+    return await Promise.race([
+      body(track),
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`timed out after ${ms} ms`)), ms); }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+    for (const r of resources.reverse()) { try { await r.close(); } catch {} }
+  }
+}
+
+// small helpers shared by the tests
+export const connText = `document.querySelector('#connText')?.textContent || ''`;
+export const connectedTo = name => `(${connText}).includes('Conectado a ${name}')`;
