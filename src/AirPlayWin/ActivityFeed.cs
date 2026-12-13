@@ -37,6 +37,11 @@ public static class ActivityFeed
         return rows;
     }
 
+    /// <summary>When a shared file goes in the list: a copied file keeps its old LastWriteTime, so a file added or
+    /// received this session counts from that moment.</summary>
+    public static DateTime FileTime(DateTime modified, DateTime? addedAt) =>
+        addedAt is { } at && at > modified ? at : modified;
+
     public static string DayLabel(DateTime day, DateTime now)
     {
         if (day.Date == now.Date) return "Hoy";

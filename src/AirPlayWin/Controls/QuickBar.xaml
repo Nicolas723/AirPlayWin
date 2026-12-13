@@ -21,7 +21,16 @@
                         <Button x:Name="btn" Style="{StaticResource QuickButton}" Margin="0,0,8,0" Click="Item_Click"
                                 AutomationProperties.Name="{Binding AccessibleName}" ToolTip="{Binding ToolTip}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock x:Name="glyph" Style="{StaticResource Icon}" Text="{Binding Glyph}" FontSize="18" Width="20"/>
+                                <!-- compact mode hides the state text: a badge on the icon keeps every state visible without colour
+                                     ("!" = needs attention/setup, ✓ = a mode that is on; muted / recording already change the glyph) -->
+                                <Grid Width="20" VerticalAlignment="Center">
+                                    <TextBlock x:Name="glyph" Style="{StaticResource Icon}" Text="{Binding Glyph}" FontSize="18"/>
+                                    <Border x:Name="badge" Width="13" Height="13" CornerRadius="6.5" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                            Margin="0,-6,-8,0" BorderBrush="{StaticResource Bg}" BorderThickness="1.5" Visibility="Collapsed">
+                                        <TextBlock x:Name="badgeText" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="7" FontWeight="Bold"
+                                                   Foreground="{StaticResource Bg}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                </Grid>
                                 <!-- MinWidth: "Activado" -> "Silenciado" doesn't shift the bar -->
                                 <StackPanel x:Name="label" Margin="10,0,0,0" VerticalAlignment="Center" MinWidth="64">
                                     <TextBlock Text="{Binding Title}" FontSize="13.5" FontWeight="SemiBold" LineHeight="17"
@@ -48,6 +57,25 @@
                                 <Setter TargetName="btn" Property="Width" Value="48"/>
                                 <Setter TargetName="btn" Property="HorizontalContentAlignment" Value="Center"/>
                             </DataTrigger>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding Compact, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True"/>
+                                    <Condition Binding="{Binding Tone}" Value="{x:Static cmd:QuickTone.Warning}"/>
+                                </MultiDataTrigger.Conditions>
+                                <Setter TargetName="badge" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="badge" Property="Background" Value="{StaticResource Amber}"/>
+                                <Setter TargetName="badgeText" Property="Text" Value="&#xE8C9;"/>
+                                <Setter TargetName="glyph" Property="Foreground" Value="{StaticResource Amber}"/>
+                            </MultiDataTrigger>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding Compact, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True"/>
+                                    <Condition Binding="{Binding Tone}" Value="{x:Static cmd:QuickTone.On}"/>
+                                </MultiDataTrigger.Conditions>
+                                <Setter TargetName="badge" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="badge" Property="Background" Value="{StaticResource Fg}"/>
+                                <Setter TargetName="badgeText" Property="Text" Value="&#xE73E;"/>
+                            </MultiDataTrigger>
                             <DataTrigger Binding="{Binding Tone}" Value="{x:Static cmd:QuickTone.On}">
                                 <Setter TargetName="btn" Property="BorderBrush" Value="{StaticResource StrokeStrong}"/>
                                 <Setter TargetName="state" Property="Foreground" Value="{StaticResource Fg}"/>

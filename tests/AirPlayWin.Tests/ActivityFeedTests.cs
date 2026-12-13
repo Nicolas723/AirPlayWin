@@ -52,4 +52,25 @@ public class ActivityFeedTests
     [Fact]
     public void Other_years_show_the_year()
         => Assert.Equal("31 de diciembre de 2025", ActivityFeed.DayLabel(new DateTime(2025, 12, 31), Now));
+
+    [Fact]
+    public void A_file_added_now_counts_from_when_it_was_added_not_its_old_date()
+    {
+        var oldDoc = new DateTime(2024, 3, 1, 9, 0, 0);   // File.Copy keeps the source's LastWriteTime
+        var added = Now.AddMinutes(-1);
+        var files = new[]
+        {
+            At(ActivityFeed.FileTime(oldDoc, added), "presupuesto.pdf"),
+            At(ActivityFeed.FileTime(Now.AddMinutes(-20), null), "IMG_6741.png"),
+        };
+
+        var rows = ActivityFeed.Build(Array.Empty<FeedEntry>(), files, Now);
+
+        Assert.Equal("presupuesto.pdf", ((FeedEntry)rows[0]).Title);   // today, at the top: no old day heading
+        Assert.Equal(added, ((FeedEntry)rows[0]).When);
+    }
+
+    [Fact]
+    public void A_file_changed_after_it_was_added_keeps_the_newer_time()
+        => Assert.Equal(Now, ActivityFeed.FileTime(Now, Now.AddHours(-2)));
 }

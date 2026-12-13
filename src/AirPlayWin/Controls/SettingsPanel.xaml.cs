@@ -89,6 +89,9 @@ public partial class SettingsPanel : UserControl
     {
         var s = _settings!;
         NameBox.Text = s.ReceiverName;
+        // a cancelled session's choice must not survive: the list is filled again (async) with the saved device
+        AudioOutput.ItemsSource = null;
+        AudioOutput.SelectedItem = null;
         StartWithWindows.IsChecked = StartupManager.IsEnabled();
         StartMinimized.IsChecked = s.StartMinimized;
         CheckUpdates.IsChecked = s.CheckUpdates;

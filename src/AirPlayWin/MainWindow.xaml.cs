@@ -37,8 +37,9 @@ public partial class MainWindow : Window
     // ---------- «Actividad»: events of this session + the shared folder's files, in one list ----------
     private readonly List<FeedEntry> _events = new();
     private List<FeedEntry> _files = new();
-    /// <summary>Who put a shared file there, this session: «Recibido del iPhone» / «Listo para el iPhone».</summary>
-    private readonly Dictionary<string, string> _fileOrigin = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Who put a shared file there this session («Recibido del iPhone» / «Listo para el iPhone») and when: a copied
+    /// file keeps its old LastWriteTime, but it belongs where it was added.</summary>
+    private readonly Dictionary<string, (string Origin, DateTime At)> _fileOrigin = new(StringComparer.OrdinalIgnoreCase);
     private string? _lastTrackLogged;
 
     /// <summary>Adds an event. Live = green icon (connected, streaming); Alert = red (recording, PIN, update).</summary>
@@ -313,12 +314,14 @@ public partial class MainWindow : Window
         if (_share is null) return;
         try
         {
-            _files = _share.ListFiles().Take(50).Select(f =>
+            // all files first, then the 50 newest by their activity time (an old file added just now is new here)
+            _files = _share.ListFiles().Select(f =>
             {
-                bool known = _fileOrigin.TryGetValue(f.Name, out var origin);
-                string glyph = !known ? FileGlyph(f.Name) : origin == FromPhone ? "\uE896" : "\uE898";   // download / upload
-                return new FeedEntry(f.Modified, glyph, f.Name, $"{(known ? origin : "En la carpeta compartida")} · {FormatSize(f.Size)}");
-            }).ToList();
+                bool known = _fileOrigin.TryGetValue(f.Name, out var o);
+                string glyph = !known ? FileGlyph(f.Name) : o.Origin == FromPhone ? "\uE896" : "\uE898";   // download / upload
+                return new FeedEntry(ActivityFeed.FileTime(f.Modified, known ? o.At : null), glyph, f.Name,
+                                     $"{(known ? o.Origin : "En la carpeta compartida")} · {FormatSize(f.Size)}");
+            }).OrderByDescending(e => e.When).Take(50).ToList();
             RefreshFeed();
         }
         catch (IOException) { /* folder busy: the next change refreshes it */ }
@@ -336,7 +339,7 @@ public partial class MainWindow : Window
 
     private void OnFileReceived(string name, long size)
     {
-        _fileOrigin[name] = FromPhone;   // the file itself is the activity entry
+        _fileOrigin[name] = (FromPhone, DateTime.Now);   // the file itself is the activity entry
         RefreshRecentFiles();
         SetStatus($"Archivo recibido: {name}", "#22C55E");
         ((App)Application.Current).NotifyFileReceived(name, FormatSize(size), _share!.Folder);
@@ -450,7 +453,7 @@ public partial class MainWindow : Window
         try
         {
             var added = _share.AddFiles(paths);
-            foreach (var n in added) _fileOrigin[n] = ToPhone;
+            foreach (var n in added) _fileOrigin[n] = (ToPhone, DateTime.Now);
             RefreshRecentFiles();
             if (added.Count > 0)
                 SetStatus(added.Count == 1 ? $"Listo para el iPhone: {added[0]}" : $"{added.Count} archivos listos para el iPhone", "#22C55E");
@@ -859,7 +862,11 @@ public partial class MainWindow : Window
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
     private void CloseWindow_Click(object sender, RoutedEventArgs e) => Close();   // hides to tray (OnClosing)
 
-    private void Window_StateChanged(object? sender, EventArgs e) => UpdateChromeForState();
+    private void Window_StateChanged(object? sender, EventArgs e)
+    {
+        UpdateChromeForState();
+        LayOutSettings();   // back to Normal: grow for / give back the settings column now
+    }
 
     private void UpdateChromeForState()
     {
@@ -884,6 +891,7 @@ public partial class MainWindow : Window
 
     private IInputElement? _focusBeforeSettings;
     private double _widenedForSettings;   // how much the window grew to make room for the panel next to the video
+    private double _shiftedForSettings;   // how far it moved left to stay on screen while growing
 
     private void SetUpSettingsPanel()
     {
@@ -892,10 +900,15 @@ public partial class MainWindow : Window
         {
             CloseSettings();
             if (!restart) return;
-            ReceiverNameText.Text = HintName.Text = _settings.ReceiverName;
             if (MessageBox.Show(this, "Algunos cambios se aplican al reiniciar el receptor. ¿Reiniciar ahora?", "AirPlayWin",
                                 MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+            {
                 ((App)Application.Current).Restart();
+                return;
+            }
+            // the receiver still announces the name it started with: show that one, and say when the new one applies
+            if (_settings.ReceiverName != ReceiverNameText.Text)
+                SetStatus($"El nombre «{_settings.ReceiverName}» se usará al reiniciar", "#F59E0B");
         };
     }
 
@@ -928,27 +941,31 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Gives the open panel its own column while the video shows (never over the native HWND), else none.</summary>
+    /// Also called when the window returns to Normal: the Normal size is only grown / given back in that state, so
+    /// closing the panel while maximized or in full screen still restores the size and position afterwards.
     private void LayOutSettings()
     {
         bool room = Settings.IsOpen && Video.Visibility == Visibility.Visible;
         double want = room ? Settings.Width : 0;
-        if (SettingsSpace.Width.Value == want) return;
-        SettingsSpace.Width = new GridLength(want);
-        if (WindowState != WindowState.Normal || _fullscreen) { _widenedForSettings = 0; return; }
-        if (room)
+        if (SettingsSpace.Width.Value != want) SettingsSpace.Width = new GridLength(want);
+        if (WindowState != WindowState.Normal || _fullscreen) return;
+        if (room && _widenedForSettings == 0)
         {
             // grow the window instead of shrinking the video (as far as the screen allows)
             var work = SystemParameters.WorkArea;
             double add = Math.Min(want, Math.Max(0, work.Width - Width));
             if (add <= 0) return;
+            double left = Left;
             Width += add;
             if (Left + Width > work.Right) Left = Math.Max(work.Left, work.Right - Width);
             _widenedForSettings = add;
+            _shiftedForSettings = left - Left;
         }
-        else if (_widenedForSettings > 0)
+        else if (!room && _widenedForSettings > 0)
         {
             Width = Math.Max(MinWidth, Width - _widenedForSettings);
-            _widenedForSettings = 0;
+            Left += _shiftedForSettings;
+            _widenedForSettings = _shiftedForSettings = 0;
         }
     }
 
@@ -959,7 +976,7 @@ public partial class MainWindow : Window
         bool collapse = !_settings.ActivityCollapsed;
         SetActivityCollapsed(collapse);
         // keep the keyboard where the user is: on the button that brings it back / the one that hides it again
-        Dispatcher.BeginInvoke(() => (collapse ? ShowActivityButton : (UIElement)ActivityColumn).Focus(),
+        Dispatcher.BeginInvoke(() => (collapse ? ShowActivityButton : FoldActivityButton).Focus(),
                                System.Windows.Threading.DispatcherPriority.Input);
         try { _settings.Save(); }
         catch (Exception ex) { AppLog.Write("save activity column state failed: " + ex.Message); }
@@ -1254,7 +1271,7 @@ public partial class MainWindow : Window
         double cx = Left + Width / 2;
         // the settings panel already has its column next to the video: keep it (else LayOutSettings adds it later)
         double panel = SettingsSpace.Width.Value;
-        if (panel > 0) _widenedForSettings = panel;
+        if (panel > 0) { _widenedForSettings = panel; _shiftedForSettings = 0; }
         Width = targetW + panel;
         Height = videoH + TopBar.ActualHeight;
         Left = Math.Clamp(cx - Width / 2, work.Left, work.Right - Width);
@@ -1267,7 +1284,7 @@ public partial class MainWindow : Window
         if (_preFitBounds is not { } r || WindowState != WindowState.Normal) { _preFitBounds = null; return; }
         Left = r.X; Top = r.Y; Width = r.Width; Height = r.Height;
         _preFitBounds = null;
-        _widenedForSettings = 0;   // the pre-fit bounds are the size without the video and its settings column
+        _widenedForSettings = _shiftedForSettings = 0;   // the pre-fit bounds are the size without the video and its settings column
     }
 
     // ---------- PIN ----------

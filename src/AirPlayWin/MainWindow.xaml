@@ -258,7 +258,7 @@
                     AllowDrop="True" Drop="ShareDrop_Drop" DragOver="ShareDrop_DragOver" DragLeave="ShareDrop_DragLeave">
                 <DockPanel>
                     <DockPanel DockPanel.Dock="Top" Margin="20,4,8,0" MinHeight="56">
-                        <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Click="ToggleActivity_Click"
+                        <Button x:Name="FoldActivityButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Click="ToggleActivity_Click"
                                 ToolTip="Plegar la actividad" AutomationProperties.Name="Plegar la columna de actividad">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE89F;" FontSize="16"/>
                         </Button>
