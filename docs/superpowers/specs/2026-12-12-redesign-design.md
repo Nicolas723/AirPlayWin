@@ -143,9 +143,24 @@ Endpoints nuevos: `GET /api/quick` (estado de los accesos con estado: sonido, mi
 
 - Fondo `#0A0A0A`, superficies `#141414`/`#1C1C1C`, texto `#FAFAFA`/`#A3A3A3`, acento `#E5484D` (para texto pequeño, una variante más clara que cumpla 4.5:1).
 - Iconos: set SVG propio (trazo, estilo Lucide) en la web; Segoe Fluent en WPF; Material Symbols en Compose, con los mismos conceptos.
-- Accesos: mínimo 44×44 px, icono + nombre + estado; el estado nunca solo por color.
+- Accesos: mínimo 48×48 px (ver 6b), icono + nombre + estado; el estado nunca solo por color.
 - Respeta «reducir movimiento»; respuesta visual inmediata al tocar; estado «procesando» en acciones lentas.
 - La botonera de acciones cambia los emojis por iconos del set (migración automática de las acciones guardadas a un icono equivalente o genérico).
+
+### 6b. Guía de la base de datos de ui-ux-pro-max
+
+Consultada en el repositorio original de la habilidad (nextlevelbuilder/ui-ux-pro-max-skill, MIT), tablas `products`, `styles`, `colors`, `typography`, `ux-guidelines`, `app-interface`, `icons`, `stacks/wpf`, `stacks/jetpack-compose`.
+
+- **Tipo de producto más cercano:** «Smart Home/IoT Dashboard». Estilo: **modo oscuro OLED** con **minimalismo suizo** como secundario (y un toque de vidrio esmerilado solo en superficies flotantes: barra de pestañas y barra sobre el vídeo). Claves: estado de los dispositivos, controles en tiempo real, **acciones rápidas**.
+- **Color: rojo para acción, verde para estado.** La base recomienda «oscuro + colores de estado». Cambio respecto a hoy: el punto «Conectado» pasa a **verde**; el **rojo** queda para lo que está activo o requiere atención (micro/sonido silenciado, grabando, apagar). Ámbar para avisos.
+- **Tipografía:** familia única tipo Inter/Swiss. Decisión: **fuente del sistema** (SF en iPhone, Roboto en Android, Segoe UI Variable en Windows), que es la variante «system-first» de la base y no necesita descargar nada; jerarquía por peso (700 títulos, 600 secciones, 400 cuerpo) y etiquetas en mayúsculas con espaciado.
+- **Iconos:** la base usa **Phosphor** (MIT). Se usan sus SVG incrustados en la app web (incluye microphone-slash, speaker-x, record, monitor, lock, star…). WPF mantiene Segoe Fluent y Compose Material Symbols, con los mismos conceptos.
+- **Toque:** 44 pt en iOS y 48 dp en Android; la app web sirve a ambos, así que **48 px** de mínimo y **8 px** de separación.
+- **Pestañas:** 3–5 y lo demás en «Más» ✔; **conservar el estado** de cada pestaña al cambiar (no recargar listas ni el desplazamiento); el botón atrás de Android/navegador debe volver a la pestaña o pantalla anterior (rutas con `#`).
+- **Respuesta:** estado pulsado visible, confirmación de éxito, error junto a lo que falló, estados vacíos con una acción, esqueletos al cargar; vibración solo en confirmaciones (Android; iOS no la permite en web).
+- **Gestos:** sin deslizamientos horizontales en el contenido principal ni «tirar para recargar».
+- **WPF:** atajos con `InputBindings` (Ctrl+K, Ctrl+Alt+M), navegación completa con teclado, recursos de tema en vez de colores fijos, y declarar **DPI PerMonitorV2** en el manifiesto (hoy la app es «system aware»).
+- **Compose:** colores por `colorScheme`, estado elevado al ViewModel, `rememberSaveable` para estado de pantalla.
 
 ### 7. Instalador
 
