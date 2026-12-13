@@ -26,7 +26,17 @@ public static class QuickActions
             try
             {
                 if (File.Exists(FilePath))
-                    return JsonSerializer.Deserialize<List<QuickAction>>(File.ReadAllText(FilePath)) ?? Defaults();
+                {
+                    var list = JsonSerializer.Deserialize<List<QuickAction>>(File.ReadAllText(FilePath));
+                    if (list is null) return Defaults();
+                    var (fixedList, changed) = Repair(list);
+                    if (changed)
+                    {
+                        AppLog.Write("actions: repaired icons cut by an older version");
+                        try { Write(fixedList); } catch (Exception ex) { AppLog.Write("actions: repair save failed: " + ex.Message); }
+                    }
+                    return fixedList;
+                }
             }
             catch (Exception ex) { AppLog.Write("actions: load failed: " + ex.Message); }
             return Defaults();
@@ -35,21 +45,63 @@ public static class QuickActions
 
     public static void Save(List<QuickAction> actions)
     {
-        var clean = actions
-            .Where(a => Kinds.Contains(a.Kind) && !string.IsNullOrWhiteSpace(a.Name) && a.Target is not null)
-            .Take(60)
-            .Select(a => a with
-            {
-                Id = string.IsNullOrWhiteSpace(a.Id) ? Guid.NewGuid().ToString("N")[..10] : a.Id,
-                Name = a.Name.Trim()[..Math.Min(a.Name.Trim().Length, 40)],
-                Icon = (a.Icon ?? "").Trim()[..Math.Min((a.Icon ?? "").Trim().Length, 8)],
-                Target = a.Target[..Math.Min(a.Target.Length, 2000)],
-            }).ToList();
-        lock (_gate)
+        var clean = Clean(actions);
+        lock (_gate) Write(clean);
+    }
+
+    /// <summary>Longest icon kept: an emoji (older pages) or a Phosphor icon name such as "presentation-chart".</summary>
+    public const int MaxIconLength = 32;
+
+    /// <summary>Drops invalid actions and trims the fields to their limits.</summary>
+    public static List<QuickAction> Clean(IEnumerable<QuickAction> actions) => actions
+        .Where(a => Kinds.Contains(a.Kind) && !string.IsNullOrWhiteSpace(a.Name) && a.Target is not null)
+        .Take(60)
+        .Select(a => a with
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(clean, new JsonSerializerOptions { WriteIndented = true }));
-        }
+            Id = string.IsNullOrWhiteSpace(a.Id) ? Guid.NewGuid().ToString("N")[..10] : a.Id,
+            Name = a.Name.Trim()[..Math.Min(a.Name.Trim().Length, 40)],
+            Icon = (a.Icon ?? "").Trim()[..Math.Min((a.Icon ?? "").Trim().Length, MaxIconLength)],
+            Target = a.Target[..Math.Min(a.Target.Length, 2000)],
+        }).ToList();
+
+    // Icon names the page offers that are longer than the old 8-character limit, by what that limit left of them.
+    // Keep in step with ACTION_ICONS in web/js/features/actions.js.
+    private static readonly Dictionary<string, string> CutIcons = new[]
+    {
+        "rocket-launch", "chat-text", "lightning", "download-simple", "chart-bar", "calculator", "speaker-high", "microphone",
+        "music-notes", "presentation-chart", "clipboard-text", "film-strip", "app-window", "game-controller",
+    }.ToDictionary(n => n[..8], StringComparer.Ordinal);
+
+    // Default actions whose emoji had no 8-character icon name: an older page turned the cut name into "star".
+    private static readonly Dictionary<string, string> StarredDefaults = new()
+    {
+        ["downloads"] = "download-simple", ["taskmgr"] = "chart-bar", ["calc"] = "calculator",
+    };
+
+    /// <summary>
+    /// Undoes the damage of the old 8-character icon limit: a cut icon name ("chart-ba") gets its full name back,
+    /// and the default Descargas / Tareas / Calculadora actions left with "star" get their own icon.
+    /// </summary>
+    public static (List<QuickAction> Actions, bool Changed) Repair(List<QuickAction> actions)
+    {
+        bool changed = false;
+        var result = actions.Select(a =>
+        {
+            string icon = a.Icon ?? "";
+            string? fix = null;
+            if (CutIcons.TryGetValue(icon, out var full)) fix = full;
+            else if (icon == "star" && a.Id is not null && StarredDefaults.TryGetValue(a.Id, out var own)) fix = own;
+            if (fix is null) return a;
+            changed = true;
+            return a with { Icon = fix };
+        }).ToList();
+        return (result, changed);
+    }
+
+    private static void Write(List<QuickAction> actions)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+        File.WriteAllText(FilePath, JsonSerializer.Serialize(actions, new JsonSerializerOptions { WriteIndented = true }));
     }
 
     /// <summary>Runs the action. Returns null on success or an error message.</summary>

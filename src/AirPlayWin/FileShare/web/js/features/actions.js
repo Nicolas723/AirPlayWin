@@ -15,6 +15,19 @@ const ACTION_ICONS = ['rocket-launch', 'globe', 'folder', 'keyboard', 'chat-text
   'scissors', 'monitor', 'gear', 'calculator', 'play', 'speaker-high', 'microphone', 'camera', 'lock', 'coffee', 'music-notes',
   'presentation-chart', 'clipboard-text', 'film-strip', 'app-window', 'sun', 'power', 'bell', 'house', 'game-controller'];
 const isIconName = v => typeof v === 'string' && Object.prototype.hasOwnProperty.call(PHOSPHOR, v);
+// Icon drawn for an action: its icon name; the icon of an older page's emoji; a name an older PC cut to
+// 8 characters ("chart-ba"); otherwise the icon of its kind.
+function actionIcon(a) {
+  const v = typeof a.icon === 'string' ? a.icon.trim() : '';
+  if (isIconName(v)) return v;
+  if (v.length === 8) { const full = ACTION_ICONS.find(n => n.length > 8 && n.startsWith(v)); if (full) return full; }
+  const fromEmoji = v ? emojiToIcon(v) : 'star';
+  return fromEmoji !== 'star' ? fromEmoji : (KIND_UI[a.kind]?.[2] || 'star');
+}
+// A PC with an older AirPlayWin (no /api/quick) shows the icon field as text and keeps 8 characters: send it the
+// emoji of the icon when there is one.
+const ICON_EMOJI = Object.fromEntries(Object.entries(EMOJI_ICONS).map(([e, n]) => [n, e]));
+const forPc = list => quickStatus !== 'old' ? list : list.map(a => (ICON_EMOJI[a.icon] ? { ...a, icon: ICON_EMOJI[a.icon] } : a));
 async function loadActions() {
   if (!current?.token) return;
   const pc = current;
@@ -23,15 +36,10 @@ async function loadActions() {
     if (!r.ok) throw new Error(r.status);
     const list = await r.json();
     if (pc !== current) return;
-    // older saved actions may carry an emoji: convert them to icon names and save them back
-    let migrated = false;
-    actions = list.map(a => {
-      if (!a.icon || isIconName(a.icon)) return a;
-      migrated = true;
-      return { ...a, icon: emojiToIcon(a.icon) };
-    });
+    // kept as saved: an emoji from an older page is only turned into an icon when drawn (actionIcon), and the
+    // list is saved only when the person edits it (a PC with an older AirPlayWin shows the field as text)
+    actions = list;
     $('#actionsCard').hidden = false;
-    if (migrated) saveActions().catch(() => {});
     renderActions();
   } catch (e) { if (e?.message !== 'unauthorized') $('#actionsCard').hidden = true; }
 }
@@ -40,7 +48,7 @@ function renderActions() {
   g.classList.toggle('editing', actionsEditing);
   g.innerHTML = '';
   actions.forEach((a, i) => {
-    const b = el(`<button class="act" type="button"><span class="em">${icon(isIconName(a.icon) ? a.icon : (KIND_UI[a.kind]?.[2] || 'star'), 28)}</span><span class="nm">${esc(a.name)}</span>${actionsEditing ? `<span class="ed-mark">${icon('pencil-simple', 14)}</span>` : ''}</button>`);
+    const b = el(`<button class="act" type="button"><span class="em">${icon(actionIcon(a), 28)}</span><span class="nm">${esc(a.name)}</span>${actionsEditing ? `<span class="ed-mark">${icon('pencil-simple', 14)}</span>` : ''}</button>`);
     b.onclick = () => actionsEditing ? openEditor(i) : runAction(a, b);
     g.appendChild(b);
   });
@@ -59,7 +67,7 @@ async function runAction(a, btn) {
   } catch (e) { if (e?.message !== 'unauthorized') toast('No se pudo ejecutar'); }
 }
 async function saveActions() {
-  const r = await api('/api/actions', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(actions) });
+  const r = await api('/api/actions', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(forPc(actions)) });
   if (!r.ok) throw new Error(r.status);
   actions = await r.json();
   renderActions();
@@ -74,7 +82,8 @@ function updateKindUi() {
 async function loadStartApps() {
   if (!startApps) {
     $('#edAppList').innerHTML = '<div class="skeleton" style="margin:8px"></div>';
-    try { startApps = await (await api('/api/actions/apps')).json(); } catch { startApps = []; }
+    try { const r = await api('/api/actions/apps'); startApps = r.ok ? await r.json() : []; } catch { startApps = []; }
+    if (!Array.isArray(startApps)) startApps = [];
   }
   renderStartApps();
 }
@@ -108,7 +117,7 @@ function openEditor(i) {
   editIndex = i;
   const a = i >= 0 ? actions[i] : { name: '', icon: '', kind: 'app', target: '' };
   $('#edTitle').textContent = i >= 0 ? 'Editar acción' : 'Nueva acción';
-  $('#edName').value = a.name; setEditorIcon(isIconName(a.icon) ? a.icon : (KIND_UI[a.kind]?.[2] || 'star')); $('#edKind').value = a.kind; $('#edTarget').value = a.target;
+  $('#edName').value = a.name; setEditorIcon(actionIcon(a)); $('#edKind').value = a.kind; $('#edTarget').value = a.target;
   $('#edAppSearch').value = '';
   $('#edMove').hidden = i < 0;
   updateKindUi();
