@@ -32,6 +32,8 @@ Download them from [Releases](https://github.com/Nicolas723/AirPlayWin/releases/
 
 > **SmartScreen warning:** the installer isn't code-signed yet, so Windows may show "Windows protected your PC". Click **More info → Run anyway**.
 
+**Install folder:** the installer lets you choose the folder (default `C:\Program Files\AirPlayWin`). Silent updates reuse the folder you chose.
+
 **Uninstall:** *Windows Settings → Apps → AirPlayWin → Uninstall*. The firewall rule is removed automatically. Your settings stay in `%APPDATA%\AirPlayWin` in case you reinstall.
 
 ## Getting started
@@ -87,6 +89,49 @@ From then on open **AirPlayWin** from its icon, like an app — no more scanning
 - **Send to the PC:** photos, videos or any file, saved to `Downloads\AirPlayWin` on the chosen PC.
 - **Clipboard:** type/paste text and tap **Send to PC**, or **Get from PC** to receive what you copied on the PC.
 - **On the PC:** the files in that folder, ready to download. To send files from the PC to the iPhone, drop them on the PC app's *File sharing* card or use **Add**.
+
+### The tabs: Home · Control · Files · More
+
+The app has four tabs at the bottom; each one remembers where you were and the phone's or browser's *back* button returns to the previous screen.
+
+- **Home:** your pinned quick actions (by default **Sound, Microphone, 30 s clip, Screenshot, Lock and View screen**) and what's playing on the PC. Each shows an icon, a name and its state as text ("On", "Muted"...), never just a colour.
+- **Control:** big cards for **Mouse and keyboard**, **View screen** and **Presentation**, and the **Actions** pad below.
+- **Files:** **Send to the PC**, **On the PC**, **Latest captures**, the clipboard and **Browse the PC** to walk through its folders.
+- **More:** every feature (audio, windows, tasks, brightness, power, status...) grouped by section, with a **search box** on top.
+
+### Search, pin and edit pins
+
+- **Search:** in **More**, type in the search box ("volume", "shut down", "mute"...). It ignores accents and capitals and matches names as well as related words. Tap a result to open it.
+- **Pin:** in the **More** list, tap a feature's star to pin it to **Home** (or **Add** in Home to jump to More).
+- **Edit pins:** in **Home** tap **Edit**. Use the arrows to reorder and the **✕** to take one off Home; tap **Done** when finished. If none are left, the six defaults return. Pins are stored per device and per PC.
+- If **Allow controlling the PC** is off on the PC, features that need it disappear from search and More, and their pins show as disabled with "Disabled on the PC".
+
+### Quick actions
+
+Tap them from **Home** (or **More**); they act on the PC instantly:
+
+- **Sound:** mutes or unmutes the PC's overall sound.
+- **Microphone:** mutes or unmutes Windows' default microphone.
+- **Keep awake:** stops the PC from sleeping or turning the screen off while on. It clears when AirPlayWin closes.
+- **Screenshot:** takes a screenshot of the PC screen.
+- **Lock:** locks the Windows session.
+- **30 s clip:** saves the last 30 seconds of what happened on the PC (see below).
+
+If the PC runs an older AirPlayWin, the quick actions with a state show as disabled with "Update AirPlayWin on that PC"; the rest keep working.
+
+### 30-second clip
+
+**30 s clip** uses the **Xbox Game Bar** background recording in Windows (`Win+Alt+G`). To make it work, enable it once on the PC:
+
+1. Open *Windows Settings → Gaming → Captures*.
+2. Turn on **Record what happened** (background recording) and pick the length.
+3. Make sure the Xbox Game Bar is enabled.
+
+If it isn't enabled, the button never fails silently: the app tells you and offers to **open Settings → Gaming → Captures** on the PC. Clips are saved to Windows' captures folder (`Videos\Captures`).
+
+### Latest captures
+
+In **Files**, **Latest captures** lists the PC's most recent screenshots and clips (with size) so you can download them to the phone with one tap. It needs **Allow controlling the PC**.
 
 ### Pair another PC
 

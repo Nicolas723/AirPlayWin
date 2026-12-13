@@ -29,6 +29,8 @@
 - **Share sheet Shortcut** — send from *Share* in Photos or Files without opening the app (guided setup with one-tap copy).
 - **Shared clipboard** — send text and links between iPhone and PC from the same web page, and open links in the PC's browser.
 - **Mobile companion** — four clear sections: Home, Files, Control and PC. From Control, manage PC audio and media, use the touchpad and keyboard, present, control power, and view the PC screen with touch. Choose Smooth, Balanced, Sharp or Maximum (native monitor resolution, with no artificial FPS cap).
+- **Quick actions from your phone** — pin Sound, Microphone, 30 s clip (Xbox Game Bar), Screenshot, Lock, Keep awake and more to Home; search every feature from *More*; browse the latest captures and the PC's folders from Files.
+- **Choose the install folder** — the installer now lets you pick where AirPlayWin goes; silent updates reuse it.
 - **Android app** — receive iPhone/iPad AirPlay screen mirroring, music and video on an Android phone or TV; scan the Windows app's QR to control that PC from the same APK. The native Android screen view can lock to landscape. Download `AirPlayWin-1.4.2-android.apk` from [Releases](https://github.com/Nicolas723/AirPlayWin/releases/latest). DRM-protected video remains unavailable.
 - **Use it away from home** — optional **Tailscale** integration installed from the app itself (official installer, signature verified): a private network between your own devices, nothing exposed to the internet, with optional HTTPS.
 - **Gallery** — photos and videos from the Photos app are shown on the PC (via mirroring).

@@ -32,6 +32,8 @@ Descárgalos desde [Releases](https://github.com/Nicolas723/AirPlayWin/releases/
 
 > **Aviso de SmartScreen:** como el instalador todavía no está firmado digitalmente, Windows puede mostrar «Windows protegió su PC». Pulsa **Más información → Ejecutar de todas formas**.
 
+**Carpeta de instalación:** el instalador te deja elegir la carpeta (por defecto `C:\Program Files\AirPlayWin`). Las actualizaciones silenciosas reutilizan la carpeta que elegiste.
+
 **Desinstalar:** *Configuración de Windows → Aplicaciones → AirPlayWin → Desinstalar*. La regla del firewall se elimina sola. Tus ajustes quedan en `%APPDATA%\AirPlayWin` por si reinstalas; bórralos a mano si quieres empezar de cero.
 
 ## Primeros pasos
@@ -95,6 +97,49 @@ El APK también puede controlar el PC desde una dirección de Tailscale HTTPS. E
 - **Enviar al PC:** fotos, vídeos o cualquier archivo. Se guardan en `Descargas\AirPlayWin` del PC elegido. Puedes cancelar cada envío.
 - **Portapapeles:** escribe o pega un texto y toca **Enviar al PC** (se copia en el PC), o **Traer del PC** para recibir lo que hayas copiado en el PC.
 - **En el PC:** lista de archivos de esa carpeta para descargarlos. Para pasar archivos del PC al iPhone, arrástralos a la tarjeta *Compartir archivos* del PC o usa **Añadir**.
+
+### Las pestañas: Inicio · Control · Archivos · Más
+
+La app tiene cuatro pestañas abajo; cada una recuerda dónde te quedaste y el botón *atrás* del móvil o del navegador vuelve a la pantalla anterior.
+
+- **Inicio:** tus accesos rápidos fijados (por defecto **Sonido, Micrófono, Clip 30 s, Captura, Bloquear y Ver pantalla**) y lo que suena en el PC. Cada acceso muestra icono, nombre y su estado en texto («Activado», «Silenciado»…), no solo por color.
+- **Control:** tarjetas grandes para **Ratón y teclado**, **Ver pantalla** y **Presentación**, y debajo la botonera de **Acciones**.
+- **Archivos:** **Enviar al PC**, **En el PC**, **Últimas capturas**, el portapapeles y **Explorar el PC** para recorrer sus carpetas.
+- **Más:** todas las funciones (audio, ventanas, tareas, brillo, energía, estado…) agrupadas por secciones, con un **buscador** arriba.
+
+### Buscar, fijar y editar los fijados
+
+- **Buscar:** en **Más**, escribe en el buscador («volumen», «apagar», «mute»…). Ignora tildes y mayúsculas, y encuentra por el nombre y por palabras relacionadas. Toca un resultado para abrirlo.
+- **Fijar:** en la lista de **Más**, toca la estrella de una función para fijarla en **Inicio** (o **Añadir** en Inicio para ir a Más).
+- **Editar los fijados:** en **Inicio** toca **Editar**. Con las flechas cambias el orden y con la **✕** la quitas de Inicio; toca **Listo** al terminar. Si te quedas sin ninguno, vuelven los seis por defecto. Los fijados se guardan por dispositivo y por PC.
+- Si en el PC está desactivado **Permitir controlar el PC**, las funciones que lo necesitan desaparecen del buscador y de Más, y sus fijados se ven deshabilitados con «Desactivado en el PC».
+
+### Accesos rápidos
+
+Se tocan desde **Inicio** (o desde **Más**) y actúan al instante en el PC:
+
+- **Sonido:** silencia o activa el sonido general del PC.
+- **Micrófono:** silencia o activa el micrófono predeterminado de Windows.
+- **Mantener despierto:** evita que el PC se suspenda o apague la pantalla mientras esté activado. Se quita al cerrar AirPlayWin.
+- **Captura:** hace una captura de la pantalla del PC.
+- **Bloquear:** bloquea la sesión de Windows.
+- **Clip 30 s:** guarda los últimos 30 segundos de lo que pasa en el PC (ver más abajo).
+
+Si el PC tiene una versión anterior de AirPlayWin, los accesos con estado se muestran deshabilitados con «Actualiza AirPlayWin en ese PC»; el resto funciona.
+
+### Clip de los últimos 30 segundos
+
+**Clip 30 s** usa la grabación en segundo plano de la **Xbox Game Bar** de Windows (pulsa `Win+Alt+G`). Para que funcione hay que activarla una vez en el PC:
+
+1. Abre *Configuración de Windows → Juegos → Capturas*.
+2. Activa **Grabar lo que ha pasado** (grabación en segundo plano) y elige la duración.
+3. Asegúrate de que la Xbox Game Bar esté habilitada.
+
+Si no está activada, el botón no hace nada en silencio: la app te avisa y ofrece **abrir Configuración → Juegos → Capturas** en el PC. Los clips quedan en la carpeta de capturas de Windows (`Vídeos\Capturas`).
+
+### Últimas capturas
+
+En **Archivos**, la sección **Últimas capturas** lista las capturas y clips más recientes del PC (con su tamaño) para descargarlos al móvil con un toque. Requiere **Permitir controlar el PC**.
 
 ### Vincular otro PC
 
