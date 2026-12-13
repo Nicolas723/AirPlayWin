@@ -82,6 +82,7 @@ async function refresh(force) {
     if (!r.ok) throw new Error(r.status);
     const text = await r.text();
     setStatus(current);
+    if (controlAllowed) loadCaptures();
     if (text === lastJson && !force) return;   // avoid re-rendering (keeps thumbnails stable)
     lastJson = text;
     render(JSON.parse(text));
@@ -200,9 +201,40 @@ function openFiles() {
   loadFs('');
 }
 $('#fsClose').onclick = () => { $('#filesView').hidden = true; document.body.style.overflow = ''; };
-$('#ctlGrid').appendChild(el('<button class="btn secondary" id="openFiles" type="button"></button>'));
-$('#openFiles').innerHTML = svg(FOLDER, 20) + 'Archivos';
+$('#openFiles').innerHTML = `<span class="ibox">${icon('folder-simple', 20)}</span><span class="txt"><span class="tt">Explorar el PC</span><span class="st">Navegar por las carpetas</span></span><span class="chev">${icon('caret-right', 20)}</span>`;
 $('#openFiles').onclick = openFiles;
+
+// ---------- latest captures and clips (needs control) ----------
+let capJson = '';
+async function loadCaptures() {
+  if (!current?.token) return;
+  const pc = current;
+  try {
+    const r = await api('/api/captures');
+    if (pc !== current) return;
+    if (r.status === 403 || r.status === 404) { $('#capList').innerHTML = ''; capJson = ''; return; }
+    if (!r.ok) throw new Error(r.status);
+    const text = await r.text();
+    if (text === capJson) return;
+    capJson = text;
+    renderCaptures(JSON.parse(text));
+  } catch (e) {
+    if (e?.message === 'unauthorized') return;
+    capJson = '';
+    $('#capList').innerHTML = '<p class="hint">No se pudieron cargar las capturas.</p>';
+  }
+}
+function renderCaptures(list) {
+  if (!list.length) { $('#capList').innerHTML = '<p class="hint">Aún no hay capturas ni clips en el PC.</p>'; return; }
+  $('#capList').innerHTML = list.map(c => {
+    const date = new Date(c.modified).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    return `<div class="row" data-cap>
+      <span class="ibox">${icon(c.video ? 'film-strip' : 'camera', 20)}</span>
+      <div class="meta"><div class="name">${esc(c.name)}</div><div class="sub">${c.video ? 'Clip' : 'Captura'} · ${fmtSize(c.size)} · ${date}</div></div>
+      <a class="icon-btn cap-view" href="${fsUrl(c.path, true)}" target="_blank" rel="noopener" aria-label="Ver ${esc(c.name)}">${icon('monitor-play', 22)}</a>
+      <a class="icon-btn primary" href="${fsUrl(c.path)}" download aria-label="Descargar ${esc(c.name)}">${icon('download-simple', 22)}</a></div>`;
+  }).join('');
+}
 
 // ---------- iOS Shortcut setup / help ----------
 $('#shortcutBtn').innerHTML = svg('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', 18) + 'Configurar Atajo';

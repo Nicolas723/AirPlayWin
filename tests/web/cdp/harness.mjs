@@ -34,7 +34,8 @@ export const sleep = ms => new Promise(r => setTimeout(r, ms));
  *         control: value of /api/info.control (default true),
  *         quick: in-memory /api/quick state (default all off, clip ready) or 404 to act like an older PC
  *           without /api/quick; every POST /api/quick id is recorded in quickPosts,
- *         media / audio: bodies for /api/media and /api/audio (404 when unset) }
+ *         captures: body for /api/captures (default 2 items; 403 when control is off),
+         media / audio: bodies for /api/media and /api/audio (404 when unset) }
  * Returns { port, url, opts, setDown(bool), stop(), start(), close() }.
  * "down" mode: every /api/* request hangs (the PC is unreachable but the page still loads).
  */
@@ -97,6 +98,13 @@ export async function startMock(opts) {
     }
     if (p === '/api/actions') return send(res, 200, o.actions || []);
     if (p === '/api/files') return send(res, 200, []);
+    if (p === '/api/captures') {
+      if (o.control === false) return send(res, 403, { error: 'disabled' });
+      return send(res, 200, o.captures || [
+        { name: 'Captura 2026-12-13 10.30.00.png', path: 'C:\\Users\\me\\Videos\\Captures\\Captura 2026-12-13 10.30.00.png', size: 2400000, modified: '2026-12-13T10:30:00Z', video: false },
+        { name: 'Clip 2026-12-13 10.38.00.mp4', path: 'C:\\Users\\me\\Videos\\Captures\\Clip 2026-12-13 10.38.00.mp4', size: 31457280, modified: '2026-12-13T10:38:00Z', video: true },
+      ]);
+    }
     if (p === '/api/tasks' || p === '/api/windows') return send(res, 200, []);
     if (p === '/api/media' && o.media) return send(res, 200, o.media);
     if (p === '/api/audio' && o.audio) return send(res, 200, o.audio);

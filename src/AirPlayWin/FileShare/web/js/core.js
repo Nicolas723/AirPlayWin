@@ -29,6 +29,7 @@ function kind(name) {
   if (/^(zip|rar|7z|tar|gz)$/.test(e)) return 'zip';
   return 'other';
 }
+const bigCard = (ic, title, sub) => `<span class="bc-icon">${icon(ic, 28)}</span><span class="bc-text"><span class="bc-title">${esc(title)}</span><span class="bc-sub">${esc(sub)}</span></span><span class="bc-go">${icon('caret-right', 20)}</span>`;
 const tile = name => `<div class="tile">${svg(ICONS[kind(name)])}</div>`;
 function fmtSize(b) {
   const u = ['B', 'KB', 'MB', 'GB']; let i = 0;

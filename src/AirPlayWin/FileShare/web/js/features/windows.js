@@ -42,6 +42,3 @@ function openWindows() {
 }
 $('#winRefresh').onclick = loadWindows;
 $('#winClose').onclick = () => { $('#windowsView').hidden = true; document.body.style.overflow = ''; };
-$('#ctlGrid').appendChild(el('<button class="btn secondary" id="openWindows" type="button"></button>'));
-$('#openWindows').innerHTML = svg('<rect x="3" y="4" width="13" height="10" rx="2"/><path d="M8 18h11a2 2 0 0 0 2-2V9"/>', 20) + 'Ventanas';
-$('#openWindows').onclick = openWindows;

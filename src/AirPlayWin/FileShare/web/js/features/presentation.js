@@ -39,6 +39,5 @@ function openPresent() {
   clearInterval(presTick); presTick = setInterval(presTimerText, 1000);
 }
 $('#presClose').onclick = () => { $('#present').hidden = true; document.body.style.overflow = ''; clearInterval(presTick); };
-$('#ctlGrid').appendChild(el('<button class="btn secondary" id="openPresent" type="button"></button>'));
-$('#openPresent').innerHTML = svg('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8M10 8l4 2-4 2z"/>', 20) + 'Presentación';
+$('#openPresent').innerHTML = bigCard('presentation-chart', 'Presentación', 'Pasar diapositivas y cronómetro');
 $('#openPresent').onclick = openPresent;

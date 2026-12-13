@@ -33,6 +33,7 @@ function applyRoute() {
     if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
   store.set('tab', tab);
+  if (tab === 'archivos' && shellControl) loadCaptures();
   // back left a screen or sheet: close it
   for (const o of OVERLAYS) if (o.id !== sub && !$(o.el).hidden) $(o.closer).click();
   const detail = tab === 'mas' && DETAILS[sub] ? sub : null;
@@ -260,6 +261,8 @@ function renderShell() {
   renderMasAll();
   renderMasResults();
   $('#controlOff').hidden = shellControl !== false;
+  $('#captures').hidden = shellControl !== true;   // captures and the PC explorer need control
+  $('#openFiles').hidden = shellControl !== true;
 }
 function shellSetControl(allowed) {
   if (shellControl === allowed) return;

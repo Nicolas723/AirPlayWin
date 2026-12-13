@@ -43,6 +43,3 @@ $('#warmRange').oninput = () => {
 $('#nightLightBtn').onclick = () => displayPost({ nightLightSettings: true }).then(() => toast('Abierta en el PC')).catch(e => toast(e.message));
 $('#dispClose').onclick = () => { $('#displaySheet').hidden = true; };
 $('#displaySheet').onclick = e => { if (e.target.id === 'displaySheet') $('#displaySheet').hidden = true; };
-$('#ctlGrid').appendChild(el('<button class="btn secondary" id="openDisplay" type="button"></button>'));
-$('#openDisplay').innerHTML = svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', 20) + 'Brillo';
-$('#openDisplay').onclick = openDisplay;

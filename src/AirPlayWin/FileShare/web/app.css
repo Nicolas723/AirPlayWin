@@ -220,8 +220,21 @@
   .toast.show { transform: translate(-50%, 0); visibility: visible; }
 
   /* ---------- remote control ---------- */
-  .ctl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .ctl-grid .btn { width: 100%; margin-top: 0; min-height: 56px; }
+  .bigcards { display: grid; gap: var(--gap); margin-bottom: 16px; }
+  .bigcard, .mbig { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 12px 14px; text-align: left;
+                    border-radius: 18px; border: 1px solid var(--card-border); background: var(--card); color: var(--fg); font: inherit; cursor: pointer; }
+  .bigcard:active, .mbig:active { background: var(--subtle); transform: scale(.985); }
+  .bigcard[hidden], .mbig[hidden], .bigcards[hidden] { display: none; }
+  .bc-icon { width: 48px; height: 48px; border-radius: 14px; background: var(--subtle); display: grid; place-items: center; flex: none; }
+  .bc-text, .mbig .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .bc-title, .mbig .tt { font-size: 16px; font-weight: 600; }
+  .bc-sub, .mbig .st { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .bc-go, .mbig .chev { color: var(--muted); display: grid; place-items: center; width: var(--tap); height: var(--tap); flex: none; margin-right: -8px; }
+  .mbig { margin-top: 16px; min-height: 64px; }
+  #capList .row .meta { flex: 1; min-width: 0; }
+  #capList .row .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #capList .row .icon-btn { flex: none; }
+  #capList .hint { margin: 4px 0; }
   .remote { position: fixed; inset: 0; z-index: 25; background: var(--bg); display: flex; flex-direction: column;
             padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
   .remote-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }

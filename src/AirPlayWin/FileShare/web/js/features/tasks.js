@@ -53,6 +53,3 @@ function openTasks() {
   loadTasks();
 }
 $('#taskClose').onclick = () => { $('#tasksView').hidden = true; document.body.style.overflow = ''; clearTimeout(taskTimer); };
-$('#ctlGrid').appendChild(el('<button class="btn secondary" id="openTasks" type="button"></button>'));
-$('#openTasks').innerHTML = svg('<path d="M3 12h4l3-8 4 16 3-8h4"/>', 20) + 'Tareas';
-$('#openTasks').onclick = openTasks;

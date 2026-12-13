@@ -24,6 +24,7 @@ async function loadControl() {
   controlAllowed = allowed === true;
   updateOpenBtn();
   if (allowed !== null) shellSetControl(allowed);
+  if (allowed) loadCaptures();
 }
 function wsSend(msg) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); }
 function connectRemote() {
@@ -54,7 +55,7 @@ function closeRemote() {
   $('#kbdSink').blur();
   if (ws) ws.close();
 }
-$('#openRemote').innerHTML = svg('<rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/>', 20) + 'Ratón y teclado';
+$('#openRemote').innerHTML = bigCard('cursor-click', 'Ratón y teclado', 'Touchpad y teclado para el PC');
 $('#openRemote').onclick = openRemote;
 $('#remoteClose').onclick = closeRemote;
 

@@ -90,13 +90,12 @@
       </section>
     </div>
 
-    <!-- Control (Task 11 reorganizes it) -->
+    <!-- Control: three big cards (touchpad, live screen, presentation) and the Acciones pad -->
     <div class="tab-page" data-tab-page="control" hidden>
-      <section class="card" id="controlCard" aria-labelledby="controlTitle" hidden>
-        <div class="card-head"><h2 id="controlTitle">Controlar el PC</h2></div>
-        <div class="ctl-grid" id="ctlGrid">
-          <button class="btn secondary" id="openRemote" type="button"></button>
-        </div>
+      <section class="bigcards" id="controlCard" aria-label="Controlar el PC" hidden>
+        <button class="bigcard" id="openRemote" type="button"></button>
+        <button class="bigcard" id="openScreen" type="button"></button>
+        <button class="bigcard" id="openPresent" type="button"></button>
       </section>
       <section class="card" id="actionsCard" aria-labelledby="actionsTitle" hidden>
         <div class="card-head">
@@ -108,9 +107,9 @@
       <p class="hint" id="controlOff" hidden>El control de este PC está desactivado. Actívalo en AirPlayWin, en el PC: <b>Ajustes → Permitir controlar el PC</b>.</p>
     </div>
 
-    <!-- Archivos (Task 11 reorganizes it) -->
+    <!-- Archivos: Enviar al PC, En el PC, Últimas capturas, Portapapeles, Explorar el PC -->
     <div class="tab-page" data-tab-page="archivos" hidden>
-      <section class="card" aria-labelledby="sendTitle">
+      <section class="card" id="sendCard" aria-labelledby="sendTitle">
         <h2 id="sendTitle" class="sr-only">Enviar</h2>
         <input id="picker" type="file" multiple hidden>
         <button class="drop" id="drop" type="button" aria-describedby="dropSub">
@@ -123,6 +122,21 @@
         </button>
         <div class="summary" id="summary" hidden><span id="summaryText"></span></div>
         <div class="list" id="queue" aria-live="polite"></div>
+      </section>
+      <section class="card" id="pcCard" aria-labelledby="pcTitle">
+        <div class="card-head">
+          <h2 id="pcTitle">En el PC</h2>
+          <span class="badge" id="count" hidden></span>
+          <button class="icon-btn" id="refreshBtn" type="button" aria-label="Actualizar lista">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+          </button>
+        </div>
+        <div id="files"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+      </section>
+      <section class="card" id="captures" aria-labelledby="capTitle" hidden>
+        <div class="card-head"><h2 id="capTitle">Últimas capturas</h2></div>
+        <div class="list" id="capList" aria-live="polite"></div>
       </section>
       <section class="card" id="clipCard" aria-labelledby="clipTitle">
         <div class="card-head"><h2 id="clipTitle">Portapapeles</h2></div>
@@ -141,17 +155,7 @@
         <img id="clipImg" alt="Imagen del portapapeles del PC" hidden style="display:block;max-width:100%;border-radius:12px;margin-top:10px">
         <p class="hint" id="clipHint">Lo que envíes se copia al portapapeles del PC.</p>
       </section>
-      <section class="card" aria-labelledby="pcTitle">
-        <div class="card-head">
-          <h2 id="pcTitle">En el PC</h2>
-          <span class="badge" id="count" hidden></span>
-          <button class="icon-btn" id="refreshBtn" type="button" aria-label="Actualizar lista">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
-          </button>
-        </div>
-        <div id="files"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
-      </section>
+      <button class="mbig" id="openFiles" type="button" hidden></button>
     </div>
 
     <!-- Más: search + every feature by section; some features open here as a screen (#mas/<id>) -->

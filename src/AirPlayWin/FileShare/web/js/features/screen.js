@@ -155,8 +155,7 @@ if (window.AirPlayWinAndroid) $('#shotOpen').target = '_self';
 $('#shotRefresh').onclick = loadShot;
 $('#shotLive').onclick = () => setLive(!shotLive);
 $('#screenClose').onclick = () => { setControl(false); setLive(false); $('#screenView').hidden = true; document.body.style.overflow = ''; window.AirPlayWinAndroid?.setLandscape?.(false); };
-$('#ctlGrid').appendChild(el('<button class="btn secondary" id="openScreen" type="button"></button>'));
-$('#openScreen').innerHTML = svg('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><circle cx="12" cy="10" r="2.5"/>', 20) + 'Ver pantalla';
+$('#openScreen').innerHTML = bigCard('monitor-play', 'Ver pantalla', 'La pantalla del PC en directo');
 $('#openScreen').onclick = openScreen;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { clearTimeout(shotTimer); stopStream(); }

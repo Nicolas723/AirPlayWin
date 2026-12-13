@@ -60,6 +60,3 @@ async function openPower() {
 function closePower() { $('#powerSheet').hidden = true; }
 $('#powerClose').onclick = closePower;
 $('#powerSheet').onclick = e => { if (e.target.id === 'powerSheet') closePower(); };
-$('#ctlGrid').appendChild(el('<button class="btn secondary" id="openPower" type="button"></button>'));
-$('#openPower').innerHTML = svg('<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/>', 20) + 'Energía';
-$('#openPower').onclick = openPower;
