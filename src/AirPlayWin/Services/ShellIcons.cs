@@ -86,20 +86,23 @@ public static class ShellIcons
     }
 
     // whether shell:AppsFolder\<id> exists, remembered for a few minutes (apps get installed and removed)
-    private static readonly ConcurrentDictionary<string, (bool Exists, DateTime At)> _apps = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly ConcurrentDictionary<string, (bool Exists, DateTime At, bool Short)> _apps = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Whether the app with this AUMID is installed (shell:AppsFolder knows it).</summary>
     public static bool AppExists(string appId)
     {
-        if (_apps.TryGetValue(appId, out var known) && DateTime.UtcNow - known.At < TimeSpan.FromMinutes(5)) return known.Exists;
-        bool exists = OnStaThread(() =>
+        if (_apps.TryGetValue(appId, out var known)
+            && DateTime.UtcNow - known.At < (known.Short ? NegativeCacheTtl : TimeSpan.FromMinutes(5))) return known.Exists;
+        var result = RunOnStaDetailed(() =>
         {
             Guid iid = typeof(IShellItemImageFactory).GUID;
             int hr = SHCreateItemFromParsingName(AppsFolderItem(appId), IntPtr.Zero, ref iid, out var item);
             if (item is not null) Marshal.ReleaseComObject(item);
             return hr == 0 && item is not null;
-        }, false);
-        _apps[appId] = (exists, DateTime.UtcNow);
+        }, StaTimeout);
+        if (result.Status == StaStatus.Saturated) return false;
+        bool exists = result.Status == StaStatus.Completed && result.Value;
+        _apps[appId] = (exists, DateTime.UtcNow, result.Status == StaStatus.TimedOut);
         return exists;
     }
 
@@ -150,14 +153,16 @@ public static class ShellIcons
         return File.Exists(p) ? p : null;
     }
 
-    private static readonly ConcurrentDictionary<string, byte[]?> _cache = new(StringComparer.OrdinalIgnoreCase);
+    private sealed record IconCacheEntry(byte[]? Png, DateTime ExpiresAt);
+    private static readonly ConcurrentDictionary<string, IconCacheEntry> _cache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly TimeSpan NegativeCacheTtl = TimeSpan.FromSeconds(60);
 
     /// <summary>
     /// The Windows icon of a file, folder, shortcut (a shortcut shows its target's icon, so without the arrow,
     /// unless it has an icon of its own) or installed app (<see cref="AppsFolderItem"/>) as a
     /// <paramref name="size"/>×<paramref name="size"/> PNG with transparency; null if it doesn't exist or the icon
     /// can't be read (or takes too long). Pictures are kept in memory by path, size and modification time;
-    /// failures are not, so they are tried again.
+    /// success is held until the source changes, while failures are retried after a short cooldown.
     /// </summary>
     public static byte[]? GetPng(string path, int size = 64)
     {
@@ -175,24 +180,51 @@ public static class ShellIcons
                 if (!isDir && !File.Exists(path)) return null;
                 DateTime stamp = isDir ? Directory.GetLastWriteTimeUtc(path) : File.GetLastWriteTimeUtc(path);
                 key = $"{size}|{stamp.Ticks}|{path}";
-                if (_cache.TryGetValue(key, out var cached)) return cached;
+                if (TryGetCached(key, out var cached)) return cached;
                 if (!isDir && path.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase))
                 {
                     string? t = ShortcutTarget(path);
                     if (t is not null && (File.Exists(t) || Directory.Exists(t))) source = StoreAppFor(t, StoreApps) ?? t;
                 }
             }
-            if (_cache.TryGetValue(key, out var hit)) return hit;
-            byte[]? png = OnStaThread(() => Extract(source, size), null);
-            if (png is null) return null;
+            if (TryGetCached(key, out var hit)) return hit;
+            StaResult<byte[]?> extraction;
+            try { extraction = RunOnStaDetailed(() => Extract(source, size), StaTimeout); }
+            catch
+            {
+                _cache[key] = new IconCacheEntry(null, DateTime.UtcNow + NegativeCacheTtl);
+                throw;
+            }
+            if (extraction.Status == StaStatus.Saturated) return null;
+            byte[]? png = extraction.Status == StaStatus.Completed ? extraction.Value : null;
+            if (png is null)
+            {
+                _cache[key] = new IconCacheEntry(null, DateTime.UtcNow + NegativeCacheTtl);
+                return null;
+            }
             if (_cache.Count > 256) _cache.Clear();
-            return _cache.GetOrAdd(key, png);
+            return _cache.GetOrAdd(key, new IconCacheEntry(png, DateTime.MaxValue)).Png;
         }
         catch (Exception ex)
         {
             AppLog.Write("shell icon: " + ex.Message);
             return null;
         }
+    }
+
+    private static bool TryGetCached(string key, out byte[]? png)
+    {
+        if (_cache.TryGetValue(key, out var entry))
+        {
+            if (entry.ExpiresAt == DateTime.MaxValue || entry.ExpiresAt > DateTime.UtcNow)
+            {
+                png = entry.Png;
+                return true;
+            }
+            _cache.TryRemove(key, out _);
+        }
+        png = null;
+        return false;
     }
 
     /// <summary>
@@ -299,6 +331,10 @@ public static class ShellIcons
     // WPF imaging and the shell's COM objects want an STA thread; the web server calls from thread-pool threads.
     private static readonly TimeSpan StaTimeout = TimeSpan.FromSeconds(5);
     private static T OnStaThread<T>(Func<T> work, T onTimeout) => RunOnSta(work, onTimeout, StaTimeout);
+    private const int MaxAuxiliaryStaThreads = 4;
+    private static int _auxiliaryStaThreads;
+    private enum StaStatus { Completed, TimedOut, Saturated }
+    private readonly record struct StaResult<T>(StaStatus Status, T Value);
 
     /// <summary>
     /// Runs <paramref name="work"/> on a new STA thread. A shell extension that hangs must not hold a web request:
@@ -307,22 +343,42 @@ public static class ShellIcons
     /// </summary>
     public static T RunOnSta<T>(Func<T> work, T onTimeout, TimeSpan timeout)
     {
+        var result = RunOnStaDetailed(work, timeout);
+        if (result.Status == StaStatus.TimedOut) AppLog.Write("shell icon: gave up waiting for the shell");
+        return result.Status == StaStatus.Completed ? result.Value : onTimeout;
+    }
+
+    private static StaResult<T> RunOnStaDetailed<T>(Func<T> work, TimeSpan timeout)
+    {
+        if (Interlocked.Increment(ref _auxiliaryStaThreads) > MaxAuxiliaryStaThreads)
+        {
+            Interlocked.Decrement(ref _auxiliaryStaThreads);
+            return new StaResult<T>(StaStatus.Saturated, default!);
+        }
         T result = default!;
         Exception? error = null;
         var t = new Thread(() =>
         {
             try { result = work(); }
             catch (Exception ex) { error = ex; }
+            finally { Interlocked.Decrement(ref _auxiliaryStaThreads); }
         }) { IsBackground = true, Name = "AirPlayWin shell icon" };
-        t.SetApartmentState(ApartmentState.STA);
-        t.Start();
+        try
+        {
+            t.SetApartmentState(ApartmentState.STA);
+            t.Start();
+        }
+        catch
+        {
+            Interlocked.Decrement(ref _auxiliaryStaThreads);
+            throw;
+        }
         if (!t.Join(timeout))
         {
-            AppLog.Write("shell icon: gave up waiting for the shell");
-            return onTimeout;
+            return new StaResult<T>(StaStatus.TimedOut, default!);
         }
         if (error is not null) throw error;
-        return result;
+        return new StaResult<T>(StaStatus.Completed, result);
     }
 
     // ---------- interop ----------

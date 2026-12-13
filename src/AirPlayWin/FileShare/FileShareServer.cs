@@ -753,7 +753,7 @@ public sealed class FileShareServer : IAsyncDisposable
             string? path = action is null ? null : Services.ShellIcons.ResolveTarget(action);
             byte[]? png = path is null ? null : Services.ShellIcons.GetPng(path, ActionIconSize);
             if (png is null) return Results.NotFound();
-            ctx.Response.Headers.CacheControl = "max-age=86400";   // the page's URL changes with the target (?v=)
+            ctx.Response.Headers.CacheControl = "private, max-age=86400";   // the URL changes with the target (?v=)
             return Results.File(png, "image/png");
         });
 
