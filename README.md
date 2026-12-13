@@ -28,7 +28,7 @@
 - **File sharing app** — scan the QR code once and add the web app to your iPhone home screen. From then on it opens like an app, lists every AirPlayWin PC on your network and sends photos, videos or any file to the one you pick (other PCs pair with a 6-digit code). Files you drop into the PC app can be downloaded too.
 - **Share sheet Shortcut** — send from *Share* in Photos or Files without opening the app (guided setup with one-tap copy).
 - **Shared clipboard** — send text and links between iPhone and PC from the same web page, and open links in the PC's browser.
-- **Mobile companion** — four clear sections: Home, Files, Control and PC. From Control, manage PC audio and media, use the touchpad and keyboard, present, control power, and view the PC screen with touch. Choose Smooth, Balanced, Sharp or Maximum (native monitor resolution, with no artificial FPS cap).
+- **Mobile companion** — four tabs: Home · Control · Files · More. Home holds your pinned quick actions and what's playing; Control has the touchpad and keyboard, the live PC screen with touch, presentations and the actions pad; Files sends and receives files; More lists every feature (audio, power, windows, tasks...) with a search box. Choose Smooth, Balanced, Sharp or Maximum (native monitor resolution, with no artificial FPS cap).
 - **Quick actions from your phone** — pin Sound, Microphone, 30 s clip (Xbox Game Bar), Screenshot, Lock, Keep awake and more to Home; search every feature from *More*; browse the latest captures and the PC's folders from Files.
 - **Choose the install folder** — the installer now lets you pick where AirPlayWin goes; silent updates reuse it.
 - **Android app** — receive iPhone/iPad AirPlay screen mirroring, music and video on an Android phone or TV; scan the Windows app's QR to control that PC from the same APK. The native Android screen view can lock to landscape. Download `AirPlayWin-1.4.2-android.apk` from [Releases](https://github.com/Nicolas723/AirPlayWin/releases/latest). DRM-protected video remains unavailable.
@@ -38,8 +38,8 @@
 - **Automatic updates** — new versions download in the background, are verified (SHA-256) and install themselves.
 - **Quality of life** — system tray, start with Windows, audio output selection, recent activity.
 
-<p align="center"><img src="docs/screenshots/mobile-home.png" width="330" alt="AirPlayWin mobile companion with Home, Files, Control and PC tabs"></p>
-<p align="center"><em>The mobile companion keeps file sharing and PC controls in separate tabs.</em></p>
+<p align="center"><img src="docs/screenshots/mobile-home.png" width="330" alt="AirPlayWin mobile companion: Home tab with pinned quick actions and the Home, Control, Files and More tabs"></p>
+<p align="center"><em>Home: pinned quick actions with their state, and what's playing on the PC.</em></p>
 
 ## 📥 Download & install
 

@@ -28,7 +28,7 @@
 - **App para compartir archivos** — escanea el QR una sola vez y añade la web app a la pantalla de inicio del iPhone. Desde entonces se abre como una app, muestra todos los PCs con AirPlayWin de tu red y envía fotos, vídeos o cualquier archivo al que elijas (otros PCs se vinculan con un código de 6 dígitos). También puedes descargar lo que arrastres a la app del PC.
 - **Atajo para «Compartir»** — envía desde *Compartir* en Fotos o Archivos sin abrir la app (configuración guiada y copia con un toque).
 - **Portapapeles compartido** — pasa textos y enlaces entre iPhone y PC desde la misma página, y abre enlaces en el navegador del PC.
-- **Interfaz móvil complementaria** — cuatro secciones: Inicio, Archivos, Control y PC. Desde Control puedes manejar el audio y la música del PC, usar el touchpad y el teclado, presentar, controlar la energía y ver la pantalla del PC con control táctil. Elige Fluida, Equilibrada, Nítida o Máximo (resolución nativa del monitor, sin tope artificial de FPS).
+- **Interfaz móvil complementaria** — cuatro pestañas: Inicio · Control · Archivos · Más. Inicio reúne tus accesos rápidos fijados y lo que suena; Control tiene el touchpad y el teclado, la pantalla del PC en directo con control táctil, las presentaciones y la botonera de acciones; Archivos envía y recibe archivos; Más lista todas las funciones (audio, energía, ventanas, tareas…) con un buscador. Elige Fluida, Equilibrada, Nítida o Máximo (resolución nativa del monitor, sin tope artificial de FPS).
 - **Accesos rápidos desde el móvil** — fija en Inicio Sonido, Micrófono, Clip 30 s (Xbox Game Bar), Captura, Bloquear, Mantener despierto y más; busca cualquier función desde *Más*; mira las últimas capturas y las carpetas del PC desde Archivos.
 - **Elige la carpeta de instalación** — el instalador te deja escoger dónde se instala AirPlayWin; las actualizaciones silenciosas la reutilizan.
 - **App para Android** — recibe duplicación AirPlay, música y vídeo del iPhone/iPad en un móvil o televisor Android; escanea el QR de AirPlayWin para controlar el PC desde el mismo APK. Al ver la pantalla del PC, la app nativa puede fijar la orientación horizontal. Descarga `AirPlayWin-1.4.2-android.apk` desde [Releases](https://github.com/Nicolas723/AirPlayWin/releases/latest). El vídeo protegido con DRM no está disponible.
@@ -38,8 +38,8 @@
 - **Actualizaciones automáticas** — las versiones nuevas se descargan en segundo plano, se verifican (SHA-256) y se instalan solas.
 - **Comodidad** — bandeja del sistema, iniciar con Windows, elegir salida de audio, actividad reciente.
 
-<p align="center"><img src="docs/screenshots/mobile-home.png" width="330" alt="Interfaz móvil de AirPlayWin con pestañas Inicio, Archivos, Control y PC"></p>
-<p align="center"><em>La interfaz móvil separa el envío de archivos y el control del PC en pestañas distintas.</em></p>
+<p align="center"><img src="docs/screenshots/mobile-home.png" width="330" alt="Interfaz móvil de AirPlayWin: pestaña Inicio con los accesos rápidos fijados y las pestañas Inicio, Control, Archivos y Más"></p>
+<p align="center"><em>Inicio: los accesos rápidos fijados con su estado y lo que suena en el PC.</em></p>
 
 ## 📥 Descarga e instalación
 
