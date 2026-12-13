@@ -86,6 +86,28 @@ public static class PcAudio
         finally { release(); }
     }
 
+    /// <summary>Default microphone (capture endpoint): availability and mute. (false, false) when there is none.</summary>
+    public static (bool Available, bool Muted) GetMic()
+    {
+        var vol = CaptureEndpointVolume(out var release);
+        if (vol is null) return (false, false);
+        try { return vol.GetMute(out bool m) == 0 ? (true, m) : (false, false); }
+        finally { release(); }
+    }
+
+    /// <summary>Mutes/unmutes the default microphone. False when there is no microphone or it failed.</summary>
+    public static bool SetMicMuted(bool muted)
+    {
+        var vol = CaptureEndpointVolume(out var release);
+        if (vol is null) return false;
+        try
+        {
+            var ctx = Guid.Empty;
+            int hr = vol.SetMute(muted, ref ctx); return hr >= 0;
+        }
+        finally { release(); }
+    }
+
     // ---------- per-app volume (audio sessions, like the Windows volume mixer) ----------
 
     /// <summary>Apps with an audio session on any active output, grouped by app name (Discord, browsers…
@@ -222,6 +244,38 @@ public static class PcAudio
             if (dev is not null) Marshal.ReleaseComObject(dev);
             Marshal.ReleaseComObject(en);
             throw;
+        }
+    }
+
+    /// <summary>Volume interface of the default capture device (Communications, falling back to Console); null if none.</summary>
+    private static IAudioEndpointVolume? CaptureEndpointVolume(out Action release)
+    {
+        release = () => { };
+        var en = NewEnumerator();
+        IMMDevice? dev = null;
+        try
+        {
+            foreach (var role in new[] { ERole.Communications, ERole.Console })
+            {
+                if (en.GetDefaultAudioEndpoint(EDataFlow.Capture, role, out dev) == 0 && dev is not null) break;
+                dev = null;
+            }
+            if (dev is null) { Marshal.ReleaseComObject(en); return null; }
+            var iid = typeof(IAudioEndpointVolume).GUID;
+            if (dev.Activate(ref iid, CLSCTX_ALL, IntPtr.Zero, out object o) != 0)
+            {
+                Marshal.ReleaseComObject(dev); Marshal.ReleaseComObject(en); return null;
+            }
+            var vol = (IAudioEndpointVolume)o;
+            var d = dev;
+            release = () => { Marshal.ReleaseComObject(vol); Marshal.ReleaseComObject(d); Marshal.ReleaseComObject(en); };
+            return vol;
+        }
+        catch
+        {
+            if (dev is not null) Marshal.ReleaseComObject(dev);
+            Marshal.ReleaseComObject(en);
+            return null;
         }
     }
 
