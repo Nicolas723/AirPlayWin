@@ -390,6 +390,40 @@ public sealed class FileShareServer : IAsyncDisposable
             return Results.Json(new { scheduled = s is null ? null : new { action = s.Value.Action, due = s.Value.Due.ToUnixTimeMilliseconds() } });
         });
 
+        // ---------- quick actions: one-tap state + toggles ----------
+        app.MapGet("/api/quick", () =>
+        {
+            if (RemoteControlAllowed?.Invoke() != true) return Results.Json(new { error = "disabled" }, statusCode: 403);
+            return Results.Json(QuickToJson(Services.QuickState.Snapshot()));
+        });
+
+        app.MapPost("/api/quick", async (HttpContext ctx) =>
+        {
+            if (RemoteControlAllowed?.Invoke() != true) return Results.Json(new { error = "disabled" }, statusCode: 403);
+            QuickRequest? req;
+            try { req = await ctx.Request.ReadFromJsonAsync<QuickRequest>(); }
+            catch (Exception) { return Results.BadRequest(); }
+            if (string.IsNullOrEmpty(req?.Id)) return Results.BadRequest();
+            if (req.Id == "clip-settings")
+            {
+                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Services.PcClip.SettingsUri) { UseShellExecute = true })?.Dispose(); }
+                catch (Exception ex) { AppLog.Write("open clip settings failed: " + ex.Message); return Results.Problem("could not open settings"); }
+                return Results.Json(new { ok = true, message = (string?)null, state = QuickToJson(Services.QuickState.Snapshot()) });
+            }
+            if (!Services.QuickState.Ids.Contains(req.Id)) return Results.BadRequest();
+            var r = await Services.QuickState.RunAsync(req.Id);
+            return Results.Json(new { ok = r.Ok, message = r.Message, state = QuickToJson(r.State) });
+        });
+
+        app.MapGet("/api/captures", () =>
+        {
+            if (RemoteControlAllowed?.Invoke() != true) return Results.Json(new { error = "disabled" }, statusCode: 403);
+            return Results.Json(Services.PcClip.Latest(10).Select(c => new
+            {
+                name = c.Name, path = c.Path, size = c.Size, modified = new DateTimeOffset(c.Modified).ToUnixTimeMilliseconds(), video = c.IsVideo,
+            }));
+        });
+
         // ---------- remote access address (Tailscale), for phones already paired on the LAN ----------
         app.MapGet("/api/remote", async () =>
         {
@@ -864,6 +898,14 @@ public sealed class FileShareServer : IAsyncDisposable
     private sealed record DisplayRequest(int? Index, int? Brightness, int? Warm, bool? NightLightSettings);
 
     private sealed record ActionDto(string? Id, string? Name, string? Icon, string? Kind, string? Target);
+
+    private sealed record QuickRequest(string? Id);
+
+    private static object QuickToJson(Services.QuickSnapshot q) => new
+    {
+        soundMuted = q.SoundMuted, micAvailable = q.MicAvailable, micMuted = q.MicMuted, awake = q.Awake,
+        clip = q.Clip == Services.ClipAvailability.Ready ? "ready" : "needs-setup",
+    };
 
     private sealed record PowerRequest(string? Action, int? Minutes);
 

@@ -226,6 +226,11 @@ public partial class MainWindow : Window
             _share.ActionRun += name => Ui(() => LogActivity("", name, "acción desde el iPhone"));
             _share.TaskEnded += name => Ui(() => LogActivity("", name + " cerrado", "desde el iPhone"));
             _share.LinkOpened += url => Ui(() => LogActivity("", "Enlace abierto", url, live: true));
+            PcClip.ClipSaved += file =>
+            {
+                Ui(() => LogActivity("\uE714", "Clip guardado", file.Name, live: true));
+                _ = WebPush.NotifyAsync("Clip guardado", file.Name, tag: "clip");
+            };
             PcPower.Changed += text => Ui(() => LogActivity("", text, "desde el iPhone", live: true));
             _shareWatcher = new FileSystemWatcher(_share.Folder) { EnableRaisingEvents = true };
             _shareWatcher.Created += (_, _) => Ui(RefreshRecentFiles);

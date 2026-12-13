@@ -37,6 +37,23 @@ public static class PcScreen
             return ms.ToArray();
         }));
 
+    /// <summary>Lossless PNG of monitor <paramref name="index"/> at full resolution (no scaling).</summary>
+    public static byte[] CapturePng(int index) =>
+        OnDpiAwareThread(() =>
+        {
+            var monitors = EnumMonitors();
+            var m = monitors.FirstOrDefault(x => x.Index == index) ?? monitors.FirstOrDefault(x => x.Primary)
+                    ?? throw new InvalidOperationException("no monitor");
+            byte[] pixels = Grab(m.X, m.Y, m.Width, m.Height);
+            var src = System.Windows.Media.Imaging.BitmapSource.Create(
+                m.Width, m.Height, 96, 96, System.Windows.Media.PixelFormats.Bgr32, null, pixels, m.Width * 4);
+            var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(src));
+            using var ms = new MemoryStream();
+            enc.Save(ms);
+            return ms.ToArray();
+        });
+
     /// <summary>Union of all monitors in physical pixels (what SendInput's absolute coordinates map onto).</summary>
     public static (int X, int Y, int Width, int Height) VirtualDesktop(IReadOnlyList<PcMonitor> monitors)
     {
