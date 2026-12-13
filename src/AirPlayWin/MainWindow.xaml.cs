@@ -128,7 +128,25 @@ public partial class MainWindow : Window
             DwmSetWindowAttribute(hwnd, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, ref on, sizeof(int));
             int round = 2;   // DWMWCP_ROUND: Windows 11 rounded corners with the custom chrome
             DwmSetWindowAttribute(hwnd, 33 /* DWMWA_WINDOW_CORNER_PREFERENCE */, ref round, sizeof(int));
+            RegisterGlobalHotkeys(hwnd);
         };
+        Closed += (_, _) => { _hotkeys?.Dispose(); _hotkeys = null; };
+    }
+
+    private const int MicHotkeyId = 1;
+    private const uint VkM = 0x4D;
+    private GlobalHotkeys? _hotkeys;
+
+    /// <summary>Ctrl+Alt+M toggles the PC microphone from anywhere. If another app owns it, the app just goes on without.</summary>
+    private void RegisterGlobalHotkeys(IntPtr hwnd)
+    {
+        _hotkeys = new GlobalHotkeys();
+        _hotkeys.Pressed += id =>
+        {
+            if (id == MicHotkeyId) _ = RunCommandAsync("mic");   // same path as the click: activity, status, quick bar
+        };
+        if (!_hotkeys.Register(hwnd, MicHotkeyId, GlobalHotkeys.ModControl | GlobalHotkeys.ModAlt | GlobalHotkeys.ModNoRepeat, VkM))
+            AppLog.Write("Ctrl+Alt+M is taken by another app: the microphone shortcut is off");
     }
 
     [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
