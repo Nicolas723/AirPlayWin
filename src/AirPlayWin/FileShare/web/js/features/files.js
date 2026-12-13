@@ -207,7 +207,7 @@ $('#openFiles').onclick = openFiles;
 // ---------- iOS Shortcut setup / help ----------
 $('#shortcutBtn').innerHTML = svg('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', 18) + 'Configurar Atajo';
 $('#helpBtn').innerHTML = svg('<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/>', 18) + 'Ayuda';
-$('#shortcutBtn').onclick = () => {
+function openShortcut() {
   if (!current?.token) return;
   // prefer the stable *.local name for this PC so the Shortcut survives IP changes
   const base = current.self && originInfo?.host ? `http://${originInfo.host}:${originInfo.port}` : current.url;
@@ -215,7 +215,8 @@ $('#shortcutBtn').onclick = () => {
   $('#scUrl').value = base + '/api/upload';
   $('#scToken').value = current.token;
   $('#shortcutSheet').hidden = false;
-};
+}
+$('#shortcutBtn').onclick = openShortcut;
 $('#scClose').onclick = () => { $('#shortcutSheet').hidden = true; };
 document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
   const input = $('#' + b.dataset.copy);

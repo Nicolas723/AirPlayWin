@@ -17,13 +17,13 @@ $('#openOnPc').onclick = async () => {
 let ws = null, wsWanted = false, wsPc = null, pendMove = null, moveRaf = 0;
 async function loadControl() {
   const pc = current;
-  let allowed = false;
+  let allowed = null;   // null: the PC couldn't be asked (unknown, not "off")
   try { allowed = !!(await (await fetchT(pc.url + '/api/info', {}, 3000)).json()).control; } catch {}
   if (pc !== current) return;
   $('#controlCard').hidden = !allowed;
-  $('#homeControl').hidden = !allowed;
-  controlAllowed = allowed;
+  controlAllowed = allowed === true;
   updateOpenBtn();
+  if (allowed !== null) shellSetControl(allowed);
 }
 function wsSend(msg) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); }
 function connectRemote() {

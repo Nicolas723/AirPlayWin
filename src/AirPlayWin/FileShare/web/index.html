@@ -54,138 +54,174 @@
   </section>
 
   <div id="app" hidden>
-    <section class="card" data-page="home" aria-labelledby="homeTitle">
-      <div class="card-head"><h2 id="homeTitle">¿Qué quieres hacer?</h2></div>
-      <div class="ctl-grid">
-        <button class="btn secondary" id="homeFiles" type="button">Enviar o recibir archivos</button>
-        <button class="btn secondary" id="homeControl" type="button" hidden>Controlar este PC</button>
+    <!-- Inicio: pinned quick actions, what the PC is playing, volume -->
+    <div class="tab-page" data-tab-page="inicio">
+      <div class="sec-head">
+        <h2 id="pinsTitle">Fijados</h2>
+        <button class="linkbtn" id="pinAdd" type="button"></button>
+        <button class="linkbtn" id="pinEdit" type="button" aria-pressed="false">Editar</button>
       </div>
-    </section>
-    <section class="card" data-page="files" aria-labelledby="sendTitle">
-      <h2 id="sendTitle" class="sr-only">Enviar</h2>
-      <input id="picker" type="file" multiple hidden>
-      <button class="drop" id="drop" type="button" aria-describedby="dropSub">
-        <span class="drop-icon" aria-hidden="true">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 16V4M6.5 9.5 12 4l5.5 5.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
-        </span>
-        <span class="drop-title" id="dropTitle">Enviar al PC</span>
-        <span class="drop-sub" id="dropSub">Fotos, vídeos o cualquier archivo. Se guardan en Descargas\AirPlayWin.</span>
-      </button>
-      <div class="summary" id="summary" hidden><span id="summaryText"></span></div>
-      <div class="list" id="queue" aria-live="polite"></div>
-    </section>
-
-    <section class="card" data-page="files" aria-labelledby="clipTitle">
-      <div class="card-head"><h2 id="clipTitle">Portapapeles</h2></div>
-      <label class="sr-only" for="clipText">Texto para compartir</label>
-      <textarea id="clipText" class="clip" rows="3" placeholder="Escribe o pega un texto o enlace…"></textarea>
-      <div class="clip-actions">
-        <button class="btn secondary" id="clipFromPc" type="button"></button>
-        <button class="btn" id="clipToPc" type="button"></button>
-      </div>
-      <button class="btn" id="openOnPc" type="button" style="width:100%;margin-top:10px" hidden></button>
-      <div class="clip-actions" style="margin-top:10px">
-        <button class="btn secondary" id="clipImgFromPc" type="button" style="margin-top:0"></button>
-        <button class="btn secondary" id="clipImgToPc" type="button" style="margin-top:0"></button>
-      </div>
-      <input id="clipImgPicker" type="file" accept="image/*" hidden>
-      <img id="clipImg" alt="Imagen del portapapeles del PC" hidden style="display:block;max-width:100%;border-radius:12px;margin-top:10px">
-      <p class="hint" id="clipHint">Lo que envíes se copia al portapapeles del PC.</p>
-    </section>
-
-    <section class="card" id="controlCard" data-page="control" aria-labelledby="controlTitle" hidden>
-      <div class="card-head"><h2 id="controlTitle">Controlar el PC</h2></div>
-      <div class="ctl-grid" id="ctlGrid">
-        <button class="btn secondary" id="openRemote" type="button"></button>
-      </div>
-    </section>
-
-    <section class="card" id="actionsCard" data-page="control" aria-labelledby="actionsTitle" hidden>
-      <div class="card-head">
-        <h2 id="actionsTitle">Acciones</h2>
-        <button class="btn secondary" id="actionsEdit" type="button" style="margin:0;padding:0 14px">Editar</button>
-      </div>
-      <div class="pad-grid" id="actionsGrid"></div>
-    </section>
-
-    <section class="card" id="mediaCard" data-page="home" aria-labelledby="mediaTitle" hidden>
-      <div class="card-head"><h2 id="mediaTitle">Sonando en el PC</h2></div>
-      <div class="np">
-        <div class="np-art" id="npArt" aria-hidden="true"></div>
-        <div class="np-meta">
-          <div class="np-title" id="npTitle"></div>
-          <div class="np-artist" id="npArtist"></div>
-          <span class="np-app" id="npApp"><i></i><span></span></span>
+      <div class="qgrid" id="pinGrid" role="group" aria-labelledby="pinsTitle"></div>
+      <p class="hint" id="pinEmpty" hidden>No tienes nada fijado. Toca <b>Añadir</b> y elige con la estrella en «Más».</p>
+      <section class="card" id="mediaCard" aria-labelledby="mediaTitle" hidden>
+        <div class="card-head"><h2 id="mediaTitle">Sonando en el PC</h2></div>
+        <div class="np">
+          <div class="np-art" id="npArt" aria-hidden="true"></div>
+          <div class="np-meta">
+            <div class="np-title" id="npTitle"></div>
+            <div class="np-artist" id="npArtist"></div>
+            <span class="np-app" id="npApp"><i></i><span></span></span>
+          </div>
         </div>
-      </div>
-      <div class="np-time" id="npTime" hidden><span id="npPos">0:00</span><div class="bar"><i id="npBar"></i></div><span id="npDur">0:00</span></div>
-      <div class="np-ctl">
-        <button class="icon-btn" id="npPrev" type="button" aria-label="Anterior"></button>
-        <button class="icon-btn big" id="npPlay" type="button" aria-label="Reproducir o pausar"></button>
-        <button class="icon-btn" id="npNext" type="button" aria-label="Siguiente"></button>
-      </div>
-    </section>
+        <div class="np-time" id="npTime" hidden><span id="npPos">0:00</span><div class="bar"><i id="npBar"></i></div><span id="npDur">0:00</span></div>
+        <div class="np-ctl">
+          <button class="icon-btn" id="npPrev" type="button" aria-label="Anterior"></button>
+          <button class="icon-btn big" id="npPlay" type="button" aria-label="Reproducir o pausar"></button>
+          <button class="icon-btn" id="npNext" type="button" aria-label="Siguiente"></button>
+        </div>
+      </section>
+      <section class="card vol-card" id="homeVolCard" aria-label="Volumen del PC" hidden>
+        <div class="vol">
+          <button class="icon-btn" id="homeMute" type="button" aria-label="Silenciar el PC"></button>
+          <label class="sr-only" for="homeVol">Volumen del PC</label>
+          <input type="range" id="homeVol" min="0" max="100" step="1" value="50">
+          <span class="pct" id="homeVolPct">–</span>
+        </div>
+      </section>
+    </div>
 
-    <section class="card" id="audioCard" data-page="pc" aria-labelledby="audioTitle" hidden>
-      <div class="card-head">
-        <h2 id="audioTitle">Audio del PC</h2>
-        <button class="icon-btn" id="audioRefresh" type="button" aria-label="Actualizar salidas de audio">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+    <!-- Control (Task 11 reorganizes it) -->
+    <div class="tab-page" data-tab-page="control" hidden>
+      <section class="card" id="controlCard" aria-labelledby="controlTitle" hidden>
+        <div class="card-head"><h2 id="controlTitle">Controlar el PC</h2></div>
+        <div class="ctl-grid" id="ctlGrid">
+          <button class="btn secondary" id="openRemote" type="button"></button>
+        </div>
+      </section>
+      <section class="card" id="actionsCard" aria-labelledby="actionsTitle" hidden>
+        <div class="card-head">
+          <h2 id="actionsTitle">Acciones</h2>
+          <button class="btn secondary" id="actionsEdit" type="button" style="margin:0;padding:0 14px">Editar</button>
+        </div>
+        <div class="pad-grid" id="actionsGrid"></div>
+      </section>
+      <p class="hint" id="controlOff" hidden>El control de este PC está desactivado. Actívalo en AirPlayWin, en el PC: <b>Ajustes → Permitir controlar el PC</b>.</p>
+    </div>
+
+    <!-- Archivos (Task 11 reorganizes it) -->
+    <div class="tab-page" data-tab-page="archivos" hidden>
+      <section class="card" aria-labelledby="sendTitle">
+        <h2 id="sendTitle" class="sr-only">Enviar</h2>
+        <input id="picker" type="file" multiple hidden>
+        <button class="drop" id="drop" type="button" aria-describedby="dropSub">
+          <span class="drop-icon" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 16V4M6.5 9.5 12 4l5.5 5.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+          </span>
+          <span class="drop-title" id="dropTitle">Enviar al PC</span>
+          <span class="drop-sub" id="dropSub">Fotos, vídeos o cualquier archivo. Se guardan en Descargas\AirPlayWin.</span>
         </button>
-      </div>
-      <div class="seg" id="audSeg" role="radiogroup" aria-label="Qué cambiar">
-        <button type="button" role="radio" id="audModeApp" aria-checked="true">Solo AirPlayWin</button>
-        <button type="button" role="radio" id="audModeSys" aria-checked="false">Todo Windows</button>
-      </div>
-      <div class="outs" id="audioOuts" role="radiogroup" aria-label="Salida de audio"><div class="skeleton"></div><div class="skeleton"></div></div>
-      <div class="vol">
-        <button class="icon-btn" id="muteBtn" type="button" aria-label="Silenciar el PC"></button>
-        <label class="sr-only" for="volRange">Volumen del PC</label>
-        <input type="range" id="volRange" min="0" max="100" step="1" value="50">
-        <span class="pct" id="volPct">–</span>
-      </div>
-      <div class="section-label apps-label" id="appsLabel" hidden>Volumen por app</div>
-      <div id="appVols"></div>
-      <p class="hint" id="audioHint"></p>
-    </section>
+        <div class="summary" id="summary" hidden><span id="summaryText"></span></div>
+        <div class="list" id="queue" aria-live="polite"></div>
+      </section>
+      <section class="card" id="clipCard" aria-labelledby="clipTitle">
+        <div class="card-head"><h2 id="clipTitle">Portapapeles</h2></div>
+        <label class="sr-only" for="clipText">Texto para compartir</label>
+        <textarea id="clipText" class="clip" rows="3" placeholder="Escribe o pega un texto o enlace…"></textarea>
+        <div class="clip-actions">
+          <button class="btn secondary" id="clipFromPc" type="button"></button>
+          <button class="btn" id="clipToPc" type="button"></button>
+        </div>
+        <button class="btn" id="openOnPc" type="button" style="width:100%;margin-top:10px" hidden></button>
+        <div class="clip-actions" style="margin-top:10px">
+          <button class="btn secondary" id="clipImgFromPc" type="button" style="margin-top:0"></button>
+          <button class="btn secondary" id="clipImgToPc" type="button" style="margin-top:0"></button>
+        </div>
+        <input id="clipImgPicker" type="file" accept="image/*" hidden>
+        <img id="clipImg" alt="Imagen del portapapeles del PC" hidden style="display:block;max-width:100%;border-radius:12px;margin-top:10px">
+        <p class="hint" id="clipHint">Lo que envíes se copia al portapapeles del PC.</p>
+      </section>
+      <section class="card" aria-labelledby="pcTitle">
+        <div class="card-head">
+          <h2 id="pcTitle">En el PC</h2>
+          <span class="badge" id="count" hidden></span>
+          <button class="icon-btn" id="refreshBtn" type="button" aria-label="Actualizar lista">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+          </button>
+        </div>
+        <div id="files"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+      </section>
+    </div>
 
-    <section class="card" data-page="files" aria-labelledby="pcTitle">
-      <div class="card-head">
-        <h2 id="pcTitle">En el PC</h2>
-        <span class="badge" id="count" hidden></span>
-        <button class="icon-btn" id="refreshBtn" type="button" aria-label="Actualizar lista">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
-        </button>
+    <!-- Más: search + every feature by section; some features open here as a screen (#mas/<id>) -->
+    <div class="tab-page" data-tab-page="mas" hidden>
+      <div id="masList">
+        <div class="search" role="search">
+          <span class="search-ic" aria-hidden="true"></span>
+          <input id="masSearch" type="search" placeholder="Buscar: volumen, apagar, mute…" aria-label="Buscar funciones"
+                 autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+          <button class="icon-btn" id="masClear" type="button" aria-label="Borrar búsqueda" hidden></button>
+        </div>
+        <div id="masFound" hidden>
+          <p class="hint" id="masCount" role="status"></p>
+          <div class="mlist" id="masResults"></div>
+          <div class="divider">Todas las funciones</div>
+        </div>
+        <div id="masAll"></div>
       </div>
-      <div id="files"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
-    </section>
-
-    <section class="card" id="statusCard" data-page="pc" aria-labelledby="statusTitle" hidden>
-      <div class="card-head"><h2 id="statusTitle">Estado del PC</h2><span class="badge" id="uptime"></span></div>
-      <div class="stats" id="stats"></div>
-      <div class="section-label list-label">Discos</div>
-      <div id="disks"></div>
-      <div class="section-label list-label">Más CPU ahora</div>
-      <div id="topApps"></div>
-    </section>
-
-    <section class="card" data-page="pc" aria-labelledby="moreTitle">
-      <div class="card-head"><h2 id="moreTitle">Más</h2></div>
-      <div class="more">
-        <button class="btn secondary" id="shortcutBtn" type="button"></button>
-        <a class="btn secondary" id="helpBtn" href="https://github.com/Nicolas723/AirPlayWin/blob/main/docs/AYUDA.md" target="_blank" rel="noopener"></a>
+      <div id="masDetail" hidden>
+        <div class="detail-head"><button class="linkbtn" id="masBack" type="button"></button></div>
+        <section class="card" id="audioCard" data-detail="pc-audio" aria-labelledby="audioTitle" hidden>
+          <div class="card-head">
+            <h2 id="audioTitle">Audio del PC</h2>
+            <button class="icon-btn" id="audioRefresh" type="button" aria-label="Actualizar salidas de audio">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+            </button>
+          </div>
+          <div class="seg" id="audSeg" role="radiogroup" aria-label="Qué cambiar">
+            <button type="button" role="radio" id="audModeApp" aria-checked="true">Solo AirPlayWin</button>
+            <button type="button" role="radio" id="audModeSys" aria-checked="false">Todo Windows</button>
+          </div>
+          <div class="outs" id="audioOuts" role="radiogroup" aria-label="Salida de audio"><div class="skeleton"></div><div class="skeleton"></div></div>
+          <div class="vol">
+            <button class="icon-btn" id="muteBtn" type="button" aria-label="Silenciar el PC"></button>
+            <label class="sr-only" for="volRange">Volumen del PC</label>
+            <input type="range" id="volRange" min="0" max="100" step="1" value="50">
+            <span class="pct" id="volPct">–</span>
+          </div>
+          <div class="section-label apps-label" id="appsLabel" hidden>Volumen por app</div>
+          <div id="appVols"></div>
+          <p class="hint" id="audioHint"></p>
+        </section>
+        <section class="card" id="statusCard" data-detail="status" aria-labelledby="statusTitle" hidden>
+          <div class="card-head"><h2 id="statusTitle">Estado del PC</h2><span class="badge" id="uptime"></span></div>
+          <div class="stats" id="stats"></div>
+          <div class="section-label list-label">Discos</div>
+          <div id="disks"></div>
+          <div class="section-label list-label">Más CPU ahora</div>
+          <div id="topApps"></div>
+        </section>
+        <p class="hint" id="masDetailEmpty" hidden>Esta función no está disponible en ese PC.</p>
       </div>
-      <p class="hint">Con el Atajo envías desde <b>Compartir</b> en Fotos o Archivos, sin abrir esta app.</p>
-    </section>
+      <div hidden>
+        <section class="card" aria-labelledby="moreTitle">
+          <div class="card-head"><h2 id="moreTitle">Más</h2></div>
+          <div class="more">
+            <button class="btn secondary" id="shortcutBtn" type="button"></button>
+            <a class="btn secondary" id="helpBtn" href="https://github.com/Nicolas723/AirPlayWin/blob/main/docs/AYUDA.md" target="_blank" rel="noopener"></a>
+          </div>
+          <p class="hint">Con el Atajo envías desde <b>Compartir</b> en Fotos o Archivos, sin abrir esta app.</p>
+        </section>
+      </div>
+    </div>
   </div>
   <nav class="app-nav" id="appNav" aria-label="Secciones de AirPlayWin" hidden>
-    <button type="button" data-tab="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>Inicio</button>
-    <button type="button" data-tab="files"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Archivos</button>
-    <button type="button" data-tab="control"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><circle cx="12" cy="10" r="2"/></svg>Control</button>
-    <button type="button" data-tab="pc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>PC</button>
+    <button type="button" data-tab="inicio"></button>
+    <button type="button" data-tab="control"></button>
+    <button type="button" data-tab="archivos"></button>
+    <button type="button" data-tab="mas"></button>
   </nav>
 
   <!-- not paired yet with the PC serving this page -->
@@ -468,12 +504,25 @@
   </div>
 </div>
 
+<!-- clip (Game Bar) needs setup -->
+<div class="sheet-wrap" id="clipSheet" hidden>
+  <div class="sheet" role="dialog" aria-labelledby="clipSheetTitle">
+    <h3 id="clipSheetTitle">Activa los clips</h3>
+    <p>Para guardar los últimos 30 s, la <b>Xbox Game Bar</b> del PC necesita la <b>grabación en segundo plano</b> («Grabar lo que ha pasado») activada. Está en <b>Configuración → Juegos → Capturas</b>.</p>
+    <div class="sheet-actions">
+      <button class="btn secondary" id="clipSheetClose" type="button">Cerrar</button>
+      <button class="btn" id="clipSettingsBtn" type="button">Abrir ajustes de captura</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="/app/js/icons.js"></script>
 <script src="/app/js/core.js"></script>
 <script src="/app/js/search.js"></script>
 <script src="/app/js/pins.js"></script>
+<script src="/app/js/catalog.js"></script>
 <script src="/app/js/features/clipboard.js"></script>
 <script src="/app/js/features/input.js"></script>
 <script src="/app/js/features/presentation.js"></script>
@@ -489,9 +538,7 @@
 <script src="/app/js/features/push.js"></script>
 <script src="/app/js/features/media.js"></script>
 <script src="/app/js/features/audio.js"></script>
-<script>
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { loadPeers(); refresh(true); loadAudio(); loadMedia(); loadStatus(); } });
-boot();
-</script>
+<script src="/app/js/features/quick.js"></script>
+<script src="/app/js/shell.js"></script>
 </body>
 </html>

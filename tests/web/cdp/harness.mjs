@@ -30,12 +30,17 @@ export const sleep = ms => new Promise(r => setTimeout(r, ms));
 /**
  * Fake AirPlayWin server.
  * opts: { name, id = 'pc1', bind = '127.0.0.1', urlHost = bind, port = 0, infoHost = bind, infoPort = <own port>,
- *         remote: object for /api/remote (or a function returning it) }
+ *         remote: object for /api/remote (or a function returning it),
+ *         control: value of /api/info.control (default true),
+ *         quick: in-memory /api/quick state (default all off, clip ready) or 404 to act like an older PC
+ *           without /api/quick; every POST /api/quick id is recorded in quickPosts,
+ *         media / audio: bodies for /api/media and /api/audio (404 when unset) }
  * Returns { port, url, opts, setDown(bool), stop(), start(), close() }.
  * "down" mode: every /api/* request hangs (the PC is unreachable but the page still loads).
  */
 export async function startMock(opts) {
-  const o = { id: 'pc1', bind: '127.0.0.1', port: 0, ...opts };
+  const o = { id: 'pc1', bind: '127.0.0.1', port: 0, control: true, quickPosts: [], ...opts };
+  if (o.quick === undefined) o.quick = { soundMuted: false, micAvailable: true, micMuted: false, awake: false, clip: 'ready' };
   let down = false;
   const sockets = new Set();
   let port = o.port;
@@ -77,7 +82,7 @@ export async function startMock(opts) {
         'application/manifest+json');
 
     if (p === '/api/info')
-      return send(res, 200, { id: o.id, name: o.name, host: o.infoHost ?? o.bind, port: o.infoPort ?? port, version: '9.9.9', control: true });
+      return send(res, 200, { id: o.id, name: o.name, host: o.infoHost ?? o.bind, port: o.infoPort ?? port, version: '9.9.9', control: o.control !== false });
     if (p === '/api/pair') return send(res, 403, { error: 'invalid' });
 
     const token = req.headers['x-token'] || u.searchParams.get('t');
@@ -92,6 +97,30 @@ export async function startMock(opts) {
     }
     if (p === '/api/actions') return send(res, 200, o.actions || []);
     if (p === '/api/files') return send(res, 200, []);
+    if (p === '/api/tasks' || p === '/api/windows') return send(res, 200, []);
+    if (p === '/api/media' && o.media) return send(res, 200, o.media);
+    if (p === '/api/audio' && o.audio) return send(res, 200, o.audio);
+    if (p === '/api/quick') {
+      if (o.quick === 404) return send(res, 404, { error: 'not found' });
+      if (o.control === false) return send(res, 403, { error: 'disabled' });
+      if (req.method !== 'POST') return send(res, 200, o.quick);
+      let body = '';
+      req.on('data', c => { body += c; });
+      req.on('end', () => {
+        const { id } = JSON.parse(body || '{}');
+        o.quickPosts.push(id);
+        const q = o.quick;
+        let ok = true, message = null;
+        if (id === 'sound') q.soundMuted = !q.soundMuted;
+        else if (id === 'mic') { if (q.micAvailable) q.micMuted = !q.micMuted; else { ok = false; message = 'no-mic'; } }
+        else if (id === 'awake') q.awake = !q.awake;
+        else if (id === 'clip') { if (q.clip !== 'ready') { ok = false; message = 'needs-setup'; } }
+        else if (id === 'screenshot') message = 'Captura 2026-12-13 10.00.00.png';
+        else if (id !== 'lock' && id !== 'clip-settings') return send(res, 400, { error: 'bad id' });
+        send(res, 200, { ok, message, state: q });
+      });
+      return;
+    }
     if (p === '/api/remote') {
       const r = typeof o.remote === 'function' ? o.remote() : o.remote;
       return send(res, 200, r || { installed: false, running: false, https: false, url: null });

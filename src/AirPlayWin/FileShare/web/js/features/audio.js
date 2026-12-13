@@ -21,7 +21,7 @@ async function loadAudio() {
     audio = await r.json();
     $('#audioCard').hidden = false;
     renderAudio();
-  } catch (e) { if (e?.message !== 'unauthorized') $('#audioCard').hidden = true; }   // older PC versions have no audio API
+  } catch (e) { if (e?.message !== 'unauthorized') { $('#audioCard').hidden = true; $('#homeVolCard').hidden = true; } }   // older PC versions have no audio API
 }
 function renderAudio() {
   if (!audio) return;
@@ -50,6 +50,7 @@ function renderAudio() {
   $('#muteBtn').classList.toggle('on', audio.muted);
   $('#muteBtn').setAttribute('aria-label', audio.muted ? 'Quitar silencio del PC' : 'Silenciar el PC');
   renderApps();
+  renderHomeVol();
   $('#audioHint').textContent = mode === 'app'
     ? 'Cambia solo por dónde suena lo que envías por AirPlay. El resto del PC sigue igual. El volumen es el general del PC.'
     : 'Cambia la salida predeterminada de Windows: afecta a todo el PC (música, vídeos, juegos…). El volumen es el general del PC.';
@@ -139,6 +140,31 @@ $('#volRange').onchange = e => {
     .finally(() => { volDragging = false; });
 };
 $('#muteBtn').onclick = () => postAudio({ muted: !audio?.muted }).catch(() => toast('No se pudo silenciar'));
+
+// compact volume on Inicio (same PC volume as the full card under Más → Audio del PC)
+function renderHomeVol() {
+  $('#homeVolCard').hidden = !audio;
+  if (!audio) return;
+  if (!volDragging) $('#homeVol').value = audio.volume;
+  $('#homeVolPct').textContent = audio.muted ? 'Mudo' : audio.volume + '%';
+  $('#homeMute').innerHTML = icon(audio.muted ? 'speaker-x' : 'speaker-high', 22);
+  $('#homeMute').classList.toggle('on', audio.muted);
+  $('#homeMute').setAttribute('aria-label', audio.muted ? 'Quitar silencio del PC' : 'Silenciar el PC');
+}
+$('#homeVol').oninput = e => {
+  volDragging = true;
+  const v = +e.target.value;
+  $('#homeVolPct').textContent = v + '%';
+  clearTimeout(volTimer);
+  volTimer = setTimeout(() => postAudio({ volume: v, muted: false }).catch(() => {}), 120);
+};
+$('#homeVol').onchange = e => {
+  clearTimeout(volTimer);
+  postAudio({ volume: +e.target.value, muted: false })
+    .catch(() => toast('No se pudo cambiar el volumen'))
+    .finally(() => { volDragging = false; });
+};
+$('#homeMute').onclick = () => postAudio({ muted: !audio?.muted }).catch(() => toast('No se pudo silenciar'));
 
 // images: PC clipboard image → preview (long-press to save); photo from the iPhone → PC clipboard
 $('#clipImgFromPc').innerHTML = svg(ICONS.image, 18) + 'Imagen del PC';

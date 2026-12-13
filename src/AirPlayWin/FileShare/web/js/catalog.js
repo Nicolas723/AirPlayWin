@@ -1,0 +1,141 @@
+// Catálogo de funciones de la app (navegador y Node). De aquí salen el buscador, los fijados, «Más» y las pantallas.
+// Entry = { id, title, subtitle, icon (clave de PHOSPHOR), keywords, section, kind: toggle|action|screen|sheet,
+//           pinnable, requiresControl, tab?: home|control|files, hint? (línea corta bajo el nombre en Inicio),
+//           quick? (necesita /api/quick), overlay?/closer? (vista o hoja que abre y su botón de cerrar),
+//           run(ctx), state?(quick) }
+// ctx (lo da shell.js): quick(id), go(tab, selector?, emptyMsg?), detail(id).
+// Las funciones run solo se llaman en el navegador: pueden usar las funciones globales de features/*.js.
+
+const SECTIONS = {
+  audio: 'Audio',
+  screen: 'Pantalla',
+  system: 'Sistema',
+  files: 'Archivos',
+  connection: 'Conexión',
+  help: 'Ayuda',
+};
+
+const DEFAULT_PINS = ['sound', 'mic', 'clip', 'screenshot', 'lock', 'screen-live'];
+const HELP_URL = 'https://github.com/Nicolas723/AirPlayWin/blob/main/docs/AYUDA.md';
+
+const CATALOG = [
+  // ---------- audio ----------
+  { id: 'sound', title: 'Sonido', subtitle: 'Silenciar o activar el sonido del PC', icon: 'speaker-high',
+    keywords: ['silenciar', 'mute', 'quitar sonido', 'altavoces', 'audio'], section: 'audio', kind: 'toggle',
+    pinnable: true, requiresControl: true, quick: true,
+    state: q => (q.soundMuted ? 'Silenciado' : 'Activado'), active: q => !!q.soundMuted, iconFor: q => (q.soundMuted ? 'speaker-x' : 'speaker-high'),
+    run: ctx => ctx.quick('sound') },
+  { id: 'mic', title: 'Micrófono', subtitle: 'Silenciar el micro predeterminado del PC', icon: 'microphone',
+    keywords: ['micro', 'mic', 'mute', 'silenciar', 'llamada', 'reunión'], section: 'audio', kind: 'toggle',
+    pinnable: true, requiresControl: true, quick: true,
+    state: q => (q.micAvailable === false ? 'Sin micrófono' : q.micMuted ? 'Silenciado' : 'Activado'),
+    active: q => q.micAvailable !== false && !!q.micMuted, iconFor: q => (q.micMuted ? 'microphone-slash' : 'microphone'),
+    run: ctx => ctx.quick('mic') },
+  { id: 'media', title: 'Sonando en el PC', subtitle: 'Reproducir, pausar y saltar', icon: 'music-notes', hint: 'Música',
+    keywords: ['música', 'reproducir', 'pausa', 'play', 'canción', 'siguiente', 'spotify'], section: 'audio', kind: 'screen',
+    pinnable: true, requiresControl: false, tab: 'home',
+    run: ctx => ctx.go('inicio', '#mediaCard', 'Ahora no suena nada en el PC') },
+  { id: 'pc-audio', title: 'Audio del PC', subtitle: 'Salidas, volumen y volumen por app', icon: 'speaker-hifi', hint: 'Salidas',
+    keywords: ['volumen', 'salida', 'altavoces', 'auriculares', 'por app', 'dispositivo de audio'], section: 'audio', kind: 'screen',
+    pinnable: true, requiresControl: false, tab: 'home',
+    run: ctx => ctx.detail('pc-audio') },
+
+  // ---------- screen ----------
+  { id: 'screen-live', title: 'Ver pantalla', subtitle: 'La pantalla del PC en directo', icon: 'monitor-play', hint: 'En directo',
+    keywords: ['pantalla', 'directo', 'stream', 'monitor', 'escritorio', 'ver'], section: 'screen', kind: 'screen',
+    pinnable: true, requiresControl: true, tab: 'control', overlay: '#screenView', closer: '#screenClose',
+    run: () => openScreen() },
+  { id: 'screenshot', title: 'Captura', subtitle: 'Guardar una imagen de la pantalla', icon: 'camera', hint: 'De la pantalla',
+    keywords: ['captura de pantalla', 'pantallazo', 'screenshot', 'imagen', 'foto'], section: 'screen', kind: 'action',
+    pinnable: true, requiresControl: true, quick: true,
+    run: ctx => ctx.quick('screenshot') },
+  { id: 'clip', title: 'Clip 30 s', subtitle: 'Guardar los últimos 30 s (Xbox Game Bar)', icon: 'record',
+    keywords: ['grabar', 'clip', 'game bar', 'vídeo', 'juego', 'record', '30 segundos'], section: 'screen', kind: 'action',
+    pinnable: true, requiresControl: true, quick: true,
+    state: q => (q.clip === 'ready' ? 'Guardar' : 'Configurar'),
+    run: ctx => ctx.quick('clip') },
+  { id: 'presentation', title: 'Presentación', subtitle: 'Pasar diapositivas y cronómetro', icon: 'presentation-chart', hint: 'Diapositivas',
+    keywords: ['diapositivas', 'powerpoint', 'slides', 'presentar', 'keynote'], section: 'screen', kind: 'screen',
+    pinnable: true, requiresControl: true, tab: 'control', overlay: '#present', closer: '#presClose',
+    run: () => openPresent() },
+  { id: 'display', title: 'Brillo', subtitle: 'Brillo de los monitores y luz cálida', icon: 'sun', hint: 'Y luz cálida',
+    keywords: ['brillo', 'luz nocturna', 'luz cálida', 'monitor', 'noche'], section: 'screen', kind: 'sheet',
+    pinnable: true, requiresControl: true, tab: 'control', overlay: '#displaySheet', closer: '#dispClose',
+    run: () => openDisplay() },
+
+  // ---------- system ----------
+  { id: 'lock', title: 'Bloquear', subtitle: 'Bloquear el PC al momento', icon: 'lock', hint: 'El PC',
+    keywords: ['bloquear', 'lock', 'candado', 'win l'], section: 'system', kind: 'action',
+    pinnable: true, requiresControl: true,
+    run: ctx => ctx.quick('lock') },
+  { id: 'awake', title: 'Mantener despierto', subtitle: 'Que el PC no se suspenda ni apague la pantalla', icon: 'coffee',
+    keywords: ['despierto', 'no suspender', 'cafeína', 'awake', 'insomnio'], section: 'system', kind: 'toggle',
+    pinnable: true, requiresControl: true, quick: true,
+    state: q => (q.awake ? 'Activado' : 'Desactivado'), active: q => !!q.awake,
+    run: ctx => ctx.quick('awake') },
+  { id: 'power', title: 'Energía', subtitle: 'Apagar, reiniciar o suspender, ahora o más tarde', icon: 'power', hint: 'Apagar, suspender',
+    keywords: ['apagar', 'reiniciar', 'suspender', 'temporizador', 'shutdown', 'pantalla apagada'], section: 'system', kind: 'sheet',
+    pinnable: true, requiresControl: true, tab: 'control', overlay: '#powerSheet', closer: '#powerClose',
+    run: () => openPower() },
+  { id: 'touchpad', title: 'Ratón y teclado', subtitle: 'Touchpad y teclado para el PC', icon: 'cursor-click', hint: 'Touchpad',
+    keywords: ['ratón', 'mouse', 'teclado', 'keyboard', 'touchpad', 'cursor', 'escribir'], section: 'system', kind: 'screen',
+    pinnable: true, requiresControl: true, tab: 'control', overlay: '#remote', closer: '#remoteClose',
+    run: () => openRemote() },
+  { id: 'actions', title: 'Acciones', subtitle: 'Tus botones: apps, webs, carpetas y atajos', icon: 'squares-four', hint: 'Tus botones',
+    keywords: ['botonera', 'atajos de teclado', 'stream deck', 'macros', 'abrir app'], section: 'system', kind: 'screen',
+    pinnable: true, requiresControl: true, tab: 'control',
+    run: ctx => ctx.go('control', '#actionsCard') },
+  { id: 'tasks', title: 'Tareas', subtitle: 'Programas abiertos y su consumo', icon: 'pulse', hint: 'Programas',
+    keywords: ['procesos', 'administrador de tareas', 'cerrar programa', 'cpu', 'memoria'], section: 'system', kind: 'screen',
+    pinnable: true, requiresControl: true, tab: 'control', overlay: '#tasksView', closer: '#taskClose',
+    run: () => openTasks() },
+  { id: 'windows', title: 'Ventanas', subtitle: 'Traer una ventana al frente, minimizar o cerrar', icon: 'app-window', hint: 'Del PC',
+    keywords: ['ventanas', 'alt tab', 'cambiar de ventana', 'minimizar', 'maximizar'], section: 'system', kind: 'screen',
+    pinnable: true, requiresControl: true, tab: 'control', overlay: '#windowsView', closer: '#winClose',
+    run: () => openWindows() },
+  { id: 'status', title: 'Estado del PC', subtitle: 'CPU, memoria, red, batería y discos', icon: 'chart-bar', hint: 'CPU y memoria',
+    keywords: ['cpu', 'memoria', 'ram', 'batería', 'disco', 'rendimiento', 'red'], section: 'system', kind: 'screen',
+    pinnable: true, requiresControl: false,
+    run: ctx => ctx.detail('status') },
+
+  // ---------- files ----------
+  { id: 'files', title: 'Enviar y recibir', subtitle: 'Fotos, vídeos y archivos entre el móvil y el PC', icon: 'arrows-down-up', hint: 'Archivos',
+    keywords: ['enviar', 'subir', 'recibir', 'descargar', 'fotos', 'upload', 'compartir archivos'], section: 'files', kind: 'screen',
+    pinnable: true, requiresControl: false, tab: 'files',
+    run: ctx => ctx.go('archivos') },
+  { id: 'captures', title: 'Últimas capturas', subtitle: 'Capturas y clips guardados en el PC', icon: 'film-strip', hint: 'Y clips',
+    keywords: ['capturas', 'clips', 'últimas', 'vídeos', 'galería'], section: 'files', kind: 'screen',
+    pinnable: true, requiresControl: true, tab: 'files',
+    run: ctx => ctx.go('archivos', '#captures') },
+  { id: 'clipboard', title: 'Portapapeles', subtitle: 'Texto e imágenes entre el móvil y el PC', icon: 'clipboard-text', hint: 'Copiar y pegar',
+    keywords: ['copiar', 'pegar', 'portapapeles', 'texto', 'enlace'], section: 'files', kind: 'screen',
+    pinnable: true, requiresControl: false, tab: 'files',
+    run: ctx => ctx.go('archivos', '#clipCard') },
+  { id: 'explore', title: 'Explorar el PC', subtitle: 'Navegar por las carpetas y discos del PC', icon: 'folder-open', hint: 'Carpetas',
+    keywords: ['carpetas', 'explorador', 'archivos del pc', 'navegar', 'discos'], section: 'files', kind: 'screen',
+    pinnable: true, requiresControl: true, tab: 'files', overlay: '#filesView', closer: '#fsClose',
+    run: () => openFiles() },
+
+  // ---------- connection ----------
+  { id: 'remote', title: 'Fuera de casa', subtitle: 'Usar la app desde cualquier sitio con Tailscale', icon: 'globe', hint: 'Tailscale',
+    keywords: ['tailscale', 'fuera de casa', 'remoto', 'internet', 'vpn'], section: 'connection', kind: 'sheet',
+    pinnable: true, requiresControl: false, overlay: '#remoteSheet', closer: '#rmClose',
+    run: () => openRemoteSheet() },
+  { id: 'push', title: 'Notificaciones', subtitle: 'Avisos del PC en el móvil', icon: 'bell', hint: 'Avisos',
+    keywords: ['avisos', 'notificaciones', 'alertas', 'push'], section: 'connection', kind: 'sheet',
+    pinnable: true, requiresControl: false, overlay: '#pushSheet', closer: '#pushClose',
+    run: () => openPush() },
+  { id: 'shortcut', title: 'Atajo de iOS', subtitle: '«Enviar al PC» desde Compartir', icon: 'lightning', hint: 'Compartir',
+    keywords: ['atajo', 'atajos', 'shortcut', 'compartir', 'iphone'], section: 'connection', kind: 'sheet',
+    pinnable: true, requiresControl: false, overlay: '#shortcutSheet', closer: '#scClose',
+    run: () => openShortcut() },
+
+  // ---------- help ----------
+  { id: 'help', title: 'Ayuda', subtitle: 'Cómo usar AirPlayWin', icon: 'question', hint: 'Guía',
+    keywords: ['ayuda', 'guía', 'soporte', 'help', 'manual'], section: 'help', kind: 'action',
+    pinnable: true, requiresControl: false,
+    run: () => window.open(HELP_URL, '_blank', 'noopener') },
+];
+
+if (typeof module !== 'undefined') module.exports = { CATALOG, DEFAULT_PINS, SECTIONS, HELP_URL };
+else Object.assign(globalThis, { CATALOG, DEFAULT_PINS, SECTIONS, HELP_URL });

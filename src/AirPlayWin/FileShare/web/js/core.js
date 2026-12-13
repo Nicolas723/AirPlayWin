@@ -49,20 +49,6 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('apw.' + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('apw.' + k, JSON.stringify(v)); } catch {} },
 };
-function setPage(page) {
-  const selected = ['home', 'files', 'control', 'pc'].includes(page) ? page : 'home';
-  store.set('page', selected);
-  document.querySelectorAll('[data-page]').forEach(card => card.classList.toggle('page-active', card.dataset.page === selected));
-  document.querySelectorAll('#appNav [data-tab]').forEach(tab => {
-    if (tab.dataset.tab === selected) tab.setAttribute('aria-current', 'page');
-    else tab.removeAttribute('aria-current');
-  });
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-$('#appNav').querySelectorAll('[data-tab]').forEach(tab => tab.addEventListener('click', () => setPage(tab.dataset.tab)));
-$('#homeFiles').onclick = () => setPage('files');
-$('#homeControl').onclick = () => setPage('control');
-setPage(store.get('page', 'home'));
 async function fetchT(url, opts = {}, ms = 4000) {
   // the timer races the request: a stuck name lookup (e.g. an unreachable *.local) can ignore abort()
   const c = new AbortController(); let t;
@@ -97,7 +83,7 @@ async function boot() {
   const token = tokens()[originInfo.id];
   if (token) {
     // keep the token in the address so "Add to Home Screen" saves a working link
-    history.replaceState(null, '', '/?t=' + encodeURIComponent(token));
+    history.replaceState(null, '', '/?t=' + encodeURIComponent(token) + location.hash);   // keep the tab route (#inicio, #mas…)
     $('#manifest').href = '/manifest.webmanifest?t=' + encodeURIComponent(token);
     if (await moveToStableHost(token)) return;
   }
@@ -219,11 +205,12 @@ function select(pc, quiet) {
   setStatus(pc);
   lastJson = '';
   refresh(true);
-  audio = null; $('#audioCard').hidden = true; loadAudio();
+  audio = null; $('#audioCard').hidden = true; $('#homeVolCard').hidden = true; loadAudio();
   media = null; mediaArt = ''; $('#mediaCard').hidden = true; loadMedia();
   $('#controlCard').hidden = true; loadControl();
   actionsEditing = false; startApps = null; $('#actionsCard').hidden = true; loadActions();
   statusPc = null; $('#statusCard').hidden = true; loadStatus();
+  shellPcChanged();   // pins of this PC, its quick-action state and control availability
   if (!quiet) toast('Enviando a ' + pc.name);
 }
 

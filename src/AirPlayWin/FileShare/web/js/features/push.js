@@ -70,4 +70,5 @@ $('#pushClose').onclick = () => { $('#pushSheet').hidden = true; };
 $('#pushSheet').onclick = e => { if (e.target.id === 'pushSheet') $('#pushSheet').hidden = true; };
 $('.more').appendChild(el('<button class="btn secondary" id="pushBtn" type="button"></button>'));
 $('#pushBtn').innerHTML = svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>', 18) + 'Notificaciones';
-$('#pushBtn').onclick = () => { if (!current?.token) return; $('#pushTitle').textContent = 'Notificaciones de ' + current.name; $('#pushSheet').hidden = false; renderPush(); };
+function openPush() { if (!current?.token) return; $('#pushTitle').textContent = 'Notificaciones de ' + current.name; $('#pushSheet').hidden = false; renderPush(); }
+$('#pushBtn').onclick = openPush;
