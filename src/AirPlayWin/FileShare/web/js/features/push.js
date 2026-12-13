@@ -17,7 +17,7 @@ async function renderPush() {
   const state = $('#pushState'), main = $('#pushMain'), test = $('#pushTest');
   main.hidden = true; test.hidden = true;
   if (!window.isSecureContext) {
-    state.innerHTML = 'Las notificaciones necesitan una conexión <b>HTTPS</b>. En el PC: <b>Más ajustes → Acceso desde fuera → Activar HTTPS</b>. Luego abre la app desde <b>Más → Fuera de casa</b> y añádela a la pantalla de inicio.';
+    state.innerHTML = 'Las notificaciones necesitan una conexión <b>HTTPS</b>. En el PC: <b>Ajustes → Acceso desde fuera → Activar HTTPS</b>. Luego abre la app desde <b>Más → Fuera de casa</b> y añádela a la pantalla de inicio.';
     return;
   }
   if (isIos && !navigator.standalone) {

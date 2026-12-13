@@ -17,6 +17,7 @@ Guía completa para instalar, configurar y sacar partido a AirPlayWin. Si algo n
 10. [Solución de problemas](#solución-de-problemas)
 11. [Preguntas frecuentes](#preguntas-frecuentes)
 12. [Registros y reportar un error](#registros-y-reportar-un-error)
+
 ---
 
 ## Instalación
@@ -46,13 +47,13 @@ Puedes cambiar el nombre en **Nombre del receptor → Guardar y reiniciar**.
 
 ## Ventana del PC y atajos de teclado
 
-La barra superior de la ventana reúne el estado del receptor, el buscador y una barra rápida configurable. Cuando está en reposo, la zona principal muestra el nombre del receptor, el QR para el móvil y el código de vinculación. **Actividad** reúne conexiones, acciones y archivos recientes; usa su botón para plegar o volver a abrir la columna. El botón del engranaje abre **Ajustes** en un panel lateral de la ventana, no en otra ventana.
+La barra superior de la ventana reúne el estado del receptor, el buscador y una barra rápida configurable. Cuando está en reposo, la zona principal muestra el nombre del receptor, el QR para el móvil y el código de vinculación. **Actividad** reúne conexiones, acciones y archivos recientes; usa su botón para plegar o volver a abrir la columna. El botón del engranaje abre **Ajustes** en un panel lateral de la ventana.
 
 | Atajo | Acción |
 |---|---|
 | `Ctrl+K` | Abrir el buscador de funciones. Escribe para filtrar; usa ↑/↓ y Enter para elegir, o Esc para cerrar. El control de cada resultado permite fijarlo o quitarlo de la barra rápida. |
 | `Ctrl+Alt+M` | Silenciar o activar el micrófono predeterminado de Windows desde cualquier app. |
-| `F6` | Mostrar la barra flotante mientras duplicas. Incluye captura, grabación, pantalla completa, siempre encima y salir de pantalla completa; también puede aparecer al mover el cursor sobre el vídeo y se oculta tras tres segundos sin uso. |
+| `F6` | Muestra la barra flotante y le pasa el teclado (Esc para salir). Tab/flechas permiten moverse y Enter pulsa. Aparece al mover el puntero sobre el vídeo o pulsar F6. Sus botones hacen una captura, graban cuando la grabación está disponible, alternan siempre encima y alternan pantalla completa. Se oculta tras 3 s sin uso, salvo mientras tiene el teclado o el puntero encima. |
 | `F11` | Activar o salir de pantalla completa al duplicar; Esc también sale. |
 | `Ctrl+R` | Iniciar o detener la grabación de la pantalla duplicada. |
 | `Ctrl+S` | Guardar una captura de la pantalla duplicada. |
@@ -144,13 +145,7 @@ Si el PC tiene una versión anterior de AirPlayWin, los accesos con estado se mu
 
 ### Clip de los últimos 30 segundos
 
-**Clip 30 s** usa la grabación en segundo plano de la **Xbox Game Bar** de Windows (pulsa `Win+Alt+G`). Para que funcione hay que activarla una vez en el PC:
-
-1. Abre *Configuración de Windows → Juegos → Capturas*.
-2. Activa **Grabar lo que ha pasado** (grabación en segundo plano) y elige la duración.
-3. Asegúrate de que la Xbox Game Bar esté habilitada.
-
-Si no está activada, la app te avisa y ofrece **abrir Configuración → Juegos → Capturas** en el PC. Si lo está, el móvil dice **«Pedido a la Game Bar…»**: la app pulsa el atajo, pero es la Game Bar la que decide si graba. No puede grabar el escritorio ni el Explorador de archivos (solo apps y juegos), y con batería puede no grabar si la grabación en segundo plano está limitada. La confirmación real es la notificación **«Clip guardado»** y la entrada en la actividad de la ventana del PC, que solo aparecen cuando el clip existe. Los clips quedan en la carpeta de capturas de Windows (`Vídeos\Capturas`).
+**Clip 30 s** usa Xbox Game Bar (pulsa `Win+Alt+G`). En el PC, activa la captura de Xbox Game Bar y la grabación en segundo plano en **Configuración de Windows → Juegos → Capturas**. Si Game Bar no está activa (por ejemplo, en el escritorio vacío), no graba.
 
 ### Últimas capturas
 
@@ -318,15 +313,12 @@ Pulsa el engranaje de **Ajustes** en la barra superior. Se abre un panel lateral
 
 | Ajuste | Qué hace |
 |---|---|
-| Iniciar con Windows | El receptor queda disponible en la bandeja al encender el PC |
-| Iniciar minimizado | Arranca oculto en la bandeja |
-| Buscar actualizaciones | Comprueba GitHub al abrir la app y cada 6 horas; avisa en la barra de título cuando hay una versión nueva |
-| Instalar actualizaciones automáticamente | (Solo versión instalada) descarga la versión nueva en segundo plano, verifica su suma SHA-256 y la instala al pulsar «Actualizar a X» o al volver a abrir la app. Windows pedirá permiso (UAC) una vez. La versión portable solo avisa y abre la página de descarga. «Buscar ahora» comprueba en el momento |
-| Mostrar al duplicar | Trae la ventana al frente al empezar a duplicar |
-| Ajustar la ventana al iPhone | Adapta la forma de la ventana al dispositivo |
-| Salida de audio | Altavoces, auriculares o tarjeta de sonido *(se aplica al instante)* |
-| Pedir PIN a dispositivos nuevos | Ver [Seguridad](#seguridad-y-privacidad) *(requiere reiniciar)* |
-| Dispositivos emparejados / Acceso a archivos | Olvidar dispositivos de AirPlay o revocar los iPhone vinculados a la app de archivos |
+| RECEPTOR | Nombre del receptor; guardar y reiniciar |
+| GENERAL | Iniciar con Windows; iniciar minimizado; buscar actualizaciones; instalar actualizaciones automáticamente |
+| DUPLICAR PANTALLA | Mostrar al duplicar; ajustar la ventana al iPhone |
+| AUDIO | Salida de audio |
+| ACCESO DESDE FUERA | Instalar Tailscale; iniciar sesión; QR para el iPhone; activar HTTPS; comprobar |
+| SEGURIDAD | Permitir controlar el PC; pedir PIN a dispositivos nuevos; dispositivos emparejados (AirPlay); acceso a archivos desde el iPhone |
 
 ## Seguridad y privacidad
 

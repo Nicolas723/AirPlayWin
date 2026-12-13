@@ -30,7 +30,7 @@
 - **Portapapeles compartido** — pasa textos y enlaces entre iPhone y PC desde la misma página, y abre enlaces en el navegador del PC.
 - **Interfaz móvil** — cuatro pestañas: Inicio, Control, Archivos y Más. Inicio muestra los accesos fijados y lo que suena; Control incluye touchpad, teclado, pantalla en directo con control táctil, presentaciones y botonera; Archivos reúne transferencias, portapapeles, últimas capturas y carpetas del PC; Más lista las funciones con buscador. La transmisión de pantalla ofrece Fluida, Equilibrada, Nítida y Máximo (resolución nativa del monitor, sin límite artificial de FPS).
 - **Acciones de un toque** — silenciar el sonido o el micrófono predeterminado del PC, guardar un clip de 30 s con Xbox Game Bar, hacer una captura, bloquear Windows o mantener despierto el PC. Fija en Inicio las que más uses.
-- **Ventana rediseñada del PC** — busca funciones con Ctrl+K y configura la barra rápida desde los resultados; Ctrl+Alt+M alterna el micrófono aunque AirPlayWin no tenga el foco. La columna Actividad, plegable, reúne eventos y archivos recientes; Ajustes se abre en un panel lateral. Al duplicar, la barra flotante aparece al pasar el cursor o pulsar F6 e incluye captura, grabación, pantalla completa, siempre encima y salir de pantalla completa; se oculta tras tres segundos sin uso.
+- **Ventana rediseñada del PC** — busca funciones con Ctrl+K y configura la barra rápida desde los resultados; Ctrl+Alt+M alterna el micrófono aunque AirPlayWin no tenga el foco. La columna Actividad, plegable, reúne eventos y archivos recientes; Ajustes se abre en un panel lateral. Al duplicar, la barra flotante aparece al mover el puntero sobre el vídeo o pulsar F6; F6 le pasa el teclado (Tab/flechas para moverse, Enter para pulsar y Esc para ocultarla y devolver el foco). Sus botones hacen capturas, graban cuando está disponible la grabación, alternan siempre encima y alternan pantalla completa. Se oculta tras 3 s sin uso, salvo mientras tiene el teclado o el puntero encima.
 - **Elige la carpeta de instalación** — el instalador te deja escoger dónde se instala AirPlayWin; las actualizaciones silenciosas la reutilizan.
 - **App para Android** — convierte un móvil o televisor Android en receptor AirPlay para duplicación, música y vídeo del iPhone/iPad. La pantalla principal oscura muestra el estado del receptor y accesos a Controlar PC, pantalla completa y Ajustes, además de Sonando ahora. Desde Controlar PC, escanea el QR de Windows para usar el mando móvil. El contenido protegido por DRM sigue restringido por sus proveedores.
 - **Úsala fuera de casa** — integración opcional con **Tailscale** que se instala desde la propia app (instalador oficial con firma verificada): una red privada entre tus dispositivos, sin exponer nada a internet y con HTTPS opcional.
@@ -45,7 +45,7 @@
 |---|---|
 | `Ctrl+K` | Buscar funciones del PC y fijar o quitar accesos de la barra rápida |
 | `Ctrl+Alt+M` | Silenciar o activar el micrófono predeterminado, aunque AirPlayWin no tenga el foco |
-| `F6` | Mostrar la barra flotante de duplicación |
+| `F6` | Muestra la barra flotante y le pasa el teclado (Esc para salir) |
 | `F11` | Activar o salir de pantalla completa al duplicar (`Esc` para salir) |
 | `Ctrl+R` | Iniciar o detener la grabación de la pantalla duplicada |
 | `Ctrl+S` | Guardar una captura mientras duplicas |
@@ -54,7 +54,7 @@
 
 Escanea el QR de la ventana de Windows para abrir la app web móvil. En iPhone, añádela a la pantalla de inicio desde Safari. Tiene cuatro pestañas: **Inicio** (accesos fijados y Sonando ahora), **Control** (touchpad, pantalla en directo, presentaciones y acciones), **Archivos** (transferencias, portapapeles, últimas capturas y carpetas del PC) y **Más** (buscador de funciones). En Más, toca la estrella para fijar una función en Inicio; desde **Editar** puedes reordenar o quitar accesos. Se guardan por móvil y por PC.
 
-**Clip 30 s** pide a Xbox Game Bar que guarde los 30 segundos anteriores con `Win+Alt+G`; antes activa la grabación en segundo plano en **Configuración de Windows → Juegos → Capturas**. **Mantener despierto** está en Más y puedes fijarlo en Inicio; se desactiva al cerrar AirPlayWin.
+**Clip 30 s** pide a Xbox Game Bar que guarde los 30 segundos anteriores con `Win+Alt+G`; antes activa la captura de Xbox Game Bar y la grabación en segundo plano en **Configuración de Windows → Juegos → Capturas**. Si Game Bar no está activa (por ejemplo, en el escritorio vacío), no graba. **Mantener despierto** está en Más y puedes fijarlo en Inicio; se desactiva al cerrar AirPlayWin.
 
 ### App para Android
 

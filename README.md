@@ -30,7 +30,7 @@
 - **Shared clipboard** — send text and links between iPhone and PC from the same web page, and open links in the PC's browser.
 - **Mobile companion** — four tabs: Home, Control, Files and More. Home shows pinned actions and what's playing; Control has the touchpad, keyboard, live screen control, presentations and the actions pad; Files sends and receives files; More lists every feature with search. Screen streaming offers Smooth, Balanced, Sharp and Maximum (native monitor resolution, without an artificial FPS cap).
 - **One-tap PC actions** — mute PC sound or its default microphone, save a 30-second Xbox Game Bar clip, take a screenshot, lock Windows or keep the PC awake. Pin the actions you use most to Home. Files also shows recent captures and lets you browse PC folders.
-- **Redesigned PC window** — find commands with Ctrl+K, configure the quick bar from search, use the global Ctrl+Alt+M microphone shortcut, review recent events and files in the collapsible Activity column, and open Settings in a side panel. While mirroring, the floating toolbar appears on hover or with F6 and provides capture, recording, full screen, always-on-top and exit-full-screen controls; it hides after three seconds without use.
+- **Redesigned PC window** — find commands with Ctrl+K, configure the quick bar from search, use the global Ctrl+Alt+M microphone shortcut, review recent events and files in the collapsible Activity column, and open Settings in a side panel. While mirroring, the floating toolbar appears when you move the pointer over the video, or press F6. F6 gives it keyboard focus (Tab/arrows to move, Enter to activate, Esc to hide it and restore focus). Its buttons take a screenshot, record when recording is available, toggle always-on-top and toggle full screen. It hides after three seconds without use unless it has keyboard focus or the pointer is over it.
 - **Choose the install folder** — the installer now lets you pick where AirPlayWin goes; silent updates reuse it.
 - **Android app** — turn an Android phone or TV into an AirPlay receiver for iPhone/iPad mirroring, music and video. Its redesigned dark home screen has receiver status, shortcuts to Control PC, full screen and Settings, plus Now Playing. Scan the Windows app's QR from Control PC to use the mobile remote. DRM-protected video remains restricted by providers.
 - **Use it away from home** — optional **Tailscale** integration installed from the app itself (official installer, signature verified): a private network between your own devices, nothing exposed to the internet, with optional HTTPS.
@@ -45,7 +45,7 @@
 |---|---|
 | `Ctrl+K` | Search PC functions; pin or remove actions from the quick bar |
 | `Ctrl+Alt+M` | Toggle the PC's default microphone, even when AirPlayWin is not focused |
-| `F6` | Show the floating mirroring toolbar |
+| `F6` | Show the floating toolbar and give it keyboard focus (Esc to hide it and restore focus) |
 | `F11` | Toggle full screen while mirroring (`Esc` exits) |
 | `Ctrl+R` | Start or stop mirroring recording |
 | `Ctrl+S` | Save a screenshot while mirroring |
@@ -54,7 +54,7 @@
 
 Scan the QR code in the Windows app to open its mobile web app. On iPhone, add the page to the Home Screen from Safari for an app-like shortcut. The four tabs are **Home** (pinned actions and Now Playing), **Control** (touchpad, live screen, presentations and actions), **Files** (transfers, clipboard, latest captures and PC folders) and **More** (the searchable feature list). Search in More, tap a star to pin a feature to Home, and use **Edit** on Home to reorder or remove pins. Pins are saved per phone and PC.
 
-The **30 s clip** action asks Xbox Game Bar to save the previous 30 seconds with `Win+Alt+G`; enable background recording in Windows **Settings → Gaming → Captures** first. **Keep awake** is available from More and can be pinned to Home; it is released when AirPlayWin closes.
+The **30 s clip** action asks Xbox Game Bar to save the previous 30 seconds with `Win+Alt+G`; enable Xbox Game Bar capture and background recording in Windows **Settings → Gaming → Captures** first. If Game Bar isn’t active (for example, on an empty desktop), it won’t record. **Keep awake** is available from More and can be pinned to Home; it is released when AirPlayWin closes.
 
 ### Android app
 

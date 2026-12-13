@@ -17,6 +17,7 @@ A complete guide to installing, setting up and getting the most out of AirPlayWi
 10. [Troubleshooting](#troubleshooting)
 11. [FAQ](#faq)
 12. [Logs & bug reports](#logs--bug-reports)
+
 ---
 
 ## Installation
@@ -46,18 +47,18 @@ Rename the receiver under **Receiver name → Save and restart**.
 
 ## The redesigned PC window and keyboard shortcuts
 
-The main window puts receiver status and search in the top bar, with a configurable quick bar beside them. When idle, the main area shows the receiver name, mobile QR code and pairing code. **Activity** combines recent connections, actions and files; use its fold button to collapse or reopen the column. The gear button opens **Settings** in a right-side panel inside the main window, not a separate window.
+The main window puts receiver status and search in the top bar, with a configurable quick bar beside them. When idle, the main area shows the receiver name, mobile QR code and pairing code. **Actividad** (Activity) combines recent connections, actions and files; use its fold button to collapse or reopen the column. The gear button opens **Ajustes** (Settings) in a right-side panel inside the main window.
 
 | Shortcut | Action |
 |---|---|
 | `Ctrl+K` | Open function search. Type to filter; use Up/Down and Enter to choose a result, or Esc to close. Each result's pin control adds or removes it from the quick bar. |
 | `Ctrl+Alt+M` | Toggle the default Windows microphone from anywhere. |
-| `F6` | Show the floating toolbar while mirroring. It has screenshot, recording, full-screen, always-on-top and exit-full-screen controls; it can also appear when the pointer moves over the video and hides after three seconds without use. |
+| `F6` | Show the floating toolbar and give it keyboard focus (Tab/arrows to move, Enter to activate; Esc hides it and restores focus). It appears when you move the pointer over the video, or press F6. Its buttons take a screenshot, record when recording is available, toggle always-on-top and toggle full screen. It hides after three seconds without use unless it has keyboard focus or the pointer is over it. |
 | `F11` | Toggle full screen while mirroring; Esc exits. |
 | `Ctrl+R` | Start or stop recording the mirrored screen. |
 | `Ctrl+S` | Save a screenshot of the mirrored screen. |
 
-The quick bar starts with **Sound, Microphone, 30 s clip, Screenshot and Record**. Open search with Ctrl+K and pin or unpin commands to customize it. The global microphone shortcut may be unavailable if another app has registered the same key combination.
+The quick bar starts with **Sonido, Micrófono, Clip 30 s, Captura, Grabar**. Open search with Ctrl+K and pin or unpin commands to customize it. The global microphone shortcut may be unavailable if another app has registered the same key combination.
 
 ## Screen mirroring
 
@@ -70,7 +71,7 @@ The quick bar starts with **Sound, Microphone, 30 s clip, Screenshot and Record*
 | Record | Record button or **Ctrl+R** · saved to `Videos\AirPlayWin` (MP4) |
 | Screenshot | Camera button or **Ctrl+S** · saved to `Pictures\AirPlayWin` (PNG) |
 
-- The window adapts to the iPhone's shape (portrait/landscape). Turn it off in **Settings → Fit window to the iPhone**.
+- The window adapts to the iPhone's shape (portrait/landscape). Turn it off in **Ajustes** (Settings) → **Ajustar la ventana al iPhone** (Fit window to the iPhone).
 - **Photos and videos from the gallery** are shown the same way: open them in Photos while mirroring.
 - You can start recording at any point of the session; recordings always start clean.
 
@@ -82,7 +83,7 @@ The quick bar starts with **Sound, Microphone, 30 s clip, Screenshot and Record*
 - **⏮ ⏯ ⏭** buttons control the iPhone's playback.
 - Keyboard **media keys** and the Windows media flyout control it too.
 - The volume slider sets the **PC-side** volume.
-- Choose specific speakers/headphones in **Settings → Audio output**, or from the iPhone in the file app (**PC audio**).
+- Choose specific speakers/headphones in **Ajustes** (Settings) → **Salida de audio** (Audio output), or from the iPhone in the file app (**Audio del PC** (PC audio)).
 
 > There's **~1–2 s of delay** on play/pause in music mode — iOS sends audio ahead of time (a HomePod or Apple TV behaves the same).
 
@@ -105,48 +106,42 @@ From then on open **AirPlayWin** from its icon, like an app — no more scanning
 - **Clipboard:** type/paste text and tap **Send to PC**, or **Get from PC** to receive what you copied on the PC.
 - **On the PC:** the files in that folder, ready to download. To send files from the PC to the iPhone, drop them on the PC app's *File sharing* card or use **Add**.
 
-### The tabs: Home · Control · Files · More
+### The tabs: Inicio · Control · Archivos · Más
 
 The app has four tabs at the bottom; each one remembers where you were and the phone's or browser's *back* button returns to the previous screen.
 
-- **Home:** your pinned quick actions (by default **Sound, Microphone, 30 s clip, Screenshot, Lock and View screen**) and what's playing on the PC. Each shows an icon, a name and its state as text ("On", "Muted"...), never just a colour.
-- **Control:** big cards for **Mouse and keyboard**, **View screen** and **Presentation**, and the **Actions** pad below.
-- **Files:** **Send to the PC**, **On the PC**, **Latest captures**, the clipboard and **Browse the PC** to walk through its folders.
-- **More:** every feature (audio, windows, tasks, brightness, power, status...) grouped by section, with a **search box** on top.
+- **Inicio** (Home): your pinned quick actions (by default **Sonido, Micrófono, Clip 30 s, Captura, Bloquear and Ver pantalla**) and what's playing on the PC. Each shows an icon, a name and its state as text ("On", "Muted"...), never just a colour.
+- **Control** (Control): big cards for **Ratón y teclado** (Mouse and keyboard), **Ver pantalla** (View screen) and **Presentación** (Presentation), and the **Acciones** (Actions) pad below.
+- **Archivos** (Files): **Enviar al PC** (Send to the PC), **En el PC** (On the PC), **Últimas capturas** (Latest captures), clipboard and **Explorar el PC** (Browse the PC).
+- **Más** (More): every feature grouped by section, with a search box on top.
 
 ### Search, pin and edit pins
 
-- **Search:** in **More**, type in the search box ("volume", "shut down", "mute"...). It ignores accents and capitals and matches names as well as related words. Tap a result to open it.
-- **Pin:** in the **More** list, tap a feature's star to pin it to **Home** (or **Add** in Home to jump to More).
-- **Edit pins:** in **Home** tap **Edit**. Use the arrows to reorder and the **✕** to take one off Home; tap **Done** when finished. If none are left, the six defaults return. Pins are stored per device and per PC.
-- If **Allow controlling the PC** is off on the PC, features that need it disappear from search and More, and their pins show as disabled with "Disabled on the PC".
+- **Search:** in **Más** (More), type in the search box ("volume", "shut down", "mute"...). It ignores accents and capitals and matches names as well as related words. Tap a result to open it.
+- **Pin:** in the **Más** (More) list, tap a feature's star to pin it to **Inicio** (Home) (or **Añadir** (Add) in Inicio to jump to Más).
+- **Edit pins:** in **Inicio** (Home) tap **Editar** (Edit). Use the arrows to reorder and the **✕** to take one off Inicio; tap **Listo** (Done) when finished. If none are left, the six defaults return. Pins are stored per device and per PC.
+- If **Permitir controlar el PC** (Allow controlling the PC) is off on the PC, features that need it disappear from search and Más, and their pins show as disabled with "Disabled on the PC".
 
 ### Quick actions
 
-Tap them from **Home** (or **More**); they act on the PC instantly. Toggles (Sound, Microphone, Keep awake) confirm the new state with a short message ("Keep awake: on"), and in **More** their row shows the current state. Only the six defaults are on Home at first: pin any other one (e.g. **Keep awake**) with its star in **More**.
+Tap them from **Inicio** (Home) or **Más** (More); they act on the PC instantly. Toggles (**Sonido** (Sound), **Micrófono** (Microphone), **Mantener despierto** (Keep awake)) confirm the new state with a short message, and in Más their row shows the current state. Only the six defaults are on Inicio at first: pin any other one with its star in Más.
 
-- **Sound:** mutes or unmutes the PC's overall sound.
-- **Microphone:** mutes or unmutes Windows' default microphone.
-- **Keep awake:** stops the PC from sleeping or turning the screen off while on. It clears when AirPlayWin closes.
-- **Screenshot:** takes a screenshot of the PC screen.
-- **Lock:** locks the Windows session.
-- **30 s clip:** saves the last 30 seconds of what happened on the PC (see below).
+- **Sonido** (Sound): mutes or unmutes the PC's overall sound.
+- **Micrófono** (Microphone): mutes or unmutes Windows' default microphone.
+- **Mantener despierto** (Keep awake): stops the PC from sleeping or turning the screen off while on. It clears when AirPlayWin closes.
+- **Captura** (Screenshot): takes a screenshot of the PC screen.
+- **Bloquear** (Lock): locks the Windows session.
+- **Clip 30 s**: saves the last 30 seconds of what happened on the PC (see below).
 
 If the PC runs an older AirPlayWin, the quick actions with a state show as disabled with "Update AirPlayWin on that PC"; the rest keep working.
 
 ### 30-second clip
 
-**30 s clip** uses the **Xbox Game Bar** background recording in Windows (`Win+Alt+G`). To make it work, enable it once on the PC:
-
-1. Open *Windows Settings → Gaming → Captures*.
-2. Turn on **Record what happened** (background recording) and pick the length.
-3. Make sure the Xbox Game Bar is enabled.
-
-If it isn't enabled, the app tells you and offers to **open Settings → Gaming → Captures** on the PC. When it is, the phone says **"Asked the Game Bar…"**: the app presses the shortcut, but the Game Bar decides whether it records. It can't record the desktop or File Explorer (only apps and games), and it may not record on battery if background recording is limited there. The real confirmation is the **"Clip saved"** notification and the entry in the PC window's activity, which only appear once the clip exists. Clips are saved to Windows' captures folder (`Videos\Captures`).
+**Clip 30 s** uses Xbox Game Bar (`Win+Alt+G`). On the PC, enable Xbox Game Bar capture and background recording in **Windows Settings → Gaming → Captures**. If Game Bar isn’t active (for example, on an empty desktop), it won’t record.
 
 ### Latest captures
 
-In **Files**, **Latest captures** lists the PC's most recent screenshots and clips (with size) so you can download them to the phone with one tap. It needs **Allow controlling the PC**.
+In **Archivos** (Files), **Últimas capturas** (Latest captures) lists the PC's most recent screenshots and clips (with size) so you can download them to the phone with one tap. It needs **Permitir controlar el PC** (Allow controlling the PC).
 
 ### Pair another PC
 
@@ -281,12 +276,12 @@ Select photos/files → **Share** → **Send to PC**. The first time, iOS asks p
 
 With **Tailscale** (free) the iPhone app works from anywhere: it is a private network between your own devices, so **the PC is not exposed to the internet**. AirPlay itself (mirroring and music) stays local-network only.
 
-1. On the PC: **Settings → Remote access → Install Tailscale**. AirPlayWin downloads the official installer, checks its signature, installs it (accept the Windows prompt) and opens the sign-in. Sign in with your account (Google, Microsoft, Apple…).
+1. On the PC: **Ajustes** (Settings) → **Acceso desde fuera** (Remote access) → **Instalar Tailscale** (Install Tailscale). AirPlayWin downloads the official installer, checks its signature, installs it (accept the Windows prompt) and opens the sign-in. Sign in with your account (Google, Microsoft, Apple…).
 2. Install **Tailscale** on the iPhone from the App Store and sign in with **the same account**.
-3. With the iPhone already paired at home: in the app, **More → Remote access → Open remote address**, then in Safari **Share → Add to Home Screen**. You can also scan the **QR for iPhone** from **Settings → Remote access** on the PC.
+3. With the iPhone already paired at home: in the app, **Más** (More) → **Fuera de casa** (Away from home) → **Abrir la dirección remota** (Open remote address), then in Safari **Share → Add to Home Screen**. You can also scan **QR para el iPhone** (QR for iPhone) from **Ajustes** (Settings) → **Acceso desde fuera** (Remote access) on the PC.
 4. That new icon works at home and away (with Tailscale on in the iPhone).
 
-**HTTPS (optional):** **Settings → Remote access → Enable HTTPS** publishes AirPlayWin at `https://<your-pc>.<your-tailnet>.ts.net`, only inside your Tailscale network. It is required for notifications on the iPhone. The first time, Tailscale asks you to enable HTTPS on its website (one click).
+**HTTPS (optional):** **Ajustes** (Settings) → **Acceso desde fuera** (Remote access) → **Activar HTTPS** (Enable HTTPS) publishes AirPlayWin at `https://<your-pc>.<your-tailnet>.ts.net`, only inside your Tailscale network. It is required for notifications on the iPhone. The first time, Tailscale asks you to enable HTTPS on its website (one click).
 
 ### Notifications on the iPhone
 
@@ -296,23 +291,20 @@ With **Más → Notificaciones** the PC notifies the iPhone when:
 - the PC **starts** (AirPlayWin launched with Windows),
 - a laptop's **battery** drops below 15 %.
 
-iOS requirements: **HTTPS** (on the PC, *Settings → Remote access → Enable HTTPS*), the app **added to the home screen** from the `https://…ts.net` address, and **iOS 16.4** or later. Then tap **Activar** and **Enviar una prueba**. Notifications are end-to-end encrypted and travel through Apple's push service. **Revoking** devices on the PC turns them off too.
+iOS requirements: **HTTPS** (on the PC, **Ajustes** (Settings) → **Acceso desde fuera** (Remote access) → **Activar HTTPS** (Enable HTTPS)), the app **added to the home screen** from the `https://…ts.net` address, and **iOS 16.4** or later. Then tap **Activar** (Enable) and **Enviar una prueba** (Send a test). Notifications are end-to-end encrypted and travel through Apple's push service. **Revoking** devices on the PC turns them off too.
 
 ## Settings
 
-Click the **Settings** gear in the top bar. Settings opens in a side panel inside the main window.
+Click the **Ajustes** (Settings) gear in the top bar. The panel opens inside the main window.
 
-| Setting | What it does |
+| Panel section | What it does |
 |---|---|
-| Start with Windows | The receiver is available in the tray when the PC starts |
-| Start minimized | Starts hidden in the tray |
-| Check for updates | Checks GitHub at startup and every 6 hours; shows a notice in the title bar when a new version is out |
-| Install updates automatically | (Installed copy only) downloads the new version in the background, verifies its SHA-256 checksum and installs it when you click “Update to X” or the next time the app starts. Windows asks for permission (UAC) once. The portable version only notifies and opens the download page. “Check now” checks immediately |
-| Show when mirroring | Brings the window to the front when mirroring starts |
-| Fit window to the iPhone | Adapts the window shape to the device |
-| Audio output | Speakers, headphones or sound card *(applies instantly)* |
-| Ask new devices for a PIN | See [Security](#security--privacy) *(restart required)* |
-| Paired devices / File access | Forget AirPlay devices or revoke iPhones paired with the file app |
+| **RECEPTOR** (Receiver) | **Nombre del receptor** (Receiver name); save and restart |
+| **GENERAL** (General) | **Iniciar con Windows** (Start with Windows); **Iniciar minimizado** (Start minimized); **Buscar actualizaciones** (Check for updates); **Instalar actualizaciones automáticamente** (Install updates automatically) |
+| **DUPLICAR PANTALLA** (Screen mirroring) | **Mostrar al duplicar** (Show when mirroring); **Ajustar la ventana al iPhone** (Fit window to the iPhone) |
+| **AUDIO** (Audio) | **Salida de audio** (Audio output): speakers, headphones or sound card *(applies instantly)* |
+| **ACCESO DESDE FUERA** (Remote access) | **Instalar Tailscale** (Install Tailscale); sign in; **QR para el iPhone** (QR for iPhone); **Activar HTTPS** (Enable HTTPS); check |
+| **SEGURIDAD** (Security) | **Permitir controlar el PC** (Allow controlling the PC); **Pedir PIN a dispositivos nuevos** (Ask new devices for a PIN); paired AirPlay devices; file access from the iPhone |
 
 ## Security & privacy
 
