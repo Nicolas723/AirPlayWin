@@ -208,13 +208,17 @@ $('#pinAdd').onclick = () => { pinEditing = false; renderPins(); setTab('mas', t
 const visibleEntries = () => CATALOG.filter(e => !(e.requiresControl && shellControl === false));
 function rowHtml(e) {
   const why = unavailable(e), pinned = pins.includes(e.id);
+  // toggles show their current state in front of the description («Activado · Que el PC no se suspenda…»)
+  const known = e.kind === 'toggle' && e.state && quickStatus === 'ok' && !!quickSnap;
+  const sub = why || (known ? e.state(quickSnap) + ' · ' + e.subtitle : e.subtitle);
+  const pressed = known && !why && e.active ? ` aria-pressed="${e.active(quickSnap)}"` : '';
   const star = e.pinnable
     ? `<button class="mas-star${pinned ? ' on' : ''}" type="button" aria-pressed="${pinned}"
         aria-label="${esc(pinned ? `Quitar ${e.title} de Inicio` : `Fijar ${e.title} en Inicio`)}">${icon(pinned ? 'star-fill' : 'star', 22)}</button>`
     : '';
   return `<div class="mrow${why ? ' off' : ''}" data-entry="${e.id}">
-    <button class="mas-open" type="button"${why ? ' aria-disabled="true"' : ''}><span class="ibox">${icon(e.icon, 20)}</span>
-      <span class="txt"><span class="tt">${esc(e.title)}</span><span class="st">${esc(why || e.subtitle)}</span></span></button>${star}</div>`;
+    <button class="mas-open" type="button"${why ? ' aria-disabled="true"' : pressed}><span class="ibox">${icon(e.icon, 20)}</span>
+      <span class="txt"><span class="tt">${esc(e.title)}</span><span class="st">${esc(sub)}</span></span></button>${star}</div>`;
 }
 function renderMasAll() {
   const vis = visibleEntries();
@@ -295,6 +299,6 @@ for (const [tab, [label, ic]] of Object.entries(TABS)) {
 }
 setInterval(() => { if (!document.hidden && route.tab === 'inicio' && current?.token) loadQuick(); }, 10000);
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) { loadPeers(); refresh(true); loadAudio(); loadMedia(); loadStatus(); loadQuick(); }
+  if (!document.hidden) { loadPeers(); refresh(true); loadAudio(); loadMedia(); loadStatus(); loadQuick(); if (current?.token) loadControl(); }
 });
 boot();

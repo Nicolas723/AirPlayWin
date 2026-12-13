@@ -108,7 +108,7 @@ The app has four tabs at the bottom; each one remembers where you were and the p
 
 ### Quick actions
 
-Tap them from **Home** (or **More**); they act on the PC instantly:
+Tap them from **Home** (or **More**); they act on the PC instantly. Toggles (Sound, Microphone, Keep awake) confirm the new state with a short message ("Keep awake: on"), and in **More** their row shows the current state. Only the six defaults are on Home at first: pin any other one (e.g. **Keep awake**) with its star in **More**.
 
 - **Sound:** mutes or unmutes the PC's overall sound.
 - **Microphone:** mutes or unmutes Windows' default microphone.
@@ -127,7 +127,7 @@ If the PC runs an older AirPlayWin, the quick actions with a state show as disab
 2. Turn on **Record what happened** (background recording) and pick the length.
 3. Make sure the Xbox Game Bar is enabled.
 
-If it isn't enabled, the button never fails silently: the app tells you and offers to **open Settings → Gaming → Captures** on the PC. Clips are saved to Windows' captures folder (`Videos\Captures`).
+If it isn't enabled, the app tells you and offers to **open Settings → Gaming → Captures** on the PC. When it is, the phone says **"Asked the Game Bar…"**: the app presses the shortcut, but the Game Bar decides whether it records. It can't record the desktop or File Explorer (only apps and games), and it may not record on battery if background recording is limited there. The real confirmation is the **"Clip saved"** notification and the entry in the PC window's activity, which only appear once the clip exists. Clips are saved to Windows' captures folder (`Videos\Captures`).
 
 ### Latest captures
 

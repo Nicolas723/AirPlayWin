@@ -116,7 +116,7 @@ La app tiene cuatro pestañas abajo; cada una recuerda dónde te quedaste y el b
 
 ### Accesos rápidos
 
-Se tocan desde **Inicio** (o desde **Más**) y actúan al instante en el PC:
+Se tocan desde **Inicio** (o desde **Más**) y actúan al instante en el PC. Los interruptores (Sonido, Micrófono, Mantener despierto) confirman el nuevo estado con un aviso («Mantener despierto: activado») y en **Más** su fila muestra el estado actual. Al principio en Inicio solo están los seis por defecto: cualquier otro (por ejemplo **Mantener despierto**) se fija con su estrella en **Más**.
 
 - **Sonido:** silencia o activa el sonido general del PC.
 - **Micrófono:** silencia o activa el micrófono predeterminado de Windows.
@@ -135,7 +135,7 @@ Si el PC tiene una versión anterior de AirPlayWin, los accesos con estado se mu
 2. Activa **Grabar lo que ha pasado** (grabación en segundo plano) y elige la duración.
 3. Asegúrate de que la Xbox Game Bar esté habilitada.
 
-Si no está activada, el botón no hace nada en silencio: la app te avisa y ofrece **abrir Configuración → Juegos → Capturas** en el PC. Los clips quedan en la carpeta de capturas de Windows (`Vídeos\Capturas`).
+Si no está activada, la app te avisa y ofrece **abrir Configuración → Juegos → Capturas** en el PC. Si lo está, el móvil dice **«Pedido a la Game Bar…»**: la app pulsa el atajo, pero es la Game Bar la que decide si graba. No puede grabar el escritorio ni el Explorador de archivos (solo apps y juegos), y con batería puede no grabar si la grabación en segundo plano está limitada. La confirmación real es la notificación **«Clip guardado»** y la entrada en la actividad de la ventana del PC, que solo aparecen cuando el clip existe. Los clips quedan en la carpeta de capturas de Windows (`Vídeos\Capturas`).
 
 ### Últimas capturas
 

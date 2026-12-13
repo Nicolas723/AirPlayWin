@@ -24,6 +24,9 @@ async function loadQuick(pc = current) {
     const q = await r.json();
     if (pc !== current) return null;
     setQuick('ok', q);
+    // control switched back on in the PC's settings: everything that was «Desactivado en el PC» comes back
+    if (shellControl === false) loadControl();
+    shellSetControl(true);
     return q;
   } catch (e) {
     if (e?.message !== 'unauthorized' && pc === current && quickStatus === 'loading') setQuick('error', null);
@@ -34,8 +37,15 @@ async function loadQuick(pc = current) {
 const QUICK_DONE = {
   screenshot: () => 'Captura guardada en ' + current.name,
   lock: () => current.name + ' bloqueado',
-  clip: () => 'Clip de 30 s guardado en ' + current.name,
+  // only asked: the Game Bar may still not record (desktop, Explorer, on battery...); the PC's Activity and the
+  // «Clip guardado» notification say when the clip is really saved
+  clip: () => 'Pedido a la Game Bar de ' + current.name + '…',
 };
+// toggles (Sonido, Micrófono, Mantener despierto): say the new state, also when used from «Más»
+function toggleDoneText(id, snap) {
+  const e = CATALOG.find(x => x.id === id);
+  return e && e.kind === 'toggle' && e.state && snap ? e.title + ': ' + e.state(snap).toLowerCase() : null;
+}
 
 async function runQuick(id) {
   if (!current?.token) return null;
@@ -56,8 +66,10 @@ async function runQuick(id) {
     if (!res.ok) {
       if (res.message === 'needs-setup') openClipSetup();
       else if (res.message === 'no-mic') toast('No hay ningún micrófono en ' + current.name);
+      else if (res.message === 'keys-failed') toast('No se pudo pedir el clip a la Game Bar de ' + current.name);
       else toast('No se pudo completar');
     } else if (QUICK_DONE[id]) toast(QUICK_DONE[id]());
+    else { const t = toggleDoneText(id, res.state); if (t) toast(t); }
     return res;
   } catch (e) {
     if (e?.message !== 'unauthorized') toast('No se pudo completar');
