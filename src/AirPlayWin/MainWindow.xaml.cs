@@ -777,8 +777,14 @@ public partial class MainWindow : Window
     private void SetStatus(string text, string color)
     {
         StatusText.Text = text;
+        StatusText.ToolTip = text;   // the pill trims long texts
+        System.Windows.Automation.AutomationProperties.SetName(StatusText, text);
         StatusDot.Fill = (Brush)FindResource(StatusPalette.TryGetValue(color, out var key) ? key : "StatusUnknown");
+        // portrait mirroring can hide the pill (no room): say errors and warnings through the tray instead
+        if (StatusPill.Visibility != Visibility.Visible && IsVisible && key is "Accent" or "Amber" && !_recordingStatusText.Equals(text))
+            (Application.Current as App)?.NotifyStatus(text, key == "Accent");
     }
+    private const string _recordingStatusText = "Grabando la pantalla";
 
     /// <summary>Shows the window from the tray / minimized / hidden state, inside a visible monitor, in front.</summary>
     public void BringToFront()
@@ -1241,7 +1247,7 @@ public partial class MainWindow : Window
             RecordTime.Text = "REC 0:00";
             _recordTimer.Start();
             LogActivity("\uE7C8", "Grabando", "La pantalla del iPhone", FeedTone.Alert);
-            SetStatus("Grabando la pantalla", "#EF4444");
+            SetStatus(_recordingStatusText, "#EF4444");
             return;
         }
         _recordTimer.Stop();

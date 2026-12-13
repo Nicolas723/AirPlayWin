@@ -165,6 +165,13 @@ public partial class App : Application
         _tray.ShowBalloonTip(3000, "Archivo recibido del iPhone", $"{name} ({size})", Forms.ToolTipIcon.Info);
     }
 
+    /// <summary>A status message the window can't show right now (no room for the status pill while mirroring).</summary>
+    public void NotifyStatus(string text, bool error)
+    {
+        if (_tray is null) return;
+        _tray.ShowBalloonTip(3000, "AirPlayWin", text, error ? Forms.ToolTipIcon.Error : Forms.ToolTipIcon.Warning);
+    }
+
     public void NotifySaved(string title, string text, string folder)
     {
         if (_tray is null) return;
