@@ -28,9 +28,7 @@
     <string name="waiting_for_connection">Waiting for connection...</string>
     <string name="waiting_for_playback">Press start on the sender...</string>
     <string name="error_starting_server">Error starting server</string>
-    <string name="connected_count">%d connected</string>
     <string name="error_label">Error</string>
-    <string name="stopped_label">Stopped</string>
     <string name="btn_start">Start</string>
     <string name="btn_stop">Stop</string>
     <string name="btn_allow">Allow</string>

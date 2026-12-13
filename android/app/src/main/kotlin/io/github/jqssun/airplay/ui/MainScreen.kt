@@ -133,6 +133,11 @@ fun MainScreen(
         }
     }
 
+    // a saved fullscreen=true must not come back when nothing is playing
+    LaunchedEffect(Unit) {
+        if (!mirroringActive && !videoPlaybackActive) fullscreen = false
+    }
+
     // manual fullscreen over the idle preview is deliberate; only undo on disconnect
     LaunchedEffect(connections) {
         if (connections == 0) fullscreen = false
@@ -663,7 +668,8 @@ private fun OverviewContent(
                             else -> stringResource(R.string.receiver_waiting)
                         }
                         val statusColor = when {
-                            grant || state == ServerState.ERROR -> statusColors.alert
+                            grant -> statusColors.warn
+                            state == ServerState.ERROR -> statusColors.alert
                             state == ServerState.RUNNING -> statusColors.ok
                             else -> MaterialTheme.colorScheme.onSurfaceVariant
                         }
@@ -698,7 +704,7 @@ private fun OverviewContent(
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             QuickAction(Icons.Default.Computer, stringResource(R.string.action_control_pc), onOpenControlPc, Modifier.weight(1f))
-            QuickAction(Icons.Default.Fullscreen, stringResource(R.string.action_fullscreen), onFullscreen, Modifier.weight(1f))
+            QuickAction(Icons.Default.Fullscreen, stringResource(R.string.action_fullscreen), onFullscreen, Modifier.weight(1f), enabled = mirroringActive || videoPlaybackActive)
             QuickAction(Icons.Default.Settings, stringResource(R.string.action_settings), onOpenSettings, Modifier.weight(1f))
         }
 
@@ -711,7 +717,7 @@ private fun OverviewContent(
         )
         if (showAudioMode && state == ServerState.RUNNING && connections > 0) {
             Card(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 640.dp),
+                modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) { NowPlayingContent(viewModel) }
@@ -727,7 +733,11 @@ private fun OverviewContent(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Icon(Icons.Default.MusicNote, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(stringResource(R.string.now_playing_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        stringResource(
+                            if (state == ServerState.RUNNING && connections > 0) R.string.waiting_for_playback else R.string.now_playing_empty
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -769,9 +779,10 @@ private fun OverviewContent(
 }
 
 @Composable
-private fun QuickAction(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun QuickAction(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     OutlinedButton(
         onClick = onClick,
+        enabled = enabled,
         modifier = modifier.heightIn(min = 72.dp).dpadFocus(RoundedCornerShape(16.dp)),
         shape = RoundedCornerShape(16.dp),
         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
@@ -912,7 +923,7 @@ private fun NowPlayingContent(viewModel: MainViewModel) {
 
     Column(
         modifier = Modifier
-            .fillMaxSize()
+            .fillMaxWidth()
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -920,7 +931,6 @@ private fun NowPlayingContent(viewModel: MainViewModel) {
         // cover art
         Box(
             modifier = Modifier
-                .weight(1f, fill = false)
                 .aspectRatio(1f)
                 .fillMaxWidth(0.7f)
                 .clip(RoundedCornerShape(16.dp))
