@@ -17,7 +17,8 @@ function loadPins(storage, pcId, knownIds, defaults) {
 }
 
 function savePins(storage, pcId, ids) {
-  storage.setItem(pinsKey(pcId), JSON.stringify(ids));
+  try { storage.setItem(pinsKey(pcId), JSON.stringify(ids)); return true; }
+  catch (e) { return false; }
 }
 
 function togglePin(ids, id) {

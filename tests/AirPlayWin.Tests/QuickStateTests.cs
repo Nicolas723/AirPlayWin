@@ -1,3 +1,4 @@
+using System.IO;
 using System.Text.Json;
 using AirPlayWin.Services;
 using Xunit;
@@ -56,6 +57,23 @@ public class QuickStateTests
         var t = new DateTime(2026, 12, 13, 10, 30, 0, 120);
         Assert.Equal("Captura 2026-12-13 10.30.00.120.png", QuickState.ScreenshotName(t));
         Assert.NotEqual(QuickState.ScreenshotName(t), QuickState.ScreenshotName(t.AddMilliseconds(5)));
+    }
+
+    [Fact]
+    public async Task SavingScreenshotNeverOverwritesSameTimestamp()
+    {
+        string folder = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            var when = new DateTime(2026, 12, 13, 10, 30, 0, 120);
+            byte[] first = [1, 2, 3], second = [4, 5, 6];
+            string a = await QuickState.SaveScreenshotAsync(folder, when, first);
+            string b = await QuickState.SaveScreenshotAsync(folder, when, second);
+            Assert.NotEqual(a, b);
+            Assert.Equal(first, await File.ReadAllBytesAsync(a));
+            Assert.Equal(second, await File.ReadAllBytesAsync(b));
+        }
+        finally { Directory.Delete(folder, true); }
     }
 
     [Fact]

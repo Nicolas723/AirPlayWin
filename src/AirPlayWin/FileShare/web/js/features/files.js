@@ -206,14 +206,20 @@ $('#openFiles').onclick = openFiles;
 
 // ---------- latest captures and clips (needs control) ----------
 let capJson = '';
-async function loadCaptures() {
-  if (!current?.token) return;
+let capLastCheck = 0;
+let capUnavailable = false;
+// force: skip the 30 s throttle (entering Archivos, right after a screenshot or clip from the phone)
+async function loadCaptures(force) {
+  if (!current?.token || (!force && Date.now() - capLastCheck < 30000)) return;
+  capLastCheck = Date.now();
   const pc = current;
   try {
     const r = await api('/api/captures');
     if (pc !== current) return;
-    if (r.status === 403 || r.status === 404) { $('#capList').innerHTML = ''; capJson = ''; return; }
+    if (r.status === 403 || r.status === 404) { capUnavailable = true; $('#captures').hidden = true; $('#capList').innerHTML = ''; capJson = ''; return; }
     if (!r.ok) throw new Error(r.status);
+    capUnavailable = false;
+    $('#captures').hidden = shellControl !== true;
     const text = await r.text();
     if (text === capJson) return;
     capJson = text;
@@ -221,6 +227,7 @@ async function loadCaptures() {
   } catch (e) {
     if (e?.message === 'unauthorized') return;
     capJson = '';
+    capLastCheck = 0;   // retry on the next poll instead of showing the error for 30 s
     $('#capList').innerHTML = '<p class="hint">No se pudieron cargar las capturas.</p>';
   }
 }
@@ -231,7 +238,7 @@ function renderCaptures(list) {
     return `<div class="row" data-cap>
       <span class="ibox">${icon(c.video ? 'film-strip' : 'camera', 20)}</span>
       <div class="meta"><div class="name">${esc(c.name)}</div><div class="sub">${c.video ? 'Clip' : 'Captura'} · ${fmtSize(c.size)} · ${date}</div></div>
-      <a class="icon-btn cap-view" href="${fsUrl(c.path, true)}" target="_blank" rel="noopener" aria-label="Ver ${esc(c.name)}">${icon('monitor-play', 22)}</a>
+      <a class="icon-btn cap-view" href="${fsUrl(c.path, true)}" target="_blank" rel="noopener" aria-label="Ver ${esc(c.name)}">${icon('eye', 22)}</a>
       <a class="icon-btn primary" href="${fsUrl(c.path)}" download aria-label="Descargar ${esc(c.name)}">${icon('download-simple', 22)}</a></div>`;
   }).join('');
 }

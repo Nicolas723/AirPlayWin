@@ -42,22 +42,47 @@ public static class KeepAwake
                 using var started = new ManualResetEventSlim(false);
                 var t = new Thread(() =>
                 {
-                    SetThreadExecutionState(EsContinuous | EsSystemRequired | EsDisplayRequired);
-                    started.Set();
-                    stop.Wait();
-                    SetThreadExecutionState(EsContinuous);
+                    try
+                    {
+                        try
+                        {
+                            if (SetThreadExecutionState(EsContinuous | EsSystemRequired | EsDisplayRequired) == 0)
+                                AppLog.Write("Keep awake: Windows no pudo mantener el equipo activo");
+                        }
+                        catch (Exception ex) { AppLog.Write("Keep awake start: " + ex.Message); }
+                        finally { started.Set(); }
+                        stop.Wait();
+                    }
+                    catch (Exception ex) { AppLog.Write("Keep awake thread: " + ex.Message); }
+                    finally
+                    {
+                        try
+                        {
+                            if (SetThreadExecutionState(EsContinuous) == 0)
+                                AppLog.Write("Keep awake: Windows no pudo restaurar el estado de energía");
+                        }
+                        catch (Exception ex) { AppLog.Write("Keep awake reset: " + ex.Message); }
+                    }
                 })
                 { IsBackground = true, Name = "KeepAwake" };
                 t.Start();
-                started.Wait();
+                if (!started.Wait(TimeSpan.FromSeconds(5)))
+                {
+                    stop.Set();
+                    t.Join();
+                    stop.Dispose();
+                    throw new TimeoutException("Keep awake thread did not start in time");
+                }
                 _thread = t; _stop = stop;
                 AppLog.Write("Keep awake: on");
             }
             else
             {
-                _stop!.Set();
+                var stop = _stop!;
+                stop.Set();
                 _thread!.Join();
                 _thread = null; _stop = null;
+                stop.Dispose();
                 AppLog.Write("Keep awake: off");
             }
         }

@@ -60,9 +60,7 @@ public static class QuickState
                 case "screenshot":
                     int index = PcScreen.ListMonitors().FirstOrDefault(m => m.Primary)?.Index ?? 0;
                     byte[] png = await Task.Run(() => PcScreen.CapturePng(index));
-                    Directory.CreateDirectory(AppSettings.ScreenshotsFolder);
-                    string file = Path.Combine(AppSettings.ScreenshotsFolder, ScreenshotName(DateTime.Now));
-                    await File.WriteAllBytesAsync(file, png);
+                    string file = await SaveScreenshotAsync(AppSettings.ScreenshotsFolder, DateTime.Now, png);
                     return Done(true, Path.GetFileName(file));
                 case "lock":
                     PcPower.Run("lock", 0);
@@ -80,6 +78,25 @@ public static class QuickState
 
     /// <summary>File name of a screenshot; with milliseconds, so two in the same second don't overwrite each other.</summary>
     public static string ScreenshotName(DateTime when) => $"Captura {when:yyyy-MM-dd HH.mm.ss.fff}.png";
+
+    /// <summary>Saves a screenshot without replacing an earlier capture if timestamps collide.</summary>
+    public static async Task<string> SaveScreenshotAsync(string folder, DateTime when, byte[] png)
+    {
+        Directory.CreateDirectory(folder);
+        string baseName = Path.GetFileNameWithoutExtension(ScreenshotName(when));
+        for (int suffix = 1; ; suffix++)
+        {
+            string name = suffix == 1 ? baseName + ".png" : $"{baseName} ({suffix}).png";
+            string path = Path.Combine(folder, name);
+            try
+            {
+                await using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, System.IO.FileShare.None);
+                await stream.WriteAsync(png);
+                return path;
+            }
+            catch (IOException) when (File.Exists(path)) { }
+        }
+    }
 
     private static QuickResult Done(bool ok, string? message = null) => new(ok, message, Snapshot());
 }

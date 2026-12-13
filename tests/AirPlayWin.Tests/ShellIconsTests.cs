@@ -158,6 +158,32 @@ public class ShellIconsTests
     }
 
     [Fact]
+    public async Task RunOnSta_RejectsWorkWhenFourAuxiliaryThreadsAreBusy()
+    {
+        using var entered = new System.Threading.CountdownEvent(4);
+        using var release = new System.Threading.ManualResetEventSlim(false);
+        var tasks = Enumerable.Range(0, 4).Select(_ => Task.Run(() => ShellIcons.RunOnSta(() =>
+        {
+            entered.Signal();
+            release.Wait();
+            return "finished";
+        }, "timeout", TimeSpan.FromSeconds(10)))).ToArray();
+
+        try
+        {
+            Assert.True(entered.Wait(TimeSpan.FromSeconds(5)), "four STA workers did not start");
+            bool invoked = false;
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            Assert.Equal("busy", ShellIcons.RunOnSta(() => { invoked = true; return "unexpected"; }, "busy", TimeSpan.FromSeconds(2)));
+            Assert.False(invoked);
+            Assert.True(sw.Elapsed < TimeSpan.FromSeconds(1), sw.Elapsed.ToString());
+        }
+        finally { release.Set(); }
+
+        Assert.All(await Task.WhenAll(tasks), result => Assert.Equal("finished", result));
+    }
+
+    [Fact]
     public void GetPng_Missing_IsNull()
     {
         Assert.Null(ShellIcons.GetPng(@"C:\no\such\program-xyz.exe"));

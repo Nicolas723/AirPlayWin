@@ -33,7 +33,7 @@ function applyRoute() {
     if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
   store.set('tab', tab);
-  if (tab === 'archivos' && shellControl) loadCaptures();
+  if (tab === 'archivos' && shellControl) loadCaptures(true);
   // back left a screen or sheet: close it
   for (const o of OVERLAYS) if (o.id !== sub && !$(o.el).hidden) $(o.closer).click();
   const detail = tab === 'mas' && DETAILS[sub] ? sub : null;
@@ -167,7 +167,7 @@ function tileHtml(e, i) {
   const active = !why && known && e.active ? e.active(quickSnap) : false;
   const ic = !why && known && e.iconFor ? e.iconFor(quickSnap) : e.icon;
   let attrs = '';
-  if (e.kind === 'toggle' && !why) {
+  if (e.kind === 'toggle' && known && !why) {
     attrs += ` aria-pressed="${active}"`;
     if (known) attrs += ` aria-label="${esc(e.title + ' ' + state.toLowerCase())}"`;
   }
@@ -265,7 +265,7 @@ function renderShell() {
   renderMasAll();
   renderMasResults();
   $('#controlOff').hidden = shellControl !== false;
-  $('#captures').hidden = shellControl !== true;   // captures and the PC explorer need control
+  $('#captures').hidden = shellControl !== true || capUnavailable;   // captures and the PC explorer need control
   $('#openFiles').hidden = shellControl !== true;
 }
 function shellSetControl(allowed) {
@@ -277,6 +277,10 @@ function shellPcChanged() {
   shellControl = null;
   quickSnap = null;
   quickStatus = 'loading';
+  capJson = '';
+  capLastCheck = 0;
+  capUnavailable = false;
+  $('#capList').innerHTML = '';
   pinEditing = false;
   loadPinsFor(current);
   renderShell();
