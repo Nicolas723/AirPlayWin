@@ -10,11 +10,18 @@ public class ShellIconsTests
     private static QuickAction A(string kind, string target) => new("a", "Nombre", "auto", kind, target);
 
     private static string Notepad => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32", "notepad.exe");
+    private static string Cmd => Path.Combine(Environment.SystemDirectory, "cmd.exe");
+    private static string CalcId => ShellIcons.StoreApps["calc.exe"];
+    private static string SettingsId => ShellIcons.StoreApps[ShellIcons.SettingsKey];
+    private static readonly Dictionary<string, string> NoSuchApps = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["calc.exe"] = "NoSuch.Calculator_0000000000000!App", [ShellIcons.SettingsKey] = "NoSuch.Settings_0000000000000!App",
+    };
 
     [Fact]
     public void ResolveTarget_App_FindsLooseExeNames()
     {
-        string? p = ShellIcons.ResolveTarget(A("app", "calc.exe"));
+        string? p = ShellIcons.ResolveTarget(A("app", "calc.exe"), NoSuchApps);
         Assert.NotNull(p);
         Assert.True(File.Exists(p), p);
         Assert.EndsWith("calc.exe", p, StringComparison.OrdinalIgnoreCase);
@@ -22,7 +29,36 @@ public class ShellIconsTests
 
     [Fact]
     public void ResolveTarget_App_KeepsFullPaths() =>
-        Assert.Equal(Notepad, ShellIcons.ResolveTarget(A("app", "\"" + Notepad + "\"")), ignoreCase: true);
+        Assert.Equal(Cmd, ShellIcons.ResolveTarget(A("app", "\"" + Cmd + "\"")), ignoreCase: true);
+
+    [Fact]
+    public void ResolveTarget_InBoxStub_IsItsInstalledApp()
+    {
+        // calc.exe in System32 is a stub with a grey tile: the button shows the Calculator app (installed on Windows 11)
+        string? p = ShellIcons.ResolveTarget(A("app", "calc.exe"));
+        if (ShellIcons.AppExists(CalcId)) Assert.Equal(@"shell:AppsFolder\" + CalcId, p);
+        else Assert.EndsWith("calc.exe", p, StringComparison.OrdinalIgnoreCase);
+        // same for a full path to the stub
+        string full = Path.Combine(Environment.SystemDirectory, "calc.exe");
+        Assert.Equal(p, ShellIcons.ResolveTarget(A("app", full)), ignoreCase: true);
+    }
+
+    [Fact]
+    public void ResolveTarget_InBoxStub_WithoutItsApp_IsTheExe()
+    {
+        Assert.False(ShellIcons.AppExists(NoSuchApps["calc.exe"]));
+        string? p = ShellIcons.ResolveTarget(A("app", "calc.exe"), NoSuchApps);
+        Assert.NotNull(p);
+        Assert.True(File.Exists(p), p);
+        Assert.EndsWith("calc.exe", p, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void AppExists_KnowsInstalledApps()
+    {
+        Assert.True(ShellIcons.AppExists(SettingsId));   // Settings is part of every Windows 10/11
+        Assert.False(ShellIcons.AppExists("NoSuch.App_0000000000000!App"));
+    }
 
     [Fact]
     public void ResolveTarget_App_Missing_IsNull() =>
@@ -51,9 +87,11 @@ public class ShellIconsTests
     }
 
     [Fact]
-    public void ResolveTarget_Settings_IsSystemSettingsOrNothing()
+    public void ResolveTarget_Settings_IsTheSettingsApp()
     {
-        string? p = ShellIcons.ResolveTarget(A("url", "ms-settings:nightlight"));
+        Assert.Equal(@"shell:AppsFolder\" + SettingsId, ShellIcons.ResolveTarget(A("url", "ms-settings:nightlight")));
+        // without the app: SystemSettings.exe, or nothing
+        string? p = ShellIcons.ResolveTarget(A("url", "ms-settings:"), NoSuchApps);
         if (p is not null) Assert.EndsWith("SystemSettings.exe", p, StringComparison.OrdinalIgnoreCase);
         Assert.Null(ShellIcons.ResolveTarget(A("url", "ftp://example.com")));
     }
@@ -92,6 +130,34 @@ public class ShellIconsTests
     }
 
     [Fact]
+    public void GetPng_InstalledApp_IsItsOwnIcon()
+    {
+        byte[]? png = ShellIcons.GetPng(@"shell:AppsFolder\" + SettingsId);
+        Assert.NotNull(png);
+        AssertPng(png, 64);
+        var px = Decode(png);
+        Assert.Contains(px, p => p.A < 255);
+        // (on Windows 11 the Settings app and SystemSettings.exe draw the same gear; the Calculator differs from its stub)
+        if (ShellIcons.AppExists(CalcId))
+            Assert.NotEqual(Decode(ShellIcons.GetPng(Path.Combine(Environment.SystemDirectory, "calc.exe"))!), Decode(ShellIcons.GetPng(@"shell:AppsFolder\" + CalcId)!));
+    }
+
+    [Fact]
+    public void GetPng_UnknownApp_IsNull() =>
+        Assert.Null(ShellIcons.GetPng(@"shell:AppsFolder\NoSuch.App_0000000000000!App"));
+
+    [Fact]
+    public void RunOnSta_RunsOnAnStaThread_AndGivesUpAfterTheTimeout()
+    {
+        Assert.Equal(System.Threading.ApartmentState.STA,
+            ShellIcons.RunOnSta(() => System.Threading.Thread.CurrentThread.GetApartmentState(), System.Threading.ApartmentState.Unknown, TimeSpan.FromSeconds(5)));
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        string r = ShellIcons.RunOnSta(() => { System.Threading.Thread.Sleep(3000); return "late"; }, "gave up", TimeSpan.FromMilliseconds(200));
+        Assert.Equal("gave up", r);
+        Assert.True(sw.ElapsedMilliseconds < 2000, sw.ElapsedMilliseconds.ToString());
+    }
+
+    [Fact]
     public void GetPng_Missing_IsNull()
     {
         Assert.Null(ShellIcons.GetPng(@"C:\no\such\program-xyz.exe"));
@@ -114,14 +180,14 @@ public class ShellIconsTests
             string lnk = Path.Combine(dir, "Bloc.lnk");
             dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")!)!;
             dynamic sc = shell.CreateShortcut(lnk);
-            sc.TargetPath = Notepad;
+            sc.TargetPath = Cmd;
             sc.Save();
-            Assert.Equal(Notepad, ShellIcons.ShortcutTarget(lnk), ignoreCase: true);
+            Assert.Equal(Cmd, ShellIcons.ShortcutTarget(lnk), ignoreCase: true);
             byte[]? png = ShellIcons.GetPng(lnk);
             Assert.NotNull(png);
             AssertPng(png, 64);
             // same picture as the program itself: no shortcut arrow
-            Assert.Equal(Decode(ShellIcons.GetPng(Notepad)!), Decode(png));
+            Assert.Equal(Decode(ShellIcons.GetPng(Cmd)!), Decode(png));
             Assert.Equal(lnk, ShellIcons.ResolveTarget(A("app", lnk)), ignoreCase: true);
         }
         finally { Directory.Delete(dir, true); }

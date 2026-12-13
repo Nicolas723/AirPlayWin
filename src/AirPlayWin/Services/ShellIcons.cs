@@ -12,12 +12,35 @@ namespace AirPlayWin.Services;
 /// </summary>
 public static class ShellIcons
 {
+    /// <summary>Key of <see cref="StoreApps"/> for ms-settings: links.</summary>
+    public const string SettingsKey = "ms-settings:";
+
     /// <summary>
-    /// The file or folder whose icon the button shows: "app" → the program (loose names such as calc.exe are looked
-    /// up like Windows does), "folder" → the folder, "url" → the default browser (ms-settings: → SystemSettings.exe);
-    /// shortcuts, text and commands have none. Null when there is nothing to show.
+    /// In-box programs whose exe in the Windows folder is only a stub with an old icon (calc.exe: a grey tile), by
+    /// the app id (AUMID) of the app they open, and the Settings app for ms-settings:.
     /// </summary>
-    public static string? ResolveTarget(QuickAction a)
+    public static readonly IReadOnlyDictionary<string, string> StoreApps = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["calc.exe"] = "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App",
+        ["notepad.exe"] = "Microsoft.WindowsNotepad_8wekyb3d8bbwe!App",
+        ["mspaint.exe"] = "Microsoft.Paint_8wekyb3d8bbwe!App",
+        ["snippingtool.exe"] = "Microsoft.ScreenSketch_8wekyb3d8bbwe!App",
+        [SettingsKey] = "windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel",
+    };
+
+    /// <summary>Shell parsing name of an installed app: shell:AppsFolder\&lt;AUMID&gt;.</summary>
+    public static string AppsFolderItem(string appId) => @"shell:AppsFolder\" + appId;
+
+    /// <summary>
+    /// The file, folder or app whose icon the button shows: "app" → the program (loose names such as calc.exe are
+    /// looked up like Windows does; an in-box stub → its app in shell:AppsFolder when installed), "folder" → the
+    /// folder, "url" → the default browser (ms-settings: → the Settings app, else SystemSettings.exe); shortcuts,
+    /// text and commands have none. Null when there is nothing to show.
+    /// </summary>
+    public static string? ResolveTarget(QuickAction a) => ResolveTarget(a, StoreApps);
+
+    /// <summary><see cref="ResolveTarget(QuickAction)"/> with another table of in-box apps (tests).</summary>
+    public static string? ResolveTarget(QuickAction a, IReadOnlyDictionary<string, string> storeApps)
     {
         try
         {
@@ -26,13 +49,15 @@ public static class ShellIcons
             switch (a.Kind)
             {
                 case "app":
-                    return FindProgram(target);
+                    string? exe = FindProgram(target);
+                    return exe is null ? null : StoreAppFor(exe, storeApps) ?? exe;
                 case "folder":
                     return Directory.Exists(target) ? Path.GetFullPath(target) : null;
                 case "url":
                     if (!Uri.TryCreate(target, UriKind.Absolute, out var uri)) return null;
                     if (uri.Scheme == "ms-settings")
                     {
+                        if (storeApps.TryGetValue(SettingsKey, out var id) && AppExists(id)) return AppsFolderItem(id);
                         string settings = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "ImmersiveControlPanel", "SystemSettings.exe");
                         return File.Exists(settings) ? settings : null;
                     }
@@ -46,6 +71,36 @@ public static class ShellIcons
             AppLog.Write("shell icon: resolve failed: " + ex.Message);
             return null;
         }
+    }
+
+    // The app an in-box stub (an exe directly in the Windows folder or System32) opens, if it is installed.
+    private static string? StoreAppFor(string exe, IReadOnlyDictionary<string, string> storeApps)
+    {
+        string? dir = Path.GetDirectoryName(exe);
+        string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        bool inWindows = string.Equals(dir, win, StringComparison.OrdinalIgnoreCase)
+                         || string.Equals(dir, Environment.SystemDirectory, StringComparison.OrdinalIgnoreCase)
+                         || string.Equals(dir, Path.Combine(win, "SysWOW64"), StringComparison.OrdinalIgnoreCase);
+        if (!inWindows || !storeApps.TryGetValue(Path.GetFileName(exe), out var id)) return null;
+        return AppExists(id) ? AppsFolderItem(id) : null;
+    }
+
+    // whether shell:AppsFolder\<id> exists, remembered for a few minutes (apps get installed and removed)
+    private static readonly ConcurrentDictionary<string, (bool Exists, DateTime At)> _apps = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Whether the app with this AUMID is installed (shell:AppsFolder knows it).</summary>
+    public static bool AppExists(string appId)
+    {
+        if (_apps.TryGetValue(appId, out var known) && DateTime.UtcNow - known.At < TimeSpan.FromMinutes(5)) return known.Exists;
+        bool exists = OnStaThread(() =>
+        {
+            Guid iid = typeof(IShellItemImageFactory).GUID;
+            int hr = SHCreateItemFromParsingName(AppsFolderItem(appId), IntPtr.Zero, ref iid, out var item);
+            if (item is not null) Marshal.ReleaseComObject(item);
+            return hr == 0 && item is not null;
+        }, false);
+        _apps[appId] = (exists, DateTime.UtcNow);
+        return exists;
     }
 
     // A full path, or a name that ShellExecute would find: System32 / Windows, the PATH, or "App Paths" in the registry.
@@ -98,29 +153,38 @@ public static class ShellIcons
     private static readonly ConcurrentDictionary<string, byte[]?> _cache = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// The Windows icon of a file, folder or shortcut (a shortcut shows its target's icon, so without the arrow,
-    /// unless it has an icon of its own) as a <paramref name="size"/>×<paramref name="size"/> PNG with
-    /// transparency; null if the path doesn't exist or the icon can't be read. Kept in memory by path, size and
-    /// modification time.
+    /// The Windows icon of a file, folder, shortcut (a shortcut shows its target's icon, so without the arrow,
+    /// unless it has an icon of its own) or installed app (<see cref="AppsFolderItem"/>) as a
+    /// <paramref name="size"/>×<paramref name="size"/> PNG with transparency; null if it doesn't exist or the icon
+    /// can't be read (or takes too long). Pictures are kept in memory by path, size and modification time;
+    /// failures are not, so they are tried again.
     /// </summary>
     public static byte[]? GetPng(string path, int size = 64)
     {
         try
         {
-            if (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path)) return null;
-            bool isDir = Directory.Exists(path);
-            if (!isDir && !File.Exists(path)) return null;
+            if (string.IsNullOrWhiteSpace(path)) return null;
             size = Math.Clamp(size, 16, 256);
-            DateTime stamp = isDir ? Directory.GetLastWriteTimeUtc(path) : File.GetLastWriteTimeUtc(path);
-            string key = $"{size}|{stamp.Ticks}|{path}";
-            if (_cache.TryGetValue(key, out var hit)) return hit;
-            string source = path;
-            if (!isDir && path.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase))
+            string key, source = path;
+            if (path.StartsWith(@"shell:AppsFolder\", StringComparison.OrdinalIgnoreCase))
+                key = $"{size}|app|{path}";   // no file to date: the package's icon only changes with an update
+            else
             {
-                string? t = ShortcutTarget(path);
-                if (t is not null && (File.Exists(t) || Directory.Exists(t))) source = t;
+                if (!Path.IsPathFullyQualified(path)) return null;
+                bool isDir = Directory.Exists(path);
+                if (!isDir && !File.Exists(path)) return null;
+                DateTime stamp = isDir ? Directory.GetLastWriteTimeUtc(path) : File.GetLastWriteTimeUtc(path);
+                key = $"{size}|{stamp.Ticks}|{path}";
+                if (_cache.TryGetValue(key, out var cached)) return cached;
+                if (!isDir && path.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase))
+                {
+                    string? t = ShortcutTarget(path);
+                    if (t is not null && (File.Exists(t) || Directory.Exists(t))) source = StoreAppFor(t, StoreApps) ?? t;
+                }
             }
-            byte[]? png = OnStaThread(() => Extract(source, size));
+            if (_cache.TryGetValue(key, out var hit)) return hit;
+            byte[]? png = OnStaThread(() => Extract(source, size), null);
+            if (png is null) return null;
             if (_cache.Count > 256) _cache.Clear();
             return _cache.GetOrAdd(key, png);
         }
@@ -135,7 +199,7 @@ public static class ShellIcons
     /// The file or folder a shortcut points to, or null (no target, such as a Store app, or the shortcut has an icon
     /// of its own, which the shortcut itself shows).
     /// </summary>
-    public static string? ShortcutTarget(string lnk) => OnStaThread(() =>
+    public static string? ShortcutTarget(string lnk) => OnStaThread<string?>(() =>
     {
         object? obj = null;
         try
@@ -153,7 +217,7 @@ public static class ShellIcons
         }
         catch (Exception) { return null; }
         finally { if (obj is not null) Marshal.ReleaseComObject(obj); }
-    });
+    }, null);
 
     // ---------- extraction ----------
 
@@ -233,7 +297,15 @@ public static class ShellIcons
     }
 
     // WPF imaging and the shell's COM objects want an STA thread; the web server calls from thread-pool threads.
-    private static T OnStaThread<T>(Func<T> work)
+    private static readonly TimeSpan StaTimeout = TimeSpan.FromSeconds(5);
+    private static T OnStaThread<T>(Func<T> work, T onTimeout) => RunOnSta(work, onTimeout, StaTimeout);
+
+    /// <summary>
+    /// Runs <paramref name="work"/> on a new STA thread. A shell extension that hangs must not hold a web request:
+    /// after <paramref name="timeout"/> the answer is <paramref name="onTimeout"/> and the background thread is
+    /// left to finish on its own.
+    /// </summary>
+    public static T RunOnSta<T>(Func<T> work, T onTimeout, TimeSpan timeout)
     {
         T result = default!;
         Exception? error = null;
@@ -244,7 +316,11 @@ public static class ShellIcons
         }) { IsBackground = true, Name = "AirPlayWin shell icon" };
         t.SetApartmentState(ApartmentState.STA);
         t.Start();
-        t.Join();
+        if (!t.Join(timeout))
+        {
+            AppLog.Write("shell icon: gave up waiting for the shell");
+            return onTimeout;
+        }
         if (error is not null) throw error;
         return result;
     }
