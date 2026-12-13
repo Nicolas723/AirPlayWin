@@ -167,3 +167,54 @@ test('6. clip needing setup opens the sheet that offers the capture settings', {
     assert.ok(await b.waitFor(`!${visible('#clipSheet')} && location.hash === '#inicio'`, 4000), 'sheet closed, back on #inicio');
     assert.deepEqual(b.errors, []);
   }));
+
+test('7. back returns to the screen the catalog came from (another tab, or a Más screen opened from Inicio)', { timeout: 90000 }, () =>
+  withCleanup(80000, async track => {
+    const { b } = await open(track);
+    // Más → search → an entry that lives in Archivos → back: Más with the query
+    await b.evaluate(tab('mas'));
+    await b.evaluate(search('portapapeles'));
+    assert.ok(await b.waitFor(`${resultIds}[0] === 'clipboard'`, 3000));
+    await b.evaluate(click('#masResults [data-entry="clipboard"] .mas-open'));
+    assert.ok(await b.waitFor(`location.hash === '#archivos' && ${visible('#clipCard')}`, 3000), 'Portapapeles in Archivos');
+    await b.evaluate('history.back(), true');
+    assert.ok(await b.waitFor(`location.hash === '#mas' && ${visible('#masSearch')}`, 3000), 'back to Más: ' + await b.evaluate('location.hash'));
+    assert.equal(await b.evaluate(`document.querySelector('#masSearch').value`), 'portapapeles', 'query kept');
+    assert.deepEqual(await b.evaluate(resultIds), ['clipboard']);
+
+    // pin Estado del PC, open it from Inicio → back (and its own back button) return to Inicio
+    await b.evaluate(click('#masAll [data-entry="status"] .mas-star'));
+    await b.evaluate(tab('inicio'));
+    assert.ok(await b.waitFor(`!!document.querySelector('[data-pin="status"]')`, 3000));
+    await b.evaluate(click('[data-pin="status"]'));
+    assert.ok(await b.waitFor(`location.hash === '#mas/status' && ${visible('#masDetail')}`, 3000), 'Estado del PC open');
+    await b.evaluate('history.back(), true');
+    assert.ok(await b.waitFor(`location.hash === '#inicio' && ${visible('#pinGrid')}`, 3000), 'back to Inicio: ' + await b.evaluate('location.hash'));
+    await b.evaluate(click('[data-pin="status"]'));
+    assert.ok(await b.waitFor(`location.hash === '#mas/status'`, 3000));
+    assert.match(await b.evaluate(text('#masBack')), /Inicio/, 'its back button names Inicio');
+    await b.evaluate(click('#masBack'));
+    assert.ok(await b.waitFor(`location.hash === '#inicio' && ${visible('#pinGrid')}`, 3000), 'its back button returns to Inicio');
+    assert.deepEqual(b.errors, []);
+  }));
+
+test('8. quick-state updates keep the focus on the tile (and on the edit arrow)', { timeout: 90000 }, () =>
+  withCleanup(80000, async track => {
+    const { pc, b } = await open(track);
+    assert.ok(await b.waitFor(`${attr('[data-pin="mic"]', 'aria-label')} === 'Micrófono activado'`, 6000));
+    await b.evaluate(`(window.__t = document.querySelector('[data-pin="sound"]'), window.__t.focus(), true)`);
+    await b.evaluate(`loadQuick().then(() => true)`);   // a poll with the same state
+    assert.ok(await b.evaluate(`document.activeElement === window.__t && document.body.contains(window.__t)`), 'unchanged state: tile not rebuilt, focus kept');
+
+    await b.evaluate(`(document.querySelector('[data-pin="mic"]').focus(), document.querySelector('[data-pin="mic"]').click(), true)`);
+    assert.ok(await b.waitFor(`${attr('[data-pin="mic"]', 'aria-label')} === 'Micrófono silenciado'`, 4000));
+    assert.equal(await b.evaluate(`document.activeElement?.dataset.pin`), 'mic', 'focus stays on Micrófono after toggling');
+
+    await b.evaluate(click('#pinEdit'));
+    await b.evaluate(`(document.querySelector('[data-pin="clip"] [data-move="1"]').focus(), true)`);
+    pc.opts.quick.soundMuted = true;                  // a poll with a changed state rebuilds the grid
+    await b.evaluate(`loadQuick().then(() => true)`);
+    assert.equal(await b.evaluate(`document.activeElement?.closest('[data-pin]')?.dataset.pin + ':' + document.activeElement?.dataset.move`), 'clip:1',
+      'edit arrow keeps the focus');
+    assert.deepEqual(b.errors, []);
+  }));

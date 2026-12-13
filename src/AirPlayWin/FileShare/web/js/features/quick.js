@@ -5,6 +5,8 @@ let quickSnap = null;          // last {soundMuted, micAvailable, micMuted, awak
 let quickStatus = 'loading';   // loading | ok | old (PC without /api/quick) | disabled (control off) | error
 
 function setQuick(status, snap) {
+  // a poll with nothing new must not rebuild the tiles (it would drop the focus)
+  if (status === quickStatus && JSON.stringify(snap) === JSON.stringify(quickSnap)) return;
   quickStatus = status;
   quickSnap = snap;
   renderShell();

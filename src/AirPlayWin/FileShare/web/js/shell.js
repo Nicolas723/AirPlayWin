@@ -17,6 +17,7 @@ let route = { tab: 'inicio', sub: null };
 let shellControl = null;            // /api/info.control of the selected PC; null while unknown
 let pins = DEFAULT_PINS.slice();    // pinned ids of the selected PC
 let pinEditing = false;
+let detailFrom = 'mas';             // tab a Más screen was opened from (its back button names it)
 const tabScroll = {};
 
 function parseRoute(hash) {
@@ -40,6 +41,7 @@ function applyRoute() {
   document.querySelectorAll('#masDetail [data-detail]').forEach(c => c.classList.toggle('shown', c.dataset.detail === detail));
   $('#masDetailEmpty').hidden = true;
   if (detail) {
+    $('#masBack').innerHTML = icon('caret-left', 20) + esc(TABS[detailFrom]?.[0] || 'Más');
     const card = $(`#masDetail [data-detail="${detail}"]`);
     Promise.resolve(DETAILS[detail]()).catch(() => {}).finally(() => {
       if (route.sub === detail) $('#masDetailEmpty').hidden = !card.hidden;
@@ -51,15 +53,18 @@ function navigate(next, push) {
   history[push ? 'pushState' : 'replaceState'](null, '', routeHash(next));
   applyRoute();
 }
-function setTab(tab) {
+// push: a catalog entry leading to another tab adds a history entry, so back returns where it came from;
+// the tab bar itself replaces (back doesn't cycle through tabs)
+function setTab(tab, push = false) {
   if (route.tab === tab && !route.sub) { window.scrollTo(0, 0); return; }
   tabScroll[route.tab] = window.scrollY;
-  navigate({ tab, sub: null }, false);
+  navigate({ tab, sub: null }, push);
   window.scrollTo(0, tabScroll[tab] || 0);
 }
 function openDetail(id) {
-  if (route.tab !== 'mas') { tabScroll[route.tab] = window.scrollY; navigate({ tab: 'mas', sub: null }, false); }
-  navigate({ tab: 'mas', sub: id }, true);
+  tabScroll[route.tab] = window.scrollY;
+  detailFrom = route.tab;
+  navigate({ tab: 'mas', sub: id }, true);   // pushed on top of the screen it was opened from
   window.scrollTo(0, 0);
 }
 window.addEventListener('popstate', () => {
@@ -100,7 +105,7 @@ const UNAVAILABLE_TOAST = {
 const ctx = {
   quick: id => runQuick(id),
   go(tab, sel, emptyMsg) {
-    setTab(tab);
+    setTab(tab, tab !== route.tab);
     const target = sel && $(sel);
     if (target && !target.hidden) target.scrollIntoView({ block: 'start' });
     else if (sel && emptyMsg) toast(emptyMsg);
@@ -112,6 +117,25 @@ function runEntry(e) {
   const why = unavailable(e);
   if (why) { toast(UNAVAILABLE_TOAST[why]()); return; }
   try { e.run(ctx); } catch { toast('No se pudo abrir'); }
+}
+
+// Rebuilds a list in place and puts the focus back on the same tile / row / button if it was inside.
+function rebuild(box, html) {
+  const a = document.activeElement;
+  let key = null, part = null;
+  const item = a && box.contains(a) ? a.closest('[data-pin],[data-entry]') : null;
+  if (item) {
+    key = item.dataset.pin ? `[data-pin="${item.dataset.pin}"]` : `[data-entry="${item.dataset.entry}"]`;
+    if (a !== item) part = a.dataset.move ? `[data-move="${a.dataset.move}"]` : a.hasAttribute('data-remove') ? '[data-remove]'
+      : a.classList.contains('mas-star') ? '.mas-star' : a.classList.contains('mas-open') ? '.mas-open' : null;
+  }
+  box.innerHTML = html;
+  if (!key) return;
+  const again = box.querySelector(key);
+  if (!again) return;
+  let target = part ? again.querySelector(part) : again;
+  if (!target || target.disabled) target = again.matches('button') ? again : again.querySelector('button:not([disabled])');
+  target?.focus({ preventScroll: true });
 }
 
 // ---------- pins (per device and per PC) ----------
@@ -155,7 +179,7 @@ function renderPins() {
   const list = pins.map(entryById).filter(Boolean);
   const grid = $('#pinGrid');
   grid.classList.toggle('editing', pinEditing);
-  grid.innerHTML = list.map(tileHtml).join('');
+  rebuild(grid, list.map(tileHtml).join(''));
   $('#pinEmpty').hidden = list.length > 0;
   $('#pinEdit').hidden = !list.length && !pinEditing;
   $('#pinEdit').textContent = pinEditing ? 'Listo' : 'Editar';
@@ -169,10 +193,7 @@ $('#pinGrid').addEventListener('click', ev => {
     const b = ev.target.closest('button');
     if (!b || b.disabled) return;
     if (b.hasAttribute('data-remove')) setPins(togglePin(pins, id));
-    else if (b.dataset.move) {
-      setPins(movePin(pins, id, +b.dataset.move));
-      $(`#pinGrid [data-pin="${id}"] [data-move="${b.dataset.move}"]:not([disabled])`)?.focus();
-    }
+    else if (b.dataset.move) setPins(movePin(pins, id, +b.dataset.move));
     return;
   }
   runEntry(entryById(id));
@@ -180,7 +201,7 @@ $('#pinGrid').addEventListener('click', ev => {
 $('#pinEdit').onclick = () => { pinEditing = !pinEditing; renderPins(); };
 $('#pinAdd').innerHTML = icon('plus', 20) + 'Añadir';
 $('#pinAdd').setAttribute('aria-label', 'Añadir a Inicio');
-$('#pinAdd').onclick = () => { pinEditing = false; renderPins(); setTab('mas'); $('#masSearch').focus(); };
+$('#pinAdd').onclick = () => { pinEditing = false; renderPins(); setTab('mas', true); $('#masSearch').focus(); };
 
 // ---------- Más: search + every feature by section ----------
 const visibleEntries = () => CATALOG.filter(e => !(e.requiresControl && shellControl === false));
@@ -201,28 +222,25 @@ function renderMasAll() {
     const list = vis.filter(e => e.section === key);
     if (list.length) html += `<h3 class="msec">${esc(label)}</h3><div class="mlist">${list.map(rowHtml).join('')}</div>`;
   }
-  $('#masAll').innerHTML = html;
+  rebuild($('#masAll'), html);
 }
 function renderMasResults() {
   const q = $('#masSearch').value;
   const on = !!q.trim();
   $('#masClear').hidden = !q;
   $('#masFound').hidden = !on;
-  if (!on) { $('#masResults').innerHTML = ''; return; }
+  if (!on) { rebuild($('#masResults'), ''); return; }
   const found = searchCatalog(visibleEntries(), q);
   $('#masCount').textContent = !found.length ? 'Sin resultados' : found.length === 1 ? '1 resultado' : found.length + ' resultados';
-  $('#masResults').innerHTML = found.map(rowHtml).join('');
+  rebuild($('#masResults'), found.map(rowHtml).join(''));
   $('#masResults').hidden = !found.length;
 }
 $('#masList').addEventListener('click', ev => {
   const row = ev.target.closest('[data-entry]');
   if (!row) return;
   const id = row.dataset.entry;
-  if (ev.target.closest('.mas-star')) {
-    const box = row.parentElement.closest('#masResults') ? '#masResults' : '#masAll';
-    setPins(togglePin(pins, id));
-    $(`${box} [data-entry="${id}"] .mas-star`)?.focus();   // the list was rebuilt: keep the focus on the star
-  } else if (ev.target.closest('.mas-open')) runEntry(entryById(id));
+  if (ev.target.closest('.mas-star')) setPins(togglePin(pins, id));   // rebuild() keeps the focus on the star
+  else if (ev.target.closest('.mas-open')) runEntry(entryById(id));
 });
 $('.search-ic').innerHTML = icon('magnifying-glass', 20);
 $('#masClear').innerHTML = icon('x', 20);
@@ -234,7 +252,6 @@ $('#masSearch').addEventListener('keydown', ev => {
   if (first) runEntry(entryById(first.dataset.entry));
 });
 $('#masClear').onclick = () => { $('#masSearch').value = ''; renderMasResults(); $('#masSearch').focus(); };
-$('#masBack').innerHTML = icon('caret-left', 20) + 'Más';
 $('#masBack').onclick = () => { if (route.sub) history.back(); else navigate({ tab: 'mas', sub: null }, false); };
 
 // ---------- state from the PC ----------
