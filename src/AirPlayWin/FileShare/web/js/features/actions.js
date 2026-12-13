@@ -3,13 +3,18 @@
 // ---------- action pad (Stream Deck style) ----------
 let actions = [], actionsEditing = false, editIndex = -1, startApps = null;
 const KIND_UI = {
-  app: ['App', 'Elige una app de la lista o escribe la ruta de un .exe', '🚀'],
-  url: ['Dirección web', 'https://… (también ms-settings: para la Configuración de Windows)', '🌐'],
-  folder: ['Carpeta', 'Ruta, por ejemplo C:\\Users\\tú\\Documents o %USERPROFILE%\\Desktop', '📁'],
-  keys: ['Atajo', 'Teclas con +, por ejemplo ctrl+shift+s, win+d, alt+f4, f5', '⌨️'],
-  text: ['Texto', 'Se escribe donde esté el cursor en el PC', '💬'],
-  command: ['Comando', 'Se ejecuta con cmd /c en el PC (avanzado)', '⚡'],
+  app: ['App', 'Elige una app de la lista o escribe la ruta de un .exe', 'rocket-launch'],
+  url: ['Dirección web', 'https://… (también ms-settings: para la Configuración de Windows)', 'globe'],
+  folder: ['Carpeta', 'Ruta, por ejemplo C:\\Users\\tú\\Documents o %USERPROFILE%\\Desktop', 'folder'],
+  keys: ['Atajo', 'Teclas con +, por ejemplo ctrl+shift+s, win+d, alt+f4, f5', 'keyboard'],
+  text: ['Texto', 'Se escribe donde esté el cursor en el PC', 'chat-text'],
+  command: ['Comando', 'Se ejecuta con cmd /c en el PC (avanzado)', 'lightning'],
 };
+// Icons offered in the editor: the emoji-migration targets plus a few from the catalog.
+const ACTION_ICONS = ['rocket-launch', 'globe', 'folder', 'keyboard', 'chat-text', 'lightning', 'star', 'download-simple', 'chart-bar',
+  'scissors', 'monitor', 'gear', 'calculator', 'play', 'speaker-high', 'microphone', 'camera', 'lock', 'coffee', 'music-notes',
+  'presentation-chart', 'clipboard-text', 'film-strip', 'app-window', 'sun', 'power', 'bell', 'house', 'game-controller'];
+const isIconName = v => typeof v === 'string' && Object.prototype.hasOwnProperty.call(PHOSPHOR, v);
 async function loadActions() {
   if (!current?.token) return;
   const pc = current;
@@ -18,8 +23,15 @@ async function loadActions() {
     if (!r.ok) throw new Error(r.status);
     const list = await r.json();
     if (pc !== current) return;
-    actions = list;
+    // older saved actions may carry an emoji: convert them to icon names and save them back
+    let migrated = false;
+    actions = list.map(a => {
+      if (!a.icon || isIconName(a.icon)) return a;
+      migrated = true;
+      return { ...a, icon: emojiToIcon(a.icon) };
+    });
     $('#actionsCard').hidden = false;
+    if (migrated) saveActions().catch(() => {});
     renderActions();
   } catch (e) { if (e?.message !== 'unauthorized') $('#actionsCard').hidden = true; }
 }
@@ -28,11 +40,11 @@ function renderActions() {
   g.classList.toggle('editing', actionsEditing);
   g.innerHTML = '';
   actions.forEach((a, i) => {
-    const b = el(`<button class="act" type="button"><span class="em">${esc(a.icon || KIND_UI[a.kind]?.[2] || '⭐')}</span><span class="nm">${esc(a.name)}</span></button>`);
+    const b = el(`<button class="act" type="button"><span class="em">${icon(isIconName(a.icon) ? a.icon : (KIND_UI[a.kind]?.[2] || 'star'), 28)}</span><span class="nm">${esc(a.name)}</span>${actionsEditing ? `<span class="ed-mark">${icon('pencil-simple', 14)}</span>` : ''}</button>`);
     b.onclick = () => actionsEditing ? openEditor(i) : runAction(a, b);
     g.appendChild(b);
   });
-  const add = el(`<button class="act add" type="button"><span class="em">＋</span><span class="nm">Añadir</span></button>`);
+  const add = el(`<button class="act add" type="button"><span class="em">${icon('plus', 28)}</span><span class="nm">Añadir</span></button>`);
   add.onclick = () => openEditor(-1);
   g.appendChild(add);
   $('#actionsEdit').textContent = actionsEditing ? 'Listo' : 'Editar';
@@ -80,11 +92,23 @@ function renderStartApps() {
 }
 $('#edAppSearch').oninput = renderStartApps;
 $('#edKind').onchange = updateKindUi;
+function setEditorIcon(name) {
+  $('#edIcon').value = name;
+  const grid = $('#edIconGrid');
+  if (!grid.children.length) {
+    for (const n of ACTION_ICONS) {
+      const b = el(`<button type="button" role="radio" data-icon="${n}" aria-label="${n}">${icon(n, 24)}</button>`);
+      b.onclick = () => setEditorIcon(n);
+      grid.appendChild(b);
+    }
+  }
+  for (const b of grid.children) b.setAttribute('aria-checked', String(b.dataset.icon === name));
+}
 function openEditor(i) {
   editIndex = i;
   const a = i >= 0 ? actions[i] : { name: '', icon: '', kind: 'app', target: '' };
   $('#edTitle').textContent = i >= 0 ? 'Editar acción' : 'Nueva acción';
-  $('#edName').value = a.name; $('#edIcon').value = a.icon; $('#edKind').value = a.kind; $('#edTarget').value = a.target;
+  $('#edName').value = a.name; setEditorIcon(isIconName(a.icon) ? a.icon : (KIND_UI[a.kind]?.[2] || 'star')); $('#edKind').value = a.kind; $('#edTarget').value = a.target;
   $('#edAppSearch').value = '';
   $('#edMove').hidden = i < 0;
   updateKindUi();

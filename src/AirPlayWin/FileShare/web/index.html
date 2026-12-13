@@ -104,7 +104,7 @@
     <section class="card" id="actionsCard" data-page="control" aria-labelledby="actionsTitle" hidden>
       <div class="card-head">
         <h2 id="actionsTitle">Acciones</h2>
-        <button class="btn secondary" id="actionsEdit" type="button" style="margin:0;min-height:36px;padding:0 14px">Editar</button>
+        <button class="btn secondary" id="actionsEdit" type="button" style="margin:0;padding:0 14px">Editar</button>
       </div>
       <div class="pad-grid" id="actionsGrid"></div>
     </section>
@@ -345,9 +345,13 @@
 <div class="sheet-wrap" id="actionSheet" hidden>
   <form class="sheet tall" id="actionForm" role="dialog" aria-labelledby="edTitle">
     <h3 id="edTitle">Nueva acción</h3>
-    <div class="field ed-row">
-      <div><label for="edIcon">Icono</label><input class="txt" id="edIcon" maxlength="4" placeholder="⭐" style="text-align:center"></div>
-      <div><label for="edName">Nombre</label><input class="txt" id="edName" maxlength="40" placeholder="Nombre del botón" required></div>
+    <div class="field">
+      <label for="edName">Nombre</label><input class="txt" id="edName" maxlength="40" placeholder="Nombre del botón" required>
+    </div>
+    <div class="field">
+      <label id="edIconLabel">Icono</label>
+      <input type="hidden" id="edIcon">
+      <div class="icon-grid" id="edIconGrid" role="radiogroup" aria-labelledby="edIconLabel"></div>
     </div>
     <div class="field">
       <label for="edKind">Qué hace</label>
@@ -466,6 +470,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="/app/js/icons.js"></script>
 <script src="/app/js/core.js"></script>
 <script src="/app/js/search.js"></script>
 <script src="/app/js/pins.js"></script>

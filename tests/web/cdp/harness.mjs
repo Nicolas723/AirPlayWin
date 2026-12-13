@@ -59,7 +59,7 @@ export async function startMock(opts) {
     if (p.startsWith('/api/')) {
       res.setHeader('Access-Control-Allow-Origin', '*');
       res.setHeader('Access-Control-Allow-Headers', 'X-Token, X-File-Name, Content-Type');
-      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, OPTIONS');
       if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
       if (down) return;   // hang: the request stays open until the client gives up or the server stops
     }
@@ -84,6 +84,13 @@ export async function startMock(opts) {
     if (token !== TOKEN) return send(res, 401, { error: 'unauthorized' });
 
     if (p === '/api/peers') return send(res, 200, [{ id: o.id, name: o.name, url: `http://${o.bind}:${port}`, self: true }]);
+    if (p === '/api/actions' && req.method === 'PUT') {
+      let body = '';
+      req.on('data', c => { body += c; });
+      req.on('end', () => { o.actions = JSON.parse(body || '[]'); o.actionsPuts = (o.actionsPuts || 0) + 1; send(res, 200, o.actions); });
+      return;
+    }
+    if (p === '/api/actions') return send(res, 200, o.actions || []);
     if (p === '/api/files') return send(res, 200, []);
     if (p === '/api/remote') {
       const r = typeof o.remote === 'function' ? o.remote() : o.remote;
