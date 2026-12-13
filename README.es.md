@@ -18,6 +18,8 @@
 <p align="center"><a href="README.md">English</a> · <b>Español</b> · <a href="docs/AYUDA.md"><b>📖 Ayuda y guías</b></a></p>
 
 <p align="center"><img src="docs/screenshots/main.png" width="860" alt="Ventana principal de AirPlayWin"></p>
+<p align="center"><img src="docs/screenshots/mirroring.png" width="330" alt="Barra flotante sobre la pantalla duplicada del iPhone"></p>
+<p align="center"><em>Al duplicar: captura, grabación si está disponible, siempre encima y pantalla completa.</em></p>
 
 ## ✨ Funciones
 

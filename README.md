@@ -18,6 +18,8 @@
 <p align="center"><b>English</b> · <a href="README.es.md">Español</a> · <a href="docs/HELP.md"><b>📖 Help & guides</b></a></p>
 
 <p align="center"><img src="docs/screenshots/main.png" width="860" alt="AirPlayWin main window"></p>
+<p align="center"><img src="docs/screenshots/mirroring.png" width="330" alt="Floating toolbar over a mirrored iPhone screen"></p>
+<p align="center"><em>While mirroring: screenshot, available recording, always-on-top and full-screen controls.</em></p>
 
 ## ✨ Features
 
