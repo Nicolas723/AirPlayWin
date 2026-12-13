@@ -1,55 +1,127 @@
 using System.Windows;
-using System.Windows.Interop;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media.Animation;
 using AirPlayWin.Native;
 using AirPlayWin.Services;
 
-namespace AirPlayWin;
+namespace AirPlayWin.Controls;
 
-public partial class SettingsWindow : Window
+/// <summary>
+/// App settings as a side panel inside the main window (it replaced the separate settings window): same sections and
+/// behaviour. Values are loaded on every Open; «Guardar» applies them, «Cancelar», ✕ and Esc discard them. The host
+/// places the panel (never over the native video) and asks for a restart when <see cref="CloseRequested"/> says so.
+/// </summary>
+public partial class SettingsPanel : UserControl
 {
-    private readonly AppSettings _settings;
+    private AppSettings? _settings;
+    private bool _restartRequired;
+    private bool _closing;
 
-    /// <summary>True when a setting that only applies at receiver start changed.</summary>
-    public bool RestartRequired { get; private set; }
+    /// <summary>The panel wants to close. True = settings were saved and some only apply after a restart.</summary>
+    public event Action<bool>? CloseRequested;
 
-    public SettingsWindow(AppSettings settings)
+    /// <summary>«Buscar ahora»: the host's update check (MainWindow.CheckForUpdatesAsync), returns a short status.</summary>
+    public Func<Task<string>>? CheckForUpdates { get; set; }
+
+    public SettingsPanel()
     {
         InitializeComponent();
-        _settings = settings;
-        Scroller.MaxHeight = SystemParameters.WorkArea.Height - 120;   // small screens: scroll instead of overflowing
-
-        StartWithWindows.IsChecked = StartupManager.IsEnabled();
-        StartMinimized.IsChecked = settings.StartMinimized;
-        CheckUpdates.IsChecked = settings.CheckUpdates;
-        AutoInstallUpdates.IsChecked = settings.AutoInstallUpdates;
-        UpdateStatus.Text = $"AirPlayWin {UpdateChecker.CurrentVersion.ToString(3)}";
+        VersionText.Text = $"AirPlayWin {UpdateChecker.CurrentVersion.ToString(3)}";
         if (!UpdateChecker.IsInstalledCopy)
         {
             AutoInstallUpdates.IsEnabled = false;
             AutoInstallHint.Text = "No disponible en la versión portable: se avisará para descargarla";
         }
-        ShowOnMirror.IsChecked = settings.ShowOnMirror;
-        AutoFit.IsChecked = settings.AutoFitWindow;
-        RequirePin.IsChecked = settings.RequirePin;
-        AllowRemoteControl.IsChecked = settings.AllowRemoteControl;
-        VersionText.Text = $"AirPlayWin {UpdateChecker.CurrentVersion.ToString(3)}";
+    }
+
+    /// <summary>Open (or sliding in): Visible and not on its way out.</summary>
+    public bool IsOpen => Visibility == Visibility.Visible && !_closing;
+
+    /// <summary>Loads the current values, slides the panel in and puts the keyboard focus in it. No slide next to the
+    /// native video (its column appears at once, and a sliding WPF panel would pass under the video HWND).</summary>
+    public void Open(AppSettings settings, bool animate = true)
+    {
+        _settings = settings;
+        _restartRequired = false;
+        LoadValues();
+        _closing = false;
+        Visibility = Visibility.Visible;
+        Scroller.ScrollToTop();
+        Animate(from: Width, to: 0, animate, done: null);
+        Dispatcher.BeginInvoke(FocusFirst, System.Windows.Threading.DispatcherPriority.Input);
+        _ = LoadSlowValuesAsync();
+    }
+
+    /// <summary>Slides the panel out (the host already handled the result).</summary>
+    public void Close(bool animate = true)
+    {
+        if (!IsOpen) return;
+        _closing = true;
+        Animate(from: 0, to: Width, animate, done: () =>
+        {
+            if (_closing) Visibility = Visibility.Collapsed;
+            _closing = false;
+        });
+    }
+
+    public void FocusFirst() => NameBox.Focus();
+
+    private void Animate(double from, double to, bool animate, Action? done)
+    {
+        // "reduce motion" (Windows animation effects off): no slide
+        if (!animate || !SystemParameters.ClientAreaAnimation)
+        {
+            Slide.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, null);
+            Slide.X = to;
+            done?.Invoke();
+            return;
+        }
+        var anim = new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(180))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+        };
+        if (done is not null) anim.Completed += (_, _) => done();
+        Slide.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, anim);
+    }
+
+    private void LoadValues()
+    {
+        var s = _settings!;
+        NameBox.Text = s.ReceiverName;
+        StartWithWindows.IsChecked = StartupManager.IsEnabled();
+        StartMinimized.IsChecked = s.StartMinimized;
+        CheckUpdates.IsChecked = s.CheckUpdates;
+        AutoInstallUpdates.IsChecked = s.AutoInstallUpdates;
+        UpdateStatus.Text = $"AirPlayWin {UpdateChecker.CurrentVersion.ToString(3)}";
+        ShowOnMirror.IsChecked = s.ShowOnMirror;
+        AutoFit.IsChecked = s.AutoFitWindow;
+        RequirePin.IsChecked = s.RequirePin;
+        AllowRemoteControl.IsChecked = s.AllowRemoteControl;
         UpdatePairedInfo();
         UpdateFileDevicesInfo();
+    }
 
-        Loaded += async (_, _) =>
+    private async Task LoadSlowValuesAsync()
+    {
+        try
         {
             var outputs = await AudioDevices.ListOutputsAsync();
             AudioOutput.ItemsSource = outputs;
-            AudioOutput.SelectedItem = outputs.FirstOrDefault(o => o.Id == _settings.AudioDeviceId) ?? outputs[0];
+            AudioOutput.SelectedItem = outputs.FirstOrDefault(o => o.Id == _settings!.AudioDeviceId) ?? outputs.FirstOrDefault();
             await RefreshTailscaleAsync();
-        };
-        SourceInitialized += (_, _) =>
+        }
+        catch (Exception ex) { AppLog.Write("settings panel load failed: " + ex.Message); }
+    }
+
+    private void Panel_KeyDown(object sender, KeyEventArgs e)
+    {
+        // bubbling: an open combo box list handles Esc first and closes only itself
+        if (e.Key == Key.Escape && IsOpen)
         {
-            int on = 1, round = 2;
-            var hwnd = new WindowInteropHelper(this).Handle;
-            DwmSetWindowAttribute(hwnd, 20, ref on, sizeof(int));
-            DwmSetWindowAttribute(hwnd, 33, ref round, sizeof(int));
-        };
+            e.Handled = true;
+            CloseRequested?.Invoke(false);
+        }
     }
 
     private void UpdatePairedInfo()
@@ -83,31 +155,35 @@ public partial class SettingsWindow : Window
     {
         try { File.Delete(AppSettings.PairingRegisterPath); } catch (IOException) { }
         UpdatePairedInfo();
-        RestartRequired |= _settings.RequirePin;
+        _restartRequired |= _settings!.RequirePin;
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
-        string audio = (AudioOutput.SelectedItem as AudioDevice)?.Id ?? "";
-        RestartRequired |= _settings.RequirePin != (RequirePin.IsChecked == true);
-        if (_settings.AudioDeviceId != audio) AirPlayReceiver.SetAudioDevice(audio);   // live switch
+        var s = _settings!;
+        string audio = (AudioOutput.SelectedItem as AudioDevice)?.Id ?? s.AudioDeviceId;
+        string name = NameBox.Text.Trim();
+        _restartRequired |= s.RequirePin != (RequirePin.IsChecked == true);
+        _restartRequired |= name.Length > 0 && name != s.ReceiverName;   // the name is announced when the receiver starts
+        if (s.AudioDeviceId != audio) AirPlayReceiver.SetAudioDevice(audio);   // live switch
 
-        _settings.StartMinimized = StartMinimized.IsChecked == true;
-        _settings.CheckUpdates = CheckUpdates.IsChecked == true;
-        _settings.AutoInstallUpdates = AutoInstallUpdates.IsChecked == true;
-        _settings.ShowOnMirror = ShowOnMirror.IsChecked == true;
-        _settings.AutoFitWindow = AutoFit.IsChecked == true;
-        _settings.RequirePin = RequirePin.IsChecked == true;
-        _settings.AllowRemoteControl = AllowRemoteControl.IsChecked == true;
-        _settings.AudioDeviceId = audio;
-        _settings.Save();
+        if (name.Length > 0) s.ReceiverName = name;
+        s.StartMinimized = StartMinimized.IsChecked == true;
+        s.CheckUpdates = CheckUpdates.IsChecked == true;
+        s.AutoInstallUpdates = AutoInstallUpdates.IsChecked == true;
+        s.ShowOnMirror = ShowOnMirror.IsChecked == true;
+        s.AutoFitWindow = AutoFit.IsChecked == true;
+        s.RequirePin = RequirePin.IsChecked == true;
+        s.AllowRemoteControl = AllowRemoteControl.IsChecked == true;
+        s.AudioDeviceId = audio;
+        s.Save();
         try { StartupManager.Set(StartWithWindows.IsChecked == true); }
         catch (Exception ex) { AppLog.Write("startup registration failed: " + ex.Message); }
 
-        DialogResult = true;
+        CloseRequested?.Invoke(_restartRequired);
     }
 
-    private void Cancel_Click(object sender, RoutedEventArgs e) => DialogResult = false;
+    private void Cancel_Click(object sender, RoutedEventArgs e) => CloseRequested?.Invoke(false);
 
     // ---------- remote access (Tailscale) ----------
 
@@ -169,18 +245,21 @@ public partial class SettingsWindow : Window
         string? url = _ts?.BaseUrl(SharePort);
         if (share is null || url is null) return;
         string link = share.PairUrlFor(url);
-        var img = new System.Windows.Controls.Image { Source = QrImage.Make(link, 10), Width = 260, Height = 260, Margin = new Thickness(0, 0, 0, 12) };
+        var img = new Image { Source = QrImage.Make(link, 10), Width = 260, Height = 260, Margin = new Thickness(0, 0, 0, 12) };
         System.Windows.Media.RenderOptions.SetBitmapScalingMode(img, System.Windows.Media.BitmapScalingMode.NearestNeighbor);
-        var text = new System.Windows.Controls.TextBlock
+        var text = new TextBlock
         {
             Text = "1. Activa Tailscale en el iPhone.\n2. Escanea este código con la cámara.\n3. En Safari: Compartir → «Añadir a pantalla de inicio».\nEse icono funciona en casa y fuera de casa.",
             TextWrapping = TextWrapping.Wrap, FontSize = 13, Width = 260,
+            Foreground = (System.Windows.Media.Brush)FindResource("Bg"),   // dark text on the white QR sheet
         };
+        // a separate window (not WPF content of this one), so it is never hidden behind the native video
         var dlg = new Window
         {
-            Title = "Acceso desde fuera", Owner = this, SizeToContent = SizeToContent.WidthAndHeight, ResizeMode = ResizeMode.NoResize,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = System.Windows.Media.Brushes.White,
-            Content = new System.Windows.Controls.StackPanel { Margin = new Thickness(24), Children = { img, text } },
+            Title = "Acceso desde fuera", Owner = Window.GetWindow(this), SizeToContent = SizeToContent.WidthAndHeight,
+            ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Background = (System.Windows.Media.Brush)FindResource("Fg"),
+            Content = new StackPanel { Margin = new Thickness(24), Children = { img, text } },
         };
         dlg.ShowDialog();
     }
@@ -189,6 +268,7 @@ public partial class SettingsWindow : Window
     {
         if (_ts is null) return;
         TsHttps.IsEnabled = false;
+        var owner = Window.GetWindow(this);
         try
         {
             var (ok, msg) = _ts.HttpsServing ? await Tailscale.DisableHttpsAsync() : await Tailscale.EnableHttpsAsync(SharePort);
@@ -197,11 +277,11 @@ public partial class SettingsWindow : Window
                 // typical: HTTPS certificates not enabled for the tailnet; the CLI prints the admin-console link
                 var link = System.Text.RegularExpressions.Regex.Match(msg, @"https://login\.tailscale\.com/\S+").Value;
                 if (link.Length > 0 &&
-                    MessageBox.Show(this, "Tailscale necesita que actives HTTPS en tu red (una sola vez). ¿Abrir la página para activarlo?",
+                    MessageBox.Show(owner, "Tailscale necesita que actives HTTPS en tu red (una sola vez). ¿Abrir la página para activarlo?",
                                     "AirPlayWin", MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
                     AppLinks.Open(link);
                 else if (link.Length == 0)
-                    MessageBox.Show(this, "Tailscale respondió:\n\n" + msg, "AirPlayWin", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageBox.Show(owner, "Tailscale respondió:\n\n" + msg, "AirPlayWin", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
         finally { TsHttps.IsEnabled = true; }
@@ -214,15 +294,12 @@ public partial class SettingsWindow : Window
         UpdateStatus.Text = "Buscando…";
         try
         {
-            UpdateStatus.Text = Owner is MainWindow main
-                ? await main.CheckForUpdatesAsync(manual: true)
+            UpdateStatus.Text = CheckForUpdates is not null
+                ? await CheckForUpdates()
                 : (await UpdateChecker.CheckAsync()) is { } u ? $"Versión {u.Version} disponible." : "Tienes la última versión.";
         }
         finally { CheckNowButton.IsEnabled = true; }
     }
 
     private void HelpLink_Click(object sender, RoutedEventArgs e) => AppLinks.Open(AppLinks.Help);
-
-    [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
-    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
 }

@@ -34,22 +34,26 @@ public partial class MainWindow : Window
     private Rect? _preFitBounds;
     private System.Windows.Threading.DispatcherTimer? _pinTimer;
 
-    // ---------- activity log ----------
-    public sealed record ActivityItem(string Time, string Glyph, Brush GlyphBrush, string Title, string Detail);
-    private readonly System.Collections.ObjectModel.ObservableCollection<ActivityItem> _activity = new();
-    private static readonly Brush ActivityNeutral = Freeze(new SolidColorBrush(Color.FromRgb(0xA3, 0xA3, 0xA3)));
-    private static readonly Brush ActivityLive = Freeze(new SolidColorBrush(Color.FromRgb(0xE5, 0x48, 0x4D)));
-    private static Brush Freeze(Brush b) { b.Freeze(); return b; }
+    // ---------- «Actividad»: events of this session + the shared folder's files, in one list ----------
+    private readonly List<FeedEntry> _events = new();
+    private List<FeedEntry> _files = new();
+    /// <summary>Who put a shared file there, this session: «Recibido del iPhone» / «Listo para el iPhone».</summary>
+    private readonly Dictionary<string, string> _fileOrigin = new(StringComparer.OrdinalIgnoreCase);
     private string? _lastTrackLogged;
 
-    /// <summary>Adds an entry (newest first). live = red icon (connection / streaming started).</summary>
-    private void LogActivity(string glyph, string title, string detail = "", bool live = false)
+    /// <summary>Adds an event. Live = green icon (connected, streaming); Alert = red (recording, PIN, update).</summary>
+    private void LogActivity(string glyph, string title, string detail = "", FeedTone tone = FeedTone.Neutral)
     {
-        _activity.Insert(0, new ActivityItem(DateTime.Now.ToString("HH:mm"), glyph, live ? ActivityLive : ActivityNeutral,
-                                              title, detail.Length > 0 ? "  " + detail : ""));
-        while (_activity.Count > 100) _activity.RemoveAt(_activity.Count - 1);
-        NoActivityText.Visibility = Visibility.Collapsed;
-        ActivityCount.Text = _activity.Count.ToString();
+        _events.Add(new FeedEntry(DateTime.Now, glyph, title, detail, tone));
+        if (_events.Count > 100) _events.RemoveAt(0);
+        RefreshFeed();
+    }
+
+    private void RefreshFeed()
+    {
+        var rows = ActivityFeed.Build(_events, _files, DateTime.Now);
+        FeedList.ItemsSource = rows;
+        NoActivityText.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private ClientInfo? _client;
@@ -72,10 +76,9 @@ public partial class MainWindow : Window
         _settings = settings;
         _share = share;
 
-        ReceiverNameText.Text = HintName1.Text = HintName2.Text = settings.ReceiverName;
-        NameBox.Text = settings.ReceiverName;
-        ActivityList.ItemsSource = _activity;
-        UpdateSettingsSummary();
+        ReceiverNameText.Text = HintName.Text = settings.ReceiverName;
+        RefreshFeed();
+        SetActivityCollapsed(settings.ActivityCollapsed);
         VolumeBar.Value = settings.Volume;   // applied to the receiver in OnLoaded
         Title = $"AirPlayWin — {settings.ReceiverName}";
 
@@ -86,7 +89,7 @@ public partial class MainWindow : Window
             bool isNew = _client?.DeviceId != c.DeviceId;
             _client = c;
             SetStatus($"Conectado: {c.Name}", "#3B82F6");
-            if (isNew) LogActivity("\uE8EA", c.Name, "se conectó", live: true);
+            if (isNew) LogActivity("\uE8EA", c.Name + " se conectó", "Conectado por AirPlay", FeedTone.Live);
         });
         _receiver.ClientDisconnected += () => Ui(OnDisconnected);
         _receiver.MirrorStarted += m => Ui(() => OnMirrorStarted(m));
@@ -119,6 +122,8 @@ public partial class MainWindow : Window
 
         Video.DoubleClicked += () => Ui(ToggleFullscreen);
         SetUpCommands();
+        SetUpSettingsPanel();
+        SizeChanged += (_, _) => FitToolbar();
         Loaded += OnLoaded;
         SourceInitialized += (_, _) =>
         {
@@ -160,6 +165,8 @@ public partial class MainWindow : Window
         IntPtr hwnd = Video.VideoHandle;
         Video.Visibility = Visibility.Collapsed;
         AirPlayReceiver.SetLocalVolume(_settings.Volume);
+        // the "online" dot breathes, unless Windows animations are off (reduce motion)
+        if (SystemParameters.ClientAreaAnimation) ((System.Windows.Media.Animation.Storyboard)FindResource("Breathe")).Begin(this, true);
 
         try
         {
@@ -210,7 +217,7 @@ public partial class MainWindow : Window
         _shareStarted = true;
         if (_share is null)
         {
-            ShareCard.Visibility = Visibility.Collapsed;
+            PairCard.Visibility = ShareFooter.Visibility = Visibility.Collapsed;
             return;
         }
         try
@@ -226,7 +233,7 @@ public partial class MainWindow : Window
             _share.PairCodeChanged += code => Ui(() => ShowPairCode(code));
             _share.DevicePaired += device => Ui(() =>
             {
-                LogActivity("\uE8EA", device + " vinculado", "puede enviar archivos sin escanear", live: true);
+                LogActivity("\uE8EA", device + " vinculado", "Puede enviar archivos sin escanear", FeedTone.Live);
                 SetStatus($"{device} vinculado", "#3B82F6");
             });
             _pairTimer.Tick += (_, _) => UpdatePairCountdown();
@@ -243,15 +250,15 @@ public partial class MainWindow : Window
             _share.AppAudio = new AppAudioOutput(this);
             _share.RemoteControlAllowed = () => _settings.AllowRemoteControl;
             _pushTriggers = new PushTriggers(_settings.ReceiverName, Environment.GetCommandLineArgs().Contains(StartupManager.AutostartArg));
-            _share.ActionRun += name => Ui(() => LogActivity("", name, "acción desde el iPhone"));
-            _share.TaskEnded += name => Ui(() => LogActivity("", name + " cerrado", "desde el iPhone"));
-            _share.LinkOpened += url => Ui(() => LogActivity("", "Enlace abierto", url, live: true));
+            _share.ActionRun += name => Ui(() => LogActivity("\uE768", name, "Acción desde el iPhone"));
+            _share.TaskEnded += name => Ui(() => LogActivity("\uE711", name + " cerrado", "Desde el iPhone"));
+            _share.LinkOpened += url => Ui(() => LogActivity("\uE774", "Enlace abierto", url));
             PcClip.ClipSaved += file =>
             {
-                Ui(() => LogActivity("\uE714", "Clip guardado", file.Name, live: true));
+                Ui(() => LogActivity("\uE714", "Clip guardado", file.Name));
                 _ = WebPush.NotifyAsync("Clip guardado", file.Name, tag: "clip");
             };
-            PcPower.Changed += text => Ui(() => LogActivity("", text, "desde el iPhone", live: true));
+            PcPower.Changed += text => Ui(() => LogActivity("\uE7E8", text, "Desde el iPhone"));
             _shareWatcher = new FileSystemWatcher(_share.Folder) { EnableRaisingEvents = true };
             _shareWatcher.Created += (_, _) => Ui(RefreshRecentFiles);
             _shareWatcher.Deleted += (_, _) => Ui(RefreshRecentFiles);
@@ -267,9 +274,18 @@ public partial class MainWindow : Window
 
     private readonly System.Windows.Threading.DispatcherTimer _pairTimer = new() { Interval = TimeSpan.FromSeconds(1) };
 
+    /// <summary>The 6-digit code as separate boxes (3 + 3), like the approved mock-up.</summary>
     private void ShowPairCode(string code)
     {
-        PairCodeText.Text = code.Length == 6 ? code[..3] + " " + code[3..] : code;
+        PairDigits.Children.Clear();
+        for (int i = 0; i < code.Length; i++)
+        {
+            var box = new System.Windows.Controls.Border { Style = (Style)FindResource("CodeDigit") };
+            if (code.Length == 6 && i == 3) box.Margin = new Thickness(8, 0, 6, 0);
+            box.Child = new System.Windows.Controls.TextBlock { Text = code[i].ToString(), Style = (Style)FindResource("CodeDigitText") };
+            PairDigits.Children.Add(box);
+        }
+        System.Windows.Automation.AutomationProperties.SetHelpText(PairDigits, code);
         UpdatePairCountdown();
     }
 
@@ -277,12 +293,10 @@ public partial class MainWindow : Window
     {
         if (_share is null) return;
         var left = _share.PairCodeExpires - DateTime.UtcNow;
-        PairCountdown.Text = left > TimeSpan.Zero ? $"{(int)left.TotalMinutes}:{left.Seconds:00}" : "";
+        PairCountdown.Text = left > TimeSpan.Zero ? $" · cambia en {(int)left.TotalMinutes}:{left.Seconds:00}" : "";
     }
 
     private static System.Windows.Media.Imaging.BitmapImage? MakeQr(string text) => Services.QrImage.Make(text);
-
-    private sealed record RecentFile(string Name, string SizeText, string Glyph);
 
     private static string FileGlyph(string name) => Path.GetExtension(name).ToLowerInvariant() switch
     {
@@ -299,9 +313,13 @@ public partial class MainWindow : Window
         if (_share is null) return;
         try
         {
-            var items = _share.ListFiles().Take(50).Select(f => new RecentFile(f.Name, FormatSize(f.Size), FileGlyph(f.Name))).ToList();
-            RecentFiles.ItemsSource = items;
-            NoFilesText.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            _files = _share.ListFiles().Take(50).Select(f =>
+            {
+                bool known = _fileOrigin.TryGetValue(f.Name, out var origin);
+                string glyph = !known ? FileGlyph(f.Name) : origin == FromPhone ? "\uE896" : "\uE898";   // download / upload
+                return new FeedEntry(f.Modified, glyph, f.Name, $"{(known ? origin : "En la carpeta compartida")} · {FormatSize(f.Size)}");
+            }).ToList();
+            RefreshFeed();
         }
         catch (IOException) { /* folder busy: the next change refreshes it */ }
     }
@@ -314,9 +332,11 @@ public partial class MainWindow : Window
         return i == 0 ? $"{b} B" : $"{v:0.#} {u[i]}";
     }
 
+    private const string FromPhone = "Recibido del iPhone", ToPhone = "Listo para el iPhone";
+
     private void OnFileReceived(string name, long size)
     {
-        LogActivity("\uE896", "Archivo recibido", $"{name} · {FormatSize(size)}");
+        _fileOrigin[name] = FromPhone;   // the file itself is the activity entry
         RefreshRecentFiles();
         SetStatus($"Archivo recibido: {name}", "#22C55E");
         ((App)Application.Current).NotifyFileReceived(name, FormatSize(size), _share!.Folder);
@@ -386,21 +406,22 @@ public partial class MainWindow : Window
         if (dlg.ShowDialog(this) == true) AddToShare(dlg.FileNames);
     }
 
-    private void ShareCard_DragOver(object sender, DragEventArgs e)
+    private void ShareDrop_DragOver(object sender, DragEventArgs e)
     {
-        bool files = e.Data.GetDataPresent(DataFormats.FileDrop);
+        bool files = _share is not null && e.Data.GetDataPresent(DataFormats.FileDrop);
         e.Effects = files ? DragDropEffects.Copy : DragDropEffects.None;
         SetDropHighlight(files);
         e.Handled = true;
     }
 
-    private void ShareCard_DragLeave(object sender, DragEventArgs e) => SetDropHighlight(false);
+    private void ShareDrop_DragLeave(object sender, DragEventArgs e) => SetDropHighlight(false);
 
     private void SetDropHighlight(bool on)
     {
-        ShareCard.BorderBrush = (Brush)FindResource(on ? "Accent" : "Stroke");
+        ActivityColumn.BorderBrush = (Brush)FindResource(on ? "Fg" : "Stroke");
+        ActivityColumn.BorderThickness = on ? new Thickness(2) : new Thickness(1, 0, 0, 0);
         DropHint.Text = on ? "Suelta para compartir con el iPhone" : "o arrastra archivos aquí para pasarlos al iPhone";
-        DropHint.Foreground = (Brush)FindResource(on ? "Accent" : "Subtle");
+        DropHint.Foreground = (Brush)FindResource(on ? "Fg" : "Muted");
     }
 
     private void CopyShareUrl_Click(object sender, RoutedEventArgs e)
@@ -417,7 +438,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ShareCard_Drop(object sender, DragEventArgs e)
+    private void ShareDrop_Drop(object sender, DragEventArgs e)
     {
         SetDropHighlight(false);
         if (e.Data.GetData(DataFormats.FileDrop) is string[] paths) AddToShare(paths);
@@ -429,8 +450,8 @@ public partial class MainWindow : Window
         try
         {
             var added = _share.AddFiles(paths);
+            foreach (var n in added) _fileOrigin[n] = ToPhone;
             RefreshRecentFiles();
-            foreach (var n in added) LogActivity("\uE898", "Listo para el iPhone", n);
             if (added.Count > 0)
                 SetStatus(added.Count == 1 ? $"Listo para el iPhone: {added[0]}" : $"{added.Count} archivos listos para el iPhone", "#22C55E");
         }
@@ -448,7 +469,7 @@ public partial class MainWindow : Window
         HidePin();
         SetMirrorTools(true, canRecord: true);
         FitWindowTo(m.Width, m.Height);
-        LogActivity("\uEC15", "Duplicando pantalla", $"{_client?.Name ?? "iPhone"} · {m.Width}×{m.Height}", live: true);
+        LogActivity("\uEC15", "Duplicando pantalla", $"{_client?.Name ?? "iPhone"} · {m.Width}×{m.Height}", FeedTone.Live);
         _mirroring = true;
         ShowPanel(video: true);
         FullscreenButton.Visibility = Visibility.Visible;
@@ -679,7 +700,7 @@ public partial class MainWindow : Window
 
     private void OnDisconnected()
     {
-        if (_client is not null) LogActivity("\uE8EA", _client.Name, "se desconectó");
+        if (_client is not null) LogActivity("\uE8EA", _client.Name + " se desconectó");
         _lastTrackLogged = null;
         _client = null;
         _audioOnly = false;
@@ -698,30 +719,32 @@ public partial class MainWindow : Window
     {
         Video.Visibility = video ? Visibility.Visible : Visibility.Collapsed;
         bool hadFocus = IsKeyboardFocusWithin;
-        // the command bar would squeeze the iPhone-shaped window; Ctrl+K still works over the video
+        // the tool bar and «Actividad» would squeeze the iPhone-shaped window; Ctrl+K still works over the video
         CommandBar.Visibility = video ? Visibility.Collapsed : Visibility.Visible;
+        SettingsCaptionButton.Visibility = video ? Visibility.Visible : Visibility.Collapsed;
+        ActivityColumn.Visibility = !video && !_settings.ActivityCollapsed ? Visibility.Visible : Visibility.Collapsed;
         AudioPanel.Visibility = !video && _audioOnly && _client is not null ? Visibility.Visible : Visibility.Collapsed;
         IdlePanel.Visibility = !video && AudioPanel.Visibility != Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
+        LayOutSettings();
         // the focused element may have just collapsed (a quick bar button): keep Ctrl+K / F11 alive on the window
         if (hadFocus && Keyboard.FocusedElement is not UIElement { IsVisible: true }) Focus();
     }
 
-    // Palette is black/white with red as the only accent: the semantic colors used by callers
-    // map to white (idle/ok), red (live: connected/streaming, or attention) and gray.
+    // Callers pass a semantic colour; the dot uses the theme tokens: green = online / connected / done, amber = warning,
+    // red only for what needs attention (errors, recording). The text always says it too.
     private static readonly Dictionary<string, string> StatusPalette = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["#22C55E"] = "#FAFAFA",   // ok / waiting
-        ["#3B82F6"] = "#E5484D",   // connected / mirroring (live)
-        ["#A855F7"] = "#E5484D",   // audio (live)
-        ["#EF4444"] = "#E5484D",   // error
-        ["#F59E0B"] = "#E5484D",   // warning
+        ["#22C55E"] = "Green",    // online, waiting / ok
+        ["#3B82F6"] = "Green",    // connected / mirroring
+        ["#A855F7"] = "Green",    // audio
+        ["#EF4444"] = "Accent",   // error, recording
+        ["#F59E0B"] = "Amber",    // warning
     };
 
     private void SetStatus(string text, string color)
     {
         StatusText.Text = text;
-        string mapped = StatusPalette.TryGetValue(color, out var c) ? c : color;
-        StatusDot.Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(mapped));
+        StatusDot.Fill = (Brush)FindResource(StatusPalette.TryGetValue(color, out var key) ? key : "StatusUnknown");
     }
 
     /// <summary>Shows the window from the tray / minimized / hidden state, inside a visible monitor, in front.</summary>
@@ -853,28 +876,109 @@ public partial class MainWindow : Window
 
     private void Help_Click(object sender, RoutedEventArgs e) => AppLinks.Open(AppLinks.Help);
 
-    private void SettingsToggle_Click(object sender, RoutedEventArgs e) { }   // legacy (hidden toggles)
+    // ---------- settings side panel ----------
+    // Review focus 5 (native video airspace): nothing WPF can be drawn over the video HWND. Idle, the panel slides in over
+    // «Actividad» (plain WPF). While the video shows, SettingsSpace gives the panel its own column, so the video is pushed
+    // left instead of covered, and the window grows by the panel's width to keep the video's size; full screen is left
+    // first. The panel never overlaps the VideoHost.
 
-    private void UpdateSettingsSummary()
+    private IInputElement? _focusBeforeSettings;
+    private double _widenedForSettings;   // how much the window grew to make room for the panel next to the video
+
+    private void SetUpSettingsPanel()
     {
-        var parts = new List<string>();
-        if (StartupManager.IsEnabled()) parts.Add("Inicia con Windows");
-        if (_settings.RequirePin) parts.Add("PIN");
-        if (_settings.AudioDeviceId.Length > 0) parts.Add("Salida de audio personalizada");
-        SettingsSummary.Text = parts.Count > 0 ? string.Join(" · ", parts) : "Inicio, vídeo, audio y seguridad";
+        Settings.CheckForUpdates = () => CheckForUpdatesAsync(manual: true);
+        Settings.CloseRequested += restart =>
+        {
+            CloseSettings();
+            if (!restart) return;
+            ReceiverNameText.Text = HintName.Text = _settings.ReceiverName;
+            if (MessageBox.Show(this, "Algunos cambios se aplican al reiniciar el receptor. ¿Reiniciar ahora?", "AirPlayWin",
+                                MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+                ((App)Application.Current).Restart();
+        };
     }
 
-    private void OpenSettings_Click(object sender, RoutedEventArgs e)
+    private void SettingsButton_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new SettingsWindow(_settings) { Owner = this };
-        if (dlg.ShowDialog() != true) return;
-        UpdateSettingsSummary();
-        if (dlg.RestartRequired &&
-            MessageBox.Show(this, "Algunos cambios se aplican al reiniciar el receptor. ¿Reiniciar ahora?", "AirPlayWin",
-                            MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+        if (Settings.IsOpen) CloseSettings();   // the button toggles; closing this way discards, like Esc
+        else OpenSettings();
+    }
+
+    private void OpenSettings()
+    {
+        if (_fullscreen) ToggleFullscreen();   // full screen has no room for a panel next to the video
+        if (Palette.IsOpen) Palette.Close();
+        if (Settings.IsOpen) { Settings.FocusFirst(); return; }
+        if (!IsVisible || WindowState == WindowState.Minimized) BringToFront();
+        _focusBeforeSettings = Keyboard.FocusedElement;
+        Settings.Open(_settings, animate: Video.Visibility != Visibility.Visible);
+        LayOutSettings();
+    }
+
+    private void CloseSettings()
+    {
+        if (!Settings.IsOpen) return;
+        Settings.Close(animate: Video.Visibility != Visibility.Visible);
+        LayOutSettings();
+        if (_focusBeforeSettings is UIElement { IsVisible: true, Focusable: true } el && !Settings.IsAncestorOf((DependencyObject)el)) el.Focus();
+        else if (SettingsButton.IsVisible) SettingsButton.Focus();
+        else Focus();
+        _focusBeforeSettings = null;
+    }
+
+    /// <summary>Gives the open panel its own column while the video shows (never over the native HWND), else none.</summary>
+    private void LayOutSettings()
+    {
+        bool room = Settings.IsOpen && Video.Visibility == Visibility.Visible;
+        double want = room ? Settings.Width : 0;
+        if (SettingsSpace.Width.Value == want) return;
+        SettingsSpace.Width = new GridLength(want);
+        if (WindowState != WindowState.Normal || _fullscreen) { _widenedForSettings = 0; return; }
+        if (room)
         {
-            ((App)Application.Current).Restart();
+            // grow the window instead of shrinking the video (as far as the screen allows)
+            var work = SystemParameters.WorkArea;
+            double add = Math.Min(want, Math.Max(0, work.Width - Width));
+            if (add <= 0) return;
+            Width += add;
+            if (Left + Width > work.Right) Left = Math.Max(work.Left, work.Right - Width);
+            _widenedForSettings = add;
         }
+        else if (_widenedForSettings > 0)
+        {
+            Width = Math.Max(MinWidth, Width - _widenedForSettings);
+            _widenedForSettings = 0;
+        }
+    }
+
+    // ---------- «Actividad» column (collapsible) and the tool bar at narrow widths ----------
+
+    private void ToggleActivity_Click(object sender, RoutedEventArgs e)
+    {
+        bool collapse = !_settings.ActivityCollapsed;
+        SetActivityCollapsed(collapse);
+        // keep the keyboard where the user is: on the button that brings it back / the one that hides it again
+        Dispatcher.BeginInvoke(() => (collapse ? ShowActivityButton : (UIElement)ActivityColumn).Focus(),
+                               System.Windows.Threading.DispatcherPriority.Input);
+        try { _settings.Save(); }
+        catch (Exception ex) { AppLog.Write("save activity column state failed: " + ex.Message); }
+    }
+
+    private void SetActivityCollapsed(bool collapsed)
+    {
+        _settings.ActivityCollapsed = collapsed;
+        ShowActivityButton.Visibility = collapsed ? Visibility.Visible : Visibility.Collapsed;
+        ActivityColumn.Visibility = !collapsed && Video.Visibility != Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>Narrow windows: a shorter search field and «Ajustes» as an icon; the quick bar compacts itself.</summary>
+    private void FitToolbar()
+    {
+        double w = ActualWidth;
+        SearchButton.Width = w >= 1180 ? 280 : 244;   // 244: «Buscar funciones» + Ctrl K still fit
+        SettingsLabel.Visibility = w >= 1040 ? Visibility.Visible : Visibility.Collapsed;
+        SettingsButton.ToolTip = w >= 1040 ? "Ajustes de la app" : "Ajustes";
     }
 
     // ---------- Ctrl+K palette and quick bar ----------
@@ -970,7 +1074,7 @@ public partial class MainWindow : Window
                     AppLinks.Open(PcClip.SettingsUri);
                     break;
                 case "settings":
-                    OpenSettings_Click(this, new RoutedEventArgs());
+                    OpenSettings();
                     break;
                 case "share-folder":
                     if (_share is null) SetStatus("Compartir archivos está desactivado", "#F59E0B");
@@ -1070,7 +1174,7 @@ public partial class MainWindow : Window
             _recordingSince = DateTime.UtcNow;
             RecordTime.Text = "REC 0:00";
             _recordTimer.Start();
-            LogActivity("\uE7C8", "Grabando", "", live: true);
+            LogActivity("\uE7C8", "Grabando", "La pantalla del iPhone", FeedTone.Alert);
             SetStatus("Grabando la pantalla", "#EF4444");
             return;
         }
@@ -1144,10 +1248,14 @@ public partial class MainWindow : Window
         double videoH = Math.Max(300, ActualHeight - TopBar.ActualHeight);
         double targetW = Math.Round(videoH * contentW / contentH);
         var work = SystemParameters.WorkArea;
-        if (targetW > work.Width) { targetW = work.Width; videoH = targetW * contentH / contentW; }
+        double room = work.Width - (Settings.IsOpen ? Settings.Width : 0);
+        if (targetW > room) { targetW = room; videoH = targetW * contentH / contentW; }
         MinWidth = 320;
         double cx = Left + Width / 2;
-        Width = targetW;
+        // the settings panel already has its column next to the video: keep it (else LayOutSettings adds it later)
+        double panel = SettingsSpace.Width.Value;
+        if (panel > 0) _widenedForSettings = panel;
+        Width = targetW + panel;
         Height = videoH + TopBar.ActualHeight;
         Left = Math.Clamp(cx - Width / 2, work.Left, work.Right - Width);
         Top = Math.Clamp(Top, work.Top, work.Bottom - Height);
@@ -1159,6 +1267,7 @@ public partial class MainWindow : Window
         if (_preFitBounds is not { } r || WindowState != WindowState.Normal) { _preFitBounds = null; return; }
         Left = r.X; Top = r.Y; Width = r.Width; Height = r.Height;
         _preFitBounds = null;
+        _widenedForSettings = 0;   // the pre-fit bounds are the size without the video and its settings column
     }
 
     // ---------- PIN ----------
@@ -1168,7 +1277,7 @@ public partial class MainWindow : Window
         PinText.Text = pin;
         PinOverlay.Visibility = Visibility.Visible;
         BringToFront();
-        LogActivity("\uE72E", "PIN solicitado", pin, live: true);
+        LogActivity("\uE72E", "PIN solicitado", pin, FeedTone.Alert);
         _pinTimer?.Stop();
         _pinTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(90) };
         _pinTimer.Tick += (_, _) => { _pinTimer!.Stop(); HidePin(); };
@@ -1188,7 +1297,7 @@ public partial class MainWindow : Window
         FullscreenButton.Visibility = Visibility.Visible;
         SetMirrorTools(true, canRecord: false);
         SetStatus($"Reproduciendo vídeo{(_client is null ? "" : " de " + _client.Name)}", "#3B82F6");
-        LogActivity("\uE714", "Reproduciendo vídeo", "calidad completa", live: true);
+        LogActivity("\uE714", "Reproduciendo vídeo", "Calidad completa", FeedTone.Live);
         FitWindowTo(16, 9);
         if (_settings.ShowOnMirror) BringToFront();
     }
@@ -1214,7 +1323,7 @@ public partial class MainWindow : Window
         if (u is null) return $"Tienes la última versión ({UpdateChecker.CurrentVersion.ToString(3)}).";
         bool firstSeen = _update?.Version != u.Version;
         _update = u;
-        if (firstSeen) LogActivity("\uE896", "Actualización disponible", u.Version, live: true);
+        if (firstSeen) LogActivity("\uE896", "Actualización disponible", u.Version, FeedTone.Alert);
 
         bool canAuto = UpdateChecker.IsInstalledCopy && u.SetupUrl is not null && u.SumsUrl is not null;
         if (!canAuto || !_settings.AutoInstallUpdates)
@@ -1236,7 +1345,7 @@ public partial class MainWindow : Window
             var progress = new Progress<double>(f => UpdateText.Text = $"Descargando {u.Version}… {f:P0}");
             _updateInstaller = await UpdateChecker.DownloadAsync(u, progress);
             ShowUpdateButton($"Actualizar a {u.Version}", "Reinicia AirPlayWin con la nueva versión (también se instala sola al volver a abrir la app)");
-            LogActivity("\uE896", $"Versión {u.Version} lista", "pulsa «Actualizar» o se instalará al reiniciar", live: true);
+            LogActivity("\uE896", $"Versión {u.Version} lista", "Pulsa «Actualizar» o se instalará al reiniciar", FeedTone.Alert);
             ((App)Application.Current).NotifySaved("Actualización lista",
                 $"AirPlayWin {u.Version} se instalará al reiniciar la app.", UpdateChecker.DownloadFolder);
         }
@@ -1282,19 +1391,12 @@ public partial class MainWindow : Window
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (Palette.IsOpen) return;   // the palette handles its own keys (Esc closes it, not full screen)
+        // Esc closes the settings panel; inside it the panel handles Esc itself (after an open list closes)
+        if (e.Key == Key.Escape && Settings.IsOpen && !Settings.IsKeyboardFocusWithin) { CloseSettings(); e.Handled = true; return; }
         if (e.Key == Key.F11 && _mirroring) { ToggleFullscreen(); e.Handled = true; }
         else if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control && _mirroring) { TakeScreenshot(); e.Handled = true; }
         else if (e.Key == Key.R && Keyboard.Modifiers == ModifierKeys.Control && RecordButton.Visibility == Visibility.Visible) { ToggleRecording(); e.Handled = true; }
         else if (e.Key == Key.Escape && _fullscreen) { ToggleFullscreen(); e.Handled = true; }
-    }
-
-    private void SaveNameButton_Click(object sender, RoutedEventArgs e)
-    {
-        string name = NameBox.Text.Trim();
-        if (name.Length == 0 || name == _settings.ReceiverName) return;
-        _settings.ReceiverName = name;
-        _settings.Save();
-        ((App)Application.Current).Restart();
     }
 
     protected override void OnClosing(CancelEventArgs e)

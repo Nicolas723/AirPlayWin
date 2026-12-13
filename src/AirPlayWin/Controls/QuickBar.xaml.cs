@@ -30,10 +30,23 @@ public partial class QuickBar : UserControl
     private bool _reading;
     private bool _dirty;   // a refresh was asked while a read was in flight: read again when it ends
 
+    /// <summary>Icon-only buttons: on while the full ones don't fit the width the bar gets.</summary>
+    public static readonly DependencyProperty CompactProperty =
+        DependencyProperty.Register(nameof(Compact), typeof(bool), typeof(QuickBar), new PropertyMetadata(false));
+    public bool Compact
+    {
+        get => (bool)GetValue(CompactProperty);
+        private set => SetValue(CompactProperty, value);
+    }
+
+    private double _fullWidth;   // width the full buttons need (measured the last time they were shown)
+
     public QuickBar()
     {
         InitializeComponent();
         Items.ItemsSource = _items;
+        Scroller.SizeChanged += (_, _) => FitWidth();
+        Strip.SizeChanged += (_, _) => FitWidth();
         _timer.Tick += (_, _) => Refresh();
         IsVisibleChanged += (_, _) =>
         {
@@ -52,8 +65,33 @@ public partial class QuickBar : UserControl
         if (wanted.Select(c => c.Id).SequenceEqual(_items.Select(i => i.Id))) return;
         _items.Clear();
         foreach (var c in wanted) _items.Add(new Item(c));
+        Compact = false;   // measure the new set at full size; FitWidth compacts it again if needed
         Render();
     }
+
+    /// <summary>Full buttons when they fit, icon-only when not (with hysteresis: the full width is remembered).</summary>
+    private void FitWidth()
+    {
+        double available = Scroller.ActualWidth;
+        if (available <= 0) return;
+        if (!Compact)
+        {
+            _fullWidth = Strip.ActualWidth;
+            if (_fullWidth > available + 0.5) Compact = true;
+        }
+        else if (_fullWidth <= available)
+        {
+            Compact = false;
+        }
+        UpdateMoreHint();
+    }
+
+    private void Scroller_ScrollChanged(object sender, ScrollChangedEventArgs e) => UpdateMoreHint();
+
+    /// <summary>The fade + chevron at the right edge while some buttons are scrolled out of sight.</summary>
+    private void UpdateMoreHint() =>
+        MoreHint.Visibility = Scroller.ScrollableWidth > 0.5 && Scroller.HorizontalOffset < Scroller.ScrollableWidth - 0.5
+            ? Visibility.Visible : Visibility.Collapsed;
 
     /// <summary>Reads the PC state off the UI thread and redraws. Safe to call often: a call during a read does not
     /// start a second one, it makes the running read repeat once so an action's new state is never missed.</summary>
@@ -116,7 +154,7 @@ public partial class QuickBar : UserControl
         public string Text { get; private set; } = "";
         public QuickTone Tone { get; private set; }
         public string AccessibleName => $"{command.Title}: {Text}";
-        public string ToolTip => $"{command.Subtitle} · {Text}";
+        public string ToolTip => $"{command.Title}: {Text} · {command.Subtitle}";
 
         public bool Busy { get; set; }
 

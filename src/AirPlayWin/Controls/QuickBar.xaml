@@ -3,10 +3,13 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:cmd="clr-namespace:AirPlayWin.Commands"
              Focusable="False">
-    <!-- buttons that don't fit scroll sideways (mouse wheel, or Tab brings the focused one into view) -->
+    <!-- When the full buttons don't fit, the bar turns compact (icon only; the glyph, tooltip and accessible name keep the
+         state). If even that doesn't fit, the rest scrolls sideways (mouse wheel, or Tab brings the focused one into view)
+         and a fade with a chevron at the right edge says there is more. -->
+    <Grid>
     <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Focusable="False"
-                  PreviewMouseWheel="Scroller_PreviewMouseWheel">
-        <StackPanel Orientation="Horizontal">
+                  PreviewMouseWheel="Scroller_PreviewMouseWheel" ScrollChanged="Scroller_ScrollChanged">
+        <StackPanel x:Name="Strip" Orientation="Horizontal">
             <ItemsControl x:Name="Items" Focusable="False" AutomationProperties.Name="Accesos rápidos">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
@@ -20,7 +23,7 @@
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock x:Name="glyph" Style="{StaticResource Icon}" Text="{Binding Glyph}" FontSize="18" Width="20"/>
                                 <!-- MinWidth: "Activado" -> "Silenciado" doesn't shift the bar -->
-                                <StackPanel Margin="10,0,0,0" VerticalAlignment="Center" MinWidth="64">
+                                <StackPanel x:Name="label" Margin="10,0,0,0" VerticalAlignment="Center" MinWidth="64">
                                     <TextBlock Text="{Binding Title}" FontSize="13.5" FontWeight="SemiBold" LineHeight="17"
                                                LineStackingStrategy="BlockLineHeight"/>
                                     <TextBlock x:Name="state" Text="{Binding Text}" FontSize="12" Foreground="{StaticResource Muted}" LineHeight="15"
@@ -39,6 +42,12 @@
                             <DataTrigger Binding="{Binding Tone}" Value="{x:Static cmd:QuickTone.Warning}">
                                 <Setter TargetName="state" Property="Foreground" Value="{StaticResource Amber}"/>
                             </DataTrigger>
+                            <DataTrigger Binding="{Binding Compact, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                                <Setter TargetName="label" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="btn" Property="Padding" Value="0"/>
+                                <Setter TargetName="btn" Property="Width" Value="48"/>
+                                <Setter TargetName="btn" Property="HorizontalContentAlignment" Value="Center"/>
+                            </DataTrigger>
                             <DataTrigger Binding="{Binding Tone}" Value="{x:Static cmd:QuickTone.On}">
                                 <Setter TargetName="btn" Property="BorderBrush" Value="{StaticResource StrokeStrong}"/>
                                 <Setter TargetName="state" Property="Foreground" Value="{StaticResource Fg}"/>
@@ -54,4 +63,10 @@
             </Button>
         </StackPanel>
     </ScrollViewer>
+    <Border x:Name="MoreHint" Width="44" HorizontalAlignment="Right" Background="{StaticResource QuickFade}" IsHitTestVisible="False"
+            Visibility="Collapsed">
+        <TextBlock Style="{StaticResource Icon}" Text="&#xE76C;" FontSize="12" Foreground="{StaticResource Fg}" HorizontalAlignment="Right"
+                   Margin="0,0,4,0"/>
+    </Border>
+    </Grid>
 </UserControl>

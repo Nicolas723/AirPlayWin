@@ -1,26 +1,59 @@
-﻿<Window x:Class="AirPlayWin.MainWindow"
+<Window x:Class="AirPlayWin.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:AirPlayWin.Controls"
         xmlns:local="clr-namespace:AirPlayWin"
-        Title="AirPlayWin" Width="1120" Height="830" MinWidth="920" MinHeight="700"
-        Background="#0A0A0A" WindowStartupLocation="CenterScreen" Icon="Assets/app.ico"
+        Title="AirPlayWin" Width="1200" Height="830" MinWidth="920" MinHeight="700"
+        Background="{StaticResource Bg}" WindowStartupLocation="CenterScreen" Icon="Assets/app.ico"
         PreviewKeyDown="Window_PreviewKeyDown" StateChanged="Window_StateChanged"
         Focusable="True" FocusVisualStyle="{x:Null}">
 
     <!-- custom title bar: the client area extends into the caption -->
     <WindowChrome.WindowChrome>
-        <WindowChrome CaptionHeight="48" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="8"
+        <WindowChrome CaptionHeight="44" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="8"
                       UseAeroCaptionButtons="False"/>
     </WindowChrome.WindowChrome>
 
     <Window.Resources>
-        <!-- breathing "ready" dot -->
+        <!-- breathing "online" dot (started in code, unless Windows animations are off) -->
         <Storyboard x:Key="Breathe" RepeatBehavior="Forever">
             <DoubleAnimation Storyboard.TargetName="PulseRing" Storyboard.TargetProperty="Opacity" From="0.6" To="0" Duration="0:0:1.6"/>
             <DoubleAnimation Storyboard.TargetName="PulseScale" Storyboard.TargetProperty="ScaleX" From="1" To="2.6" Duration="0:0:1.6"/>
             <DoubleAnimation Storyboard.TargetName="PulseScale" Storyboard.TargetProperty="ScaleY" From="1" To="2.6" Duration="0:0:1.6"/>
         </Storyboard>
+
+        <!-- «Actividad» rows: an event or a shared file, and day headings -->
+        <DataTemplate DataType="{x:Type local:FeedEntry}">
+            <Border x:Name="row" CornerRadius="12" Padding="8" MinHeight="52" Background="Transparent">
+                <DockPanel>
+                    <Border DockPanel.Dock="Left" Width="34" Height="34" CornerRadius="10" Background="{StaticResource Surface2}"
+                            Margin="0,0,12,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="glyph" Style="{StaticResource Icon}" Text="{Binding Glyph}" FontSize="15" Foreground="{StaticResource Muted}"/>
+                    </Border>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Time}" FontSize="12" Foreground="{StaticResource Muted}"
+                               VerticalAlignment="Top" Margin="8,2,0,0"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Title}" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="detail" Text="{Binding Detail}" FontSize="12" Foreground="{StaticResource Muted}"
+                                   TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Detail}" Value="">
+                    <Setter TargetName="detail" Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Tone}" Value="{x:Static local:FeedTone.Live}">
+                    <Setter TargetName="glyph" Property="Foreground" Value="{StaticResource GreenText}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Tone}" Value="{x:Static local:FeedTone.Alert}">
+                    <Setter TargetName="glyph" Property="Foreground" Value="{StaticResource Accent}"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type local:FeedDay}">
+            <TextBlock Text="{Binding Label}" Style="{StaticResource SectionTitle}" Margin="8,14,8,4"/>
+        </DataTemplate>
     </Window.Resources>
 
     <!-- Ctrl+K: search the PC functions (command palette) -->
@@ -31,12 +64,6 @@
         <KeyBinding Key="K" Modifiers="Control" Command="{x:Static local:MainWindow.OpenPaletteCommand}"/>
     </Window.InputBindings>
 
-    <Window.Triggers>
-        <EventTrigger RoutedEvent="Window.Loaded">
-            <BeginStoryboard Storyboard="{StaticResource Breathe}"/>
-        </EventTrigger>
-    </Window.Triggers>
-
     <Grid x:Name="RootGrid">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -44,25 +71,27 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- ===== title bar (custom, hidden in full screen) ===== -->
-        <Grid x:Name="TopBar" Grid.Row="0" Height="48" Background="#0A0A0A">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+        <!-- ===== title bar: logo + status, window controls (hidden in full screen) ===== -->
+        <Grid x:Name="TopBar" Grid.Row="0" Height="44" Background="{StaticResource Bg}">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
                 <Image Source="{StaticResource LogoImage}" Width="22" Height="22"/>
-                <TextBlock Text="AirPlayWin" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,0"/>
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource Stroke}" BorderThickness="1"
-                        CornerRadius="999" Padding="12,5" VerticalAlignment="Center" Margin="0,0,10,0">
-                    <StackPanel Orientation="Horizontal">
-                        <Ellipse x:Name="StatusDot" Width="7" Height="7" Fill="#737373" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                        <TextBlock x:Name="StatusText" Text="Iniciando…" FontSize="12" Foreground="{StaticResource Muted}"
-                                   VerticalAlignment="Center" MaxWidth="420" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="AirPlayWin" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,12,0"/>
+                <!-- status: the dot is green when online/connected, amber for warnings, red for errors and recording;
+                     the text always says it too -->
+                <Border x:Name="StatusPill" Background="{StaticResource Surface}" CornerRadius="13" Height="26" Padding="10,0,12,0"
+                        VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="{StaticResource StatusUnknown}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBlock x:Name="StatusText" Text="Iniciando…" FontSize="12.5" Foreground="{StaticResource Muted}"
+                                   VerticalAlignment="Center" MaxWidth="380" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
                 </Border>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button x:Name="UpdateButton" Style="{StaticResource CaptionButton}" Width="Auto" Padding="10,0" Visibility="Collapsed"
                         Click="UpdateButton_Click" AutomationProperties.Name="Actualización disponible">
-                    <Border BorderBrush="{StaticResource Accent}" BorderThickness="1" CornerRadius="999" Padding="10,3">
-                        <TextBlock x:Name="UpdateText" Text="Nueva versión" FontSize="11.5" Foreground="{StaticResource Accent}" FontWeight="SemiBold"/>
+                    <Border BorderBrush="{StaticResource AccentLine}" BorderThickness="1" CornerRadius="999" Padding="10,3">
+                        <TextBlock x:Name="UpdateText" Text="Nueva versión" FontSize="11.5" Foreground="{StaticResource AccentText}" FontWeight="SemiBold"/>
                     </Border>
                 </Button>
                 <Button x:Name="ScreenshotButton" Style="{StaticResource CaptionButton}" Click="ScreenshotButton_Click" Visibility="Collapsed"
@@ -76,7 +105,7 @@
                             <Ellipse Stroke="{StaticResource Accent}" StrokeThickness="2"/>
                             <Ellipse x:Name="RecordDot" Fill="{StaticResource Accent}" Margin="3" Opacity="0"/>
                         </Grid>
-                        <TextBlock x:Name="RecordTime" Text="" FontSize="12" FontFamily="Cascadia Mono, Consolas" Foreground="{StaticResource Accent}"
+                        <TextBlock x:Name="RecordTime" Text="" FontSize="12" FontFamily="Cascadia Mono, Consolas" Foreground="{StaticResource AccentText}"
                                    VerticalAlignment="Center" Margin="8,0,0,0" Visibility="Collapsed"/>
                     </StackPanel>
                 </Button>
@@ -84,12 +113,17 @@
                         ToolTip="Mantener siempre encima" AutomationProperties.Name="Mantener la ventana siempre encima">
                     <TextBlock x:Name="TopmostIcon" Style="{StaticResource Icon}" Text="&#xE718;" FontSize="13"/>
                 </Button>
-                <Button Style="{StaticResource CaptionButton}" Click="Help_Click" ToolTip="Ayuda y guías" AutomationProperties.Name="Ayuda">
-                    <TextBlock Style="{StaticResource Icon}" Text="&#xE897;" FontSize="14"/>
-                </Button>
                 <Button x:Name="FullscreenButton" Style="{StaticResource CaptionButton}" Click="FullscreenButton_Click"
                         Visibility="Collapsed" ToolTip="Pantalla completa (F11 · Esc para salir)" AutomationProperties.Name="Pantalla completa">
                     <TextBlock Style="{StaticResource Icon}" Text="&#xE740;" FontSize="13"/>
+                </Button>
+                <!-- while the video shows the tool bar is hidden: settings stay one click away here -->
+                <Button x:Name="SettingsCaptionButton" Style="{StaticResource CaptionButton}" Click="SettingsButton_Click"
+                        Visibility="Collapsed" ToolTip="Ajustes" AutomationProperties.Name="Ajustes">
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE713;" FontSize="14"/>
+                </Button>
+                <Button Style="{StaticResource CaptionButton}" Click="Help_Click" ToolTip="Ayuda y guías" AutomationProperties.Name="Ayuda">
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE897;" FontSize="14"/>
                 </Button>
                 <Rectangle Width="1" Height="18" Fill="{StaticResource Stroke}" VerticalAlignment="Center" Margin="4,0"/>
                 <Button Style="{StaticResource CaptionButton}" Click="Minimize_Click" ToolTip="Minimizar" AutomationProperties.Name="Minimizar">
@@ -105,11 +139,18 @@
             </StackPanel>
         </Grid>
 
-        <!-- ===== command bar: Ctrl+K search + configurable quick bar (hidden while the video shows) ===== -->
+        <!-- ===== tool bar: Ctrl+K search, configurable quick bar, settings (hidden while the video shows).
+             A Grid, not a DockPanel: Tab follows the visual order search → quick bar → activity → settings ===== -->
         <Border x:Name="CommandBar" Grid.Row="1" Background="{StaticResource Bg}" BorderBrush="{StaticResource Stroke}"
-                BorderThickness="0,0,0,1" Padding="16,0,8,12">
-            <DockPanel>
-                <Button x:Name="SearchButton" DockPanel.Dock="Left" Style="{StaticResource SearchFieldButton}" Width="244"
+                BorderThickness="0,0,0,1" Padding="16,8,16,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Button x:Name="SearchButton" Grid.Column="0" Style="{StaticResource SearchFieldButton}" Width="280" MinHeight="48"
                         Command="{x:Static local:MainWindow.OpenPaletteCommand}"
                         ToolTip="Buscar funciones del PC (Ctrl+K)" AutomationProperties.Name="Buscar funciones (Ctrl+K)">
                     <DockPanel>
@@ -118,394 +159,236 @@
                             <Border Style="{StaticResource Kbd}"><TextBlock Text="Ctrl" Style="{StaticResource KbdText}"/></Border>
                             <Border Style="{StaticResource Kbd}"><TextBlock Text="K" Style="{StaticResource KbdText}"/></Border>
                         </StackPanel>
-                        <TextBlock Text="Buscar funciones" FontSize="14" Foreground="{StaticResource Muted}" VerticalAlignment="Center"
-                                   TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="SearchLabel" Text="Buscar funciones" FontSize="14" Foreground="{StaticResource Muted}"
+                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                     </DockPanel>
                 </Button>
-                <Rectangle DockPanel.Dock="Left" Width="1" Height="32" Fill="{StaticResource Stroke}" Margin="12,0"/>
-                <controls:QuickBar x:Name="QuickBar" VerticalAlignment="Center"/>
-            </DockPanel>
-        </Border>
-
-        <!-- ===== mirrored video (native HWND) ===== -->
-        <controls:VideoHost x:Name="Video" Grid.Row="2" Visibility="Collapsed"/>
-
-        <!-- ===== idle dashboard ===== -->
-        <Grid x:Name="IdlePanel" Grid.Row="2" Margin="20,16,20,20">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="16"/>
-                <ColumnDefinition Width="370"/>
-            </Grid.ColumnDefinitions>
-
-            <Grid Grid.Column="0">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="16"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="16"/>
-                    <RowDefinition Height="*" MinHeight="110"/>
-                    <RowDefinition Height="16"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
-
-                <!-- hero strip -->
-                <Border Grid.Row="0" Style="{StaticResource Card}" Padding="22,18">
-                    <DockPanel>
-                        <Image DockPanel.Dock="Left" Source="{StaticResource LogoImage}" Width="68" Height="68" Margin="0,0,20,0"/>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="RECEPTOR AIRPLAY" Style="{StaticResource Overline}"/>
-                            <TextBlock x:Name="ReceiverNameText" Text="AirPlay-PC" FontSize="34" FontWeight="Bold"
-                                       FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,2,0,6" TextTrimming="CharacterEllipsis"/>
-                            <StackPanel Orientation="Horizontal">
-                                <Grid Width="8" Height="8" VerticalAlignment="Center" Margin="1,0,10,0">
-                                    <Ellipse x:Name="PulseRing" Fill="{StaticResource Accent}" RenderTransformOrigin="0.5,0.5">
-                                        <Ellipse.RenderTransform>
-                                            <ScaleTransform x:Name="PulseScale"/>
-                                        </Ellipse.RenderTransform>
-                                    </Ellipse>
-                                    <Ellipse Fill="{StaticResource Accent}"/>
-                                </Grid>
-                                <TextBlock x:Name="IdleHint" Text="En línea · listo para recibir" Foreground="{StaticResource Muted}" FontSize="14"/>
-                            </StackPanel>
-                        </StackPanel>
-                    </DockPanel>
-                </Border>
-
-                <!-- how-to cards, side by side -->
-                <Grid Grid.Row="2">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="16"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-
-                    <Border Grid.Column="0" Style="{StaticResource Card}" Padding="20,18">
-                        <DockPanel LastChildFill="True">
-                            <DockPanel DockPanel.Dock="Top">
-                                <Border DockPanel.Dock="Left" Width="42" Height="42" CornerRadius="11" Background="{StaticResource Surface2}"
-                                        BorderBrush="{StaticResource Stroke}" BorderThickness="1" Margin="0,0,14,0" VerticalAlignment="Top">
-                                    <TextBlock Style="{StaticResource Icon}" Text="&#xEC15;" FontSize="19"/>
-                                </Border>
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="Duplicar pantalla" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,2"/>
-                                    <TextBlock Text="Ve la pantalla del iPhone o iPad en este PC." Foreground="{StaticResource Muted}" FontSize="12.5" TextWrapping="Wrap"/>
-                                </StackPanel>
-                            </DockPanel>
-                            <StackPanel Margin="0,16,0,0">
-                                <DockPanel Margin="0,0,0,12">
-                                    <Border Style="{StaticResource StepNumber}"><TextBlock Text="1" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                    <TextBlock Style="{StaticResource StepText}" Text="Abre el Centro de control"/>
-                                </DockPanel>
-                                <DockPanel Margin="0,0,0,12">
-                                    <Border Style="{StaticResource StepNumber}"><TextBlock Text="2" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                    <TextBlock Style="{StaticResource StepText}" Text="Toca «Duplicar pantalla»"/>
-                                </DockPanel>
-                                <DockPanel>
-                                    <Border Style="{StaticResource StepNumber}"><TextBlock Text="3" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                    <TextBlock Style="{StaticResource StepText}">
-                                        <Run Text="Elige "/><Run x:Name="HintName1" Text="AirPlay-PC" Foreground="{StaticResource Fg}" FontWeight="SemiBold"/>
-                                    </TextBlock>
-                                </DockPanel>
-                            </StackPanel>
-                        </DockPanel>
-                    </Border>
-
-                    <Border Grid.Column="2" Style="{StaticResource Card}" Padding="20,18">
-                        <DockPanel LastChildFill="True">
-                            <DockPanel DockPanel.Dock="Top">
-                                <Border DockPanel.Dock="Left" Width="42" Height="42" CornerRadius="11" Background="{StaticResource Surface2}"
-                                        BorderBrush="{StaticResource Stroke}" BorderThickness="1" Margin="0,0,14,0" VerticalAlignment="Top">
-                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE8D6;" FontSize="19"/>
-                                </Border>
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="Música y audio" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,2"/>
-                                    <TextBlock Text="Escucha Música, Spotify o YouTube por los altavoces del PC." Foreground="{StaticResource Muted}" FontSize="12.5" TextWrapping="Wrap"/>
-                                </StackPanel>
-                            </DockPanel>
-                            <StackPanel Margin="0,16,0,0">
-                                <DockPanel Margin="0,0,0,12">
-                                    <Border Style="{StaticResource StepNumber}"><TextBlock Text="1" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                    <TextBlock Style="{StaticResource StepText}" Text="Reproduce algo en tu app de música"/>
-                                </DockPanel>
-                                <DockPanel Margin="0,0,0,12">
-                                    <Border Style="{StaticResource StepNumber}"><TextBlock Text="2" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                    <TextBlock Style="{StaticResource StepText}" Text="Toca el icono de AirPlay"/>
-                                </DockPanel>
-                                <DockPanel>
-                                    <Border Style="{StaticResource StepNumber}"><TextBlock Text="3" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                    <TextBlock Style="{StaticResource StepText}">
-                                        <Run Text="Elige "/><Run x:Name="HintName2" Text="AirPlay-PC" Foreground="{StaticResource Fg}" FontWeight="SemiBold"/>
-                                    </TextBlock>
-                                </DockPanel>
-                            </StackPanel>
-                        </DockPanel>
-                    </Border>
-                </Grid>
-
-                <!-- activity log: fills the remaining height -->
-                <Border Grid.Row="4" Style="{StaticResource Card}" Padding="22,18,14,14">
-                    <DockPanel>
-                        <DockPanel DockPanel.Dock="Top" Margin="0,0,8,10">
-                            <TextBlock DockPanel.Dock="Right" x:Name="ActivityCount" Text="" Style="{StaticResource Overline}" VerticalAlignment="Center"/>
-                            <TextBlock Text="ACTIVIDAD RECIENTE" Style="{StaticResource Overline}"/>
-                        </DockPanel>
-                        <Grid>
-                            <TextBlock x:Name="NoActivityText" Text="Aquí verás las conexiones, la música que suena y los archivos que lleguen."
-                                       Foreground="{StaticResource Subtle}" FontSize="13" TextWrapping="Wrap"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" Margin="0,0,8,0"/>
-                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-                                <ItemsControl x:Name="ActivityList" Margin="0,0,6,0">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <DockPanel Margin="0,3">
-                                                <Border DockPanel.Dock="Left" Width="28" Height="28" CornerRadius="8" Background="#1C1C1C" Margin="0,0,12,0">
-                                                    <TextBlock Text="{Binding Glyph}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12"
-                                                               Foreground="{Binding GlyphBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                </Border>
-                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Time}" Foreground="#737373" FontSize="12"
-                                                           VerticalAlignment="Center" Margin="10,0,0,0" FontFamily="Cascadia Mono, Consolas"/>
-                                                <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontSize="13">
-                                                    <Run Text="{Binding Title, Mode=OneWay}" Foreground="#FAFAFA"/><Run Text="{Binding Detail, Mode=OneWay}" Foreground="#A3A3A3"/>
-                                                </TextBlock>
-                                            </DockPanel>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </ScrollViewer>
-                        </Grid>
-                    </DockPanel>
-                </Border>
-
-                <!-- settings -->
-                <Border Grid.Row="6" Style="{StaticResource Card}" Padding="22,18">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="28"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0">
-                            <Label Target="{Binding ElementName=NameBox}" Padding="0" Margin="0,0,0,8">
-                                <TextBlock Text="Nombre del receptor" FontWeight="SemiBold" FontSize="13"/>
-                            </Label>
-                            <DockPanel>
-                                <Button DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Content="Guardar y reiniciar"
-                                        Click="SaveNameButton_Click" Margin="10,0,0,0"/>
-                                <TextBox x:Name="NameBox" Style="{StaticResource Field}" MaxLength="40" AutomationProperties.Name="Nombre del receptor"/>
-                            </DockPanel>
-                            <TextBlock Text="Es el nombre que verás en el iPhone. Misma red Wi-Fi que este PC." Foreground="{StaticResource Subtle}"
-                                       FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <Rectangle Grid.Column="1" Width="1" Fill="{StaticResource Stroke}" HorizontalAlignment="Center"/>
-                        <StackPanel Grid.Column="2" VerticalAlignment="Center" MinWidth="200">
-                            <Button Style="{StaticResource FlatButton}" Click="OpenSettings_Click" HorizontalAlignment="Stretch">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE713;" FontSize="14" Margin="0,0,10,0"/>
-                                    <TextBlock Text="Más ajustes…" FontSize="13" FontWeight="SemiBold"/>
-                                </StackPanel>
-                            </Button>
-                            <TextBlock x:Name="SettingsSummary" Text="" FontSize="12" Foreground="{StaticResource Subtle}" Margin="2,10,0,0"
-                                       TextWrapping="Wrap" MaxWidth="220"/>
-                            <StackPanel Visibility="Collapsed">
-                            <CheckBox x:Name="ShowOnMirrorToggle" Style="{StaticResource Toggle}" Click="SettingsToggle_Click" Margin="0,0,0,14">
-                                <StackPanel>
-                                    <TextBlock Text="Mostrar al duplicar" FontSize="13" FontWeight="SemiBold"/>
-                                    <TextBlock Text="Trae la ventana al frente" FontSize="12" Foreground="{StaticResource Subtle}"/>
-                                </StackPanel>
-                            </CheckBox>
-                            <CheckBox x:Name="StartMinimizedToggle" Style="{StaticResource Toggle}" Click="SettingsToggle_Click">
-                                <StackPanel>
-                                    <TextBlock Text="Iniciar minimizado" FontSize="13" FontWeight="SemiBold"/>
-                                    <TextBlock Text="Arranca en la bandeja" FontSize="12" Foreground="{StaticResource Subtle}"/>
-                                </StackPanel>
-                            </CheckBox>
-                            </StackPanel>
-                        </StackPanel>
-                    </Grid>
-                </Border>
-            </Grid>
-
-            <!-- ===== file sharing (full height, drop target) ===== -->
-            <Border x:Name="ShareCard" Grid.Column="2" Style="{StaticResource Card}" Padding="22,20"
-                    AllowDrop="True" Drop="ShareCard_Drop" DragOver="ShareCard_DragOver" DragLeave="ShareCard_DragLeave" BorderThickness="1.5">
-                <DockPanel LastChildFill="True">
-                    <StackPanel DockPanel.Dock="Top">
-                        <DockPanel>
-                            <Border DockPanel.Dock="Left" Width="36" Height="36" CornerRadius="10" Background="{StaticResource Surface2}"
-                                    BorderBrush="{StaticResource Stroke}" BorderThickness="1" Margin="0,0,12,0">
-                                <TextBlock Style="{StaticResource Icon}" Text="&#xE8B7;" FontSize="16"/>
-                            </Border>
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Compartir archivos" FontSize="16" FontWeight="SemiBold"/>
-                                <TextBlock Text="Escanéalo una vez y añádelo a tu iPhone" FontSize="12.5" Foreground="{StaticResource Muted}"/>
-                            </StackPanel>
-                        </DockPanel>
-                        <Border Background="White" CornerRadius="14" Padding="12" HorizontalAlignment="Center" Margin="0,18,0,0">
-                            <Image x:Name="QrImage" Width="184" Height="184" RenderOptions.BitmapScalingMode="NearestNeighbor"
-                                   AutomationProperties.Name="Código QR para abrir la página de archivos"/>
-                        </Border>
-                        <Border Background="{StaticResource Surface2}" CornerRadius="8" Margin="0,14,0,0" Padding="12,2,4,2">
-                            <DockPanel>
-                                <Button DockPanel.Dock="Right" Style="{StaticResource GhostIconButton}" Click="CopyShareUrl_Click"
-                                        ToolTip="Copiar enlace" AutomationProperties.Name="Copiar enlace">
-                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE8C8;" FontSize="14"/>
-                                </Button>
-                                <TextBlock x:Name="ShareUrlText" Text="Iniciando…" Foreground="{StaticResource Muted}" FontSize="12.5"
-                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontFamily="Cascadia Mono, Consolas"/>
-                            </DockPanel>
-                        </Border>
-                        <!-- 6-digit code to pair another iPhone from the home-screen app -->
-                        <Border Background="{StaticResource Surface2}" CornerRadius="8" Margin="0,8,0,0" Padding="12,8"
-                                ToolTip="Desde la app del iPhone, toca este PC en «Enviar a» y escribe el código">
-                            <DockPanel>
-                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock x:Name="PairCodeText" Text="––– –––" FontSize="18" FontWeight="Bold"
-                                               FontFamily="Cascadia Mono, Consolas" VerticalAlignment="Center"/>
-                                    <TextBlock x:Name="PairCountdown" Text="" FontSize="11.5" Foreground="{StaticResource Subtle}"
-                                               VerticalAlignment="Center" Margin="10,0,0,0" FontFamily="Cascadia Mono, Consolas"/>
-                                </StackPanel>
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="Código de vinculación" FontSize="12.5" FontWeight="SemiBold"/>
-                                    <TextBlock Text="Para vincular desde la app" FontSize="11.5" Foreground="{StaticResource Subtle}"/>
-                                </StackPanel>
-                            </DockPanel>
-                        </Border>
-                    </StackPanel>
-
-                    <StackPanel DockPanel.Dock="Bottom">
-                        <Grid Margin="0,14,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="10"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <Button Grid.Column="0" Style="{StaticResource FlatButton}" Click="OpenShareFolder_Click">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE838;" FontSize="13" Margin="0,0,8,0"/>
-                                    <TextBlock Text="Abrir carpeta" FontSize="13" FontWeight="SemiBold"/>
-                                </StackPanel>
-                            </Button>
-                            <Button Grid.Column="2" Style="{StaticResource PrimaryButton}" Click="AddShareFiles_Click">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE710;" FontSize="13" Margin="0,0,8,0" Foreground="#0A0A0A"/>
-                                    <TextBlock Text="Añadir" FontSize="13" FontWeight="SemiBold" Foreground="#0A0A0A"/>
-                                </StackPanel>
-                            </Button>
-                        </Grid>
-                        <TextBlock x:Name="DropHint" Text="o arrastra archivos aquí para pasarlos al iPhone" Foreground="{StaticResource Subtle}"
-                                   FontSize="12" HorizontalAlignment="Center" Margin="0,10,0,0"/>
-                    </StackPanel>
-
-                    <!-- recent files: takes the remaining height -->
-                    <DockPanel Margin="0,18,0,0">
-                        <TextBlock DockPanel.Dock="Top" Text="RECIENTES" Style="{StaticResource Overline}" Margin="0,0,0,8"/>
-                        <Grid>
-                            <TextBlock x:Name="NoFilesText" Text="Aún no hay archivos.&#x0a;Lo que envíes desde el iPhone aparecerá aquí."
-                                       Foreground="{StaticResource Subtle}" FontSize="13" TextAlignment="Center" HorizontalAlignment="Center"
-                                       VerticalAlignment="Center" TextWrapping="Wrap"/>
-                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-                                <ItemsControl x:Name="RecentFiles" Margin="0,0,4,0">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <DockPanel Margin="0,4">
-                                                <Border DockPanel.Dock="Left" Width="30" Height="30" CornerRadius="8" Background="#1C1C1C" Margin="0,0,10,0">
-                                                    <TextBlock Text="{Binding Glyph}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"
-                                                               Foreground="#A3A3A3" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                </Border>
-                                                <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" Foreground="#737373" FontSize="12"
-                                                           VerticalAlignment="Center" Margin="8,0,0,0"/>
-                                                <TextBlock Text="{Binding Name}" FontSize="13" Foreground="#FAFAFA" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                                            </DockPanel>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </ScrollViewer>
-                        </Grid>
-                    </DockPanel>
-                </DockPanel>
-            </Border>
-        </Grid>
-
-        <!-- ===== audio-only panel ===== -->
-        <Grid x:Name="AudioPanel" Grid.Row="2" Visibility="Collapsed" ClipToBounds="True">
-            <Image x:Name="CoverBackdrop" Stretch="UniformToFill" Opacity="0.35" Margin="-80">
-                <Image.Effect>
-                    <BlurEffect Radius="90" KernelType="Gaussian" RenderingBias="Performance"/>
-                </Image.Effect>
-            </Image>
-            <Rectangle IsHitTestVisible="False">
-                <Rectangle.Fill>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                        <GradientStop Color="#550A0A0A" Offset="0"/>
-                        <GradientStop Color="#EE0A0A0A" Offset="1"/>
-                    </LinearGradientBrush>
-                </Rectangle.Fill>
-            </Rectangle>
-
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="400">
-                <Border Width="260" Height="260" CornerRadius="16" Background="{StaticResource Surface2}" HorizontalAlignment="Center">
-                    <Border.Effect>
-                        <DropShadowEffect BlurRadius="50" ShadowDepth="14" Direction="270" Opacity="0.6" Color="Black"/>
-                    </Border.Effect>
-                    <Grid>
-                        <TextBlock x:Name="CoverFallback" Style="{StaticResource Icon}" Text="&#xE8D6;" FontSize="80" Foreground="{StaticResource Subtle}"/>
-                        <Border CornerRadius="16">
-                            <Border.Background>
-                                <ImageBrush x:Name="CoverBrush" Stretch="UniformToFill"/>
-                            </Border.Background>
-                        </Border>
-                    </Grid>
-                </Border>
-                <TextBlock x:Name="TrackTitle" Text="Reproduciendo audio" FontSize="26" FontWeight="Bold"
-                           FontFamily="Segoe UI Variable Display, Segoe UI"
-                           HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,28,0,4"/>
-                <TextBlock x:Name="TrackArtist" Text="" FontSize="16" Foreground="{StaticResource Fg}" Opacity="0.75"
-                           HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
-                <TextBlock x:Name="TrackAlbum" Text="" FontSize="13.5" Foreground="{StaticResource Muted}"
-                           HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,2,0,0"/>
-
-                <!-- progress (read-only: iOS rejects seek requests) -->
-                <Grid x:Name="ProgressRow" Margin="0,24,0,0" Visibility="Collapsed">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                    </Grid.RowDefinitions>
-                    <ProgressBar x:Name="TrackProgress" Grid.Row="0" Height="4" Minimum="0" Maximum="1" Value="0"
-                                 Foreground="{StaticResource Fg}" Background="#33FFFFFF" BorderThickness="0"/>
-                    <TextBlock x:Name="PositionText" Grid.Row="1" Text="0:00" FontSize="12" Foreground="{StaticResource Muted}"
-                               HorizontalAlignment="Left" Margin="0,6,0,0"/>
-                    <TextBlock x:Name="DurationText" Grid.Row="1" Text="0:00" FontSize="12" Foreground="{StaticResource Muted}"
-                               HorizontalAlignment="Right" Margin="0,6,0,0"/>
-                </Grid>
-
-                <!-- remote control (DACP) -->
-                <StackPanel x:Name="RemoteButtons" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0"
-                            IsEnabled="False" Opacity="0.4">
-                    <Button Style="{StaticResource RoundButton}" Click="PrevButton_Click" ToolTip="Anterior"
-                            AutomationProperties.Name="Anterior" Background="Transparent">
-                        <TextBlock Style="{StaticResource Icon}" Text="&#xE892;" FontSize="20"/>
+                <Rectangle Grid.Column="1" Width="1" Height="32" Fill="{StaticResource Stroke}" Margin="12,0"/>
+                <controls:QuickBar x:Name="QuickBar" Grid.Column="2" VerticalAlignment="Center"/>
+                <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="12,0,0,0">
+                    <Button x:Name="ShowActivityButton" Style="{StaticResource ToolbarButton}" Click="ToggleActivity_Click" Visibility="Collapsed"
+                            Padding="0" Width="48" Margin="0,0,8,0"
+                            ToolTip="Mostrar la actividad" AutomationProperties.Name="Mostrar la columna de actividad">
+                        <TextBlock Style="{StaticResource Icon}" Text="&#xE8A0;" FontSize="16"/>
                     </Button>
-                    <Button Style="{StaticResource RoundButton}" Click="PlayPauseButton_Click" ToolTip="Reproducir / pausar"
-                            AutomationProperties.Name="Reproducir o pausar" Width="64" Height="64" Margin="22,0" Background="White">
-                        <TextBlock x:Name="PlayPauseIcon" Style="{StaticResource Icon}" Text="&#xE769;" FontSize="24" Foreground="#0A0A0A"/>
-                    </Button>
-                    <Button Style="{StaticResource RoundButton}" Click="NextButton_Click" ToolTip="Siguiente"
-                            AutomationProperties.Name="Siguiente" Background="Transparent">
-                        <TextBlock Style="{StaticResource Icon}" Text="&#xE893;" FontSize="20"/>
+                    <Button x:Name="SettingsButton" Style="{StaticResource ToolbarButton}" Click="SettingsButton_Click"
+                            ToolTip="Ajustes de la app" AutomationProperties.Name="Ajustes">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE713;" FontSize="16"/>
+                            <TextBlock x:Name="SettingsLabel" Text="Ajustes" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                        </StackPanel>
                     </Button>
                 </StackPanel>
+            </Grid>
+        </Border>
 
-                <!-- receiver volume -->
-                <DockPanel Margin="40,22,40,0">
-                    <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" Text="&#xE993;" FontSize="14" Foreground="{StaticResource Muted}" Margin="0,0,12,0"/>
-                    <TextBlock DockPanel.Dock="Right" Style="{StaticResource Icon}" Text="&#xE995;" FontSize="14" Foreground="{StaticResource Muted}" Margin="12,0,0,0"/>
-                    <Slider x:Name="VolumeBar" Minimum="0" Maximum="1" Value="1" SmallChange="0.05" LargeChange="0.1"
-                            Style="{StaticResource SeekSlider}" IsMoveToPointEnabled="True" VerticalAlignment="Center"
-                            ToolTip="Volumen en este PC" AutomationProperties.Name="Volumen en este PC"
-                            ValueChanged="VolumeBar_ValueChanged"/>
+        <!-- ===== body: main zone | «Actividad» | room for the settings panel while the video shows ===== -->
+        <Grid x:Name="BodyGrid" Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition x:Name="SettingsSpace" Width="0"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- mirrored video (native HWND: nothing WPF may be drawn over it) -->
+            <controls:VideoHost x:Name="Video" Grid.Column="0" Visibility="Collapsed"/>
+
+            <!-- idle: receiver name, how to connect, QR + code for the phone; also a drop target -->
+            <ScrollViewer x:Name="IdlePanel" Grid.Column="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                          Focusable="False" AllowDrop="True" Drop="ShareDrop_Drop" DragOver="ShareDrop_DragOver" DragLeave="ShareDrop_DragLeave"
+                          Background="Transparent">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="32,28">
+                    <Border Width="72" Height="72" CornerRadius="22" Background="{StaticResource Surface2}" HorizontalAlignment="Center" Margin="0,0,0,20">
+                        <TextBlock Style="{StaticResource Icon}" Text="&#xE7F4;" FontSize="32" Foreground="{StaticResource Muted}"/>
+                    </Border>
+                    <TextBlock x:Name="ReceiverNameText" Text="AirPlay-PC" FontSize="30" FontWeight="Bold" HorizontalAlignment="Center"
+                               FontFamily="Segoe UI Variable Display, Segoe UI" TextTrimming="CharacterEllipsis" MaxWidth="560"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,8,0,0">
+                        <Grid Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,10,0">
+                            <Ellipse x:Name="PulseRing" Fill="{StaticResource Green}" RenderTransformOrigin="0.5,0.5" Opacity="0">
+                                <Ellipse.RenderTransform>
+                                    <ScaleTransform x:Name="PulseScale"/>
+                                </Ellipse.RenderTransform>
+                            </Ellipse>
+                            <Ellipse Fill="{StaticResource Green}"/>
+                        </Grid>
+                        <TextBlock x:Name="IdleHint" Text="En línea · esperando AirPlay" Foreground="{StaticResource GreenText}" FontSize="14" FontWeight="SemiBold"/>
+                    </StackPanel>
+                    <TextBlock FontSize="15" Foreground="{StaticResource Muted}" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="520"
+                               LineHeight="22" Margin="0,14,0,28" HorizontalAlignment="Center">
+                        <Run Text="En el iPhone, abre "/><Run Text="Duplicar pantalla" Foreground="{StaticResource Fg}" FontWeight="SemiBold"/><Run Text=" y elige «"/><Run x:Name="HintName" Text="AirPlay-PC" Foreground="{StaticResource Fg}" FontWeight="SemiBold"/><Run Text="». La música y los vídeos también llegan aquí."/>
+                    </TextBlock>
+
+                    <!-- pair the phone: QR + 6-digit code + address -->
+                    <Border x:Name="PairCard" Background="{StaticResource Surface}" BorderBrush="{StaticResource Stroke}" BorderThickness="1"
+                            CornerRadius="22" Padding="20,20,28,20" HorizontalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Background="{StaticResource Fg}" CornerRadius="12" Padding="10" VerticalAlignment="Center">
+                                <Image x:Name="QrImage" Width="148" Height="148" RenderOptions.BitmapScalingMode="NearestNeighbor"
+                                       AutomationProperties.Name="Código QR para abrir la app en el móvil"/>
+                            </Border>
+                            <StackPanel Width="300" Margin="24,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="Usa el móvil como mando" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                <TextBlock Text="Escanea el código con la cámara del móvil: abre la app ya vinculada a este PC."
+                                           FontSize="14" Foreground="{StaticResource Muted}" TextWrapping="Wrap" LineHeight="20" Margin="0,0,0,14"/>
+                                <StackPanel x:Name="PairDigits" Orientation="Horizontal" Margin="0,0,0,6"
+                                            AutomationProperties.Name="Código para vincular desde la app"/>
+                                <TextBlock x:Name="PairHint" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,0,0,12" TextWrapping="Wrap"
+                                           ToolTip="Desde la app del iPhone, toca este PC en «Enviar a» y escribe el código">
+                                    <Run Text="Código para vincular desde la app"/><Run x:Name="PairCountdown" Text=""/>
+                                </TextBlock>
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostIconButton}" Width="40" Height="40" Click="CopyShareUrl_Click"
+                                            ToolTip="Copiar enlace" AutomationProperties.Name="Copiar enlace" Margin="6,0,0,0">
+                                        <TextBlock Style="{StaticResource Icon}" Text="&#xE8C8;" FontSize="14"/>
+                                    </Button>
+                                    <TextBlock VerticalAlignment="Center" FontSize="13" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis">
+                                        <Run Text="O abre "/><Run x:Name="ShareUrlText" Text="Iniciando…" Foreground="{StaticResource Fg}" FontWeight="SemiBold"/>
+                                    </TextBlock>
+                                </DockPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- «Actividad»: events and shared files in one list, newest first; collapsible; drop files here -->
+            <Border x:Name="ActivityColumn" Grid.Column="1" Width="320" Background="{StaticResource Surface}"
+                    BorderBrush="{StaticResource Stroke}" BorderThickness="1,0,0,0"
+                    AllowDrop="True" Drop="ShareDrop_Drop" DragOver="ShareDrop_DragOver" DragLeave="ShareDrop_DragLeave">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="20,4,8,0" MinHeight="56">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Click="ToggleActivity_Click"
+                                ToolTip="Plegar la actividad" AutomationProperties.Name="Plegar la columna de actividad">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE89F;" FontSize="16"/>
+                        </Button>
+                        <TextBlock Text="ACTIVIDAD" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/>
+                    </DockPanel>
+
+                    <Border x:Name="ShareFooter" DockPanel.Dock="Bottom" BorderBrush="{StaticResource Stroke}" BorderThickness="0,1,0,0" Padding="16,12,16,12">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Button Grid.Column="0" Style="{StaticResource FlatButton}" Click="OpenShareFolder_Click" MinHeight="44" Padding="10,0"
+                                        ToolTip="Abrir la carpeta compartida con el iPhone" AutomationProperties.Name="Abrir carpeta">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Style="{StaticResource Icon}" Text="&#xE838;" FontSize="14" Margin="0,0,8,0"/>
+                                        <TextBlock Text="Abrir carpeta" FontSize="13" FontWeight="SemiBold"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Grid.Column="2" Style="{StaticResource PrimaryButton}" Click="AddShareFiles_Click" MinHeight="44" Padding="10,0"
+                                        ToolTip="Elegir archivos para pasarlos al iPhone" AutomationProperties.Name="Añadir archivos">
+                                    <StackPanel Orientation="Horizontal">
+                                        <!-- explicit: the app-wide TextBlock style would paint it white on the white button -->
+                                        <TextBlock Style="{StaticResource Icon}" Text="&#xE710;" FontSize="13" Margin="0,0,8,0" Foreground="{StaticResource Bg}"/>
+                                        <TextBlock Text="Añadir archivos" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Bg}"/>
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                            <TextBlock x:Name="DropHint" Text="o arrastra archivos aquí para pasarlos al iPhone" Style="{StaticResource Hint}"
+                                       HorizontalAlignment="Center" TextAlignment="Center" Margin="0,8,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Grid>
+                        <TextBlock x:Name="NoActivityText" Text="Aquí verás las conexiones, la música que suena y los archivos que lleguen o envíes."
+                                   Style="{StaticResource Hint}" FontSize="13" TextAlignment="Center"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24,0"/>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                            <ItemsControl x:Name="FeedList" Margin="12,0,8,8" Focusable="False" AutomationProperties.Name="Actividad"/>
+                        </ScrollViewer>
+                    </Grid>
                 </DockPanel>
-            </StackPanel>
+            </Border>
+
+            <!-- ===== audio-only panel ===== -->
+            <Grid x:Name="AudioPanel" Grid.Column="0" Visibility="Collapsed" ClipToBounds="True">
+                <Image x:Name="CoverBackdrop" Stretch="UniformToFill" Opacity="0.35" Margin="-80">
+                    <Image.Effect>
+                        <BlurEffect Radius="90" KernelType="Gaussian" RenderingBias="Performance"/>
+                    </Image.Effect>
+                </Image>
+                <Rectangle IsHitTestVisible="False">
+                    <Rectangle.Fill>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#550A0A0A" Offset="0"/>
+                            <GradientStop Color="#EE0A0A0A" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Rectangle.Fill>
+                </Rectangle>
+
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="400">
+                    <Border Width="260" Height="260" CornerRadius="16" Background="{StaticResource Surface2}" HorizontalAlignment="Center">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="50" ShadowDepth="14" Direction="270" Opacity="0.6" Color="Black"/>
+                        </Border.Effect>
+                        <Grid>
+                            <TextBlock x:Name="CoverFallback" Style="{StaticResource Icon}" Text="&#xE8D6;" FontSize="80" Foreground="{StaticResource Subtle}"/>
+                            <Border CornerRadius="16">
+                                <Border.Background>
+                                    <ImageBrush x:Name="CoverBrush" Stretch="UniformToFill"/>
+                                </Border.Background>
+                            </Border>
+                        </Grid>
+                    </Border>
+                    <TextBlock x:Name="TrackTitle" Text="Reproduciendo audio" FontSize="26" FontWeight="Bold"
+                               FontFamily="Segoe UI Variable Display, Segoe UI"
+                               HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,28,0,4"/>
+                    <TextBlock x:Name="TrackArtist" Text="" FontSize="16" Foreground="{StaticResource Fg}" Opacity="0.75"
+                               HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="TrackAlbum" Text="" FontSize="13.5" Foreground="{StaticResource Muted}"
+                               HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,2,0,0"/>
+
+                    <!-- progress (read-only: iOS rejects seek requests) -->
+                    <Grid x:Name="ProgressRow" Margin="0,24,0,0" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <ProgressBar x:Name="TrackProgress" Grid.Row="0" Height="4" Minimum="0" Maximum="1" Value="0"
+                                     Foreground="{StaticResource Fg}" Background="#33FFFFFF" BorderThickness="0"/>
+                        <TextBlock x:Name="PositionText" Grid.Row="1" Text="0:00" FontSize="12" Foreground="{StaticResource Muted}"
+                                   HorizontalAlignment="Left" Margin="0,6,0,0"/>
+                        <TextBlock x:Name="DurationText" Grid.Row="1" Text="0:00" FontSize="12" Foreground="{StaticResource Muted}"
+                                   HorizontalAlignment="Right" Margin="0,6,0,0"/>
+                    </Grid>
+
+                    <!-- remote control (DACP) -->
+                    <StackPanel x:Name="RemoteButtons" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0"
+                                IsEnabled="False" Opacity="0.4">
+                        <Button Style="{StaticResource RoundButton}" Click="PrevButton_Click" ToolTip="Anterior"
+                                AutomationProperties.Name="Anterior" Background="Transparent">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE892;" FontSize="20"/>
+                        </Button>
+                        <Button Style="{StaticResource RoundButton}" Click="PlayPauseButton_Click" ToolTip="Reproducir / pausar"
+                                AutomationProperties.Name="Reproducir o pausar" Width="64" Height="64" Margin="22,0" Background="White">
+                            <TextBlock x:Name="PlayPauseIcon" Style="{StaticResource Icon}" Text="&#xE769;" FontSize="24" Foreground="#0A0A0A"/>
+                        </Button>
+                        <Button Style="{StaticResource RoundButton}" Click="NextButton_Click" ToolTip="Siguiente"
+                                AutomationProperties.Name="Siguiente" Background="Transparent">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE893;" FontSize="20"/>
+                        </Button>
+                    </StackPanel>
+
+                    <!-- receiver volume -->
+                    <DockPanel Margin="40,22,40,0">
+                        <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" Text="&#xE993;" FontSize="14" Foreground="{StaticResource Muted}" Margin="0,0,12,0"/>
+                        <TextBlock DockPanel.Dock="Right" Style="{StaticResource Icon}" Text="&#xE995;" FontSize="14" Foreground="{StaticResource Muted}" Margin="12,0,0,0"/>
+                        <Slider x:Name="VolumeBar" Minimum="0" Maximum="1" Value="1" SmallChange="0.05" LargeChange="0.1"
+                                Style="{StaticResource SeekSlider}" IsMoveToPointEnabled="True" VerticalAlignment="Center"
+                                ToolTip="Volumen en este PC" AutomationProperties.Name="Volumen en este PC"
+                                ValueChanged="VolumeBar_ValueChanged"/>
+                    </DockPanel>
+                </StackPanel>
+            </Grid>
+
+            <!-- settings: slides in from the right over «Actividad». While the video shows, SettingsSpace makes room for it
+                 instead (the video is pushed left, never covered: a WPF panel can't be drawn over the native video HWND) -->
+            <controls:SettingsPanel x:Name="Settings" Grid.Column="0" Grid.ColumnSpan="3" HorizontalAlignment="Right" Panel.ZIndex="10"/>
         </Grid>
 
         <!-- ===== PIN prompt for new devices ===== -->

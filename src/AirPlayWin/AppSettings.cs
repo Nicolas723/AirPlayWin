@@ -37,6 +37,8 @@ public sealed class AppSettings
     public static string FileDevicesPath => Path.Combine(Folder, "file-devices.json");
     /// <summary>Command ids pinned to the PC window's quick bar, in order (see Commands.QuickBarIds).</summary>
     public List<string> PcQuickBar { get; set; } = Commands.QuickBarIds.Default.ToList();
+    /// <summary>The «Actividad» column of the PC window is folded away.</summary>
+    public bool ActivityCollapsed { get; set; }
 
     public string ResolveShareFolder() =>
         string.IsNullOrWhiteSpace(ShareFolder) ? Path.Combine(KnownFolders.Downloads, "AirPlayWin") : ShareFolder;
