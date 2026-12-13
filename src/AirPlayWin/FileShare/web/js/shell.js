@@ -167,7 +167,7 @@ function tileHtml(e, i) {
   const active = !why && known && e.active ? e.active(quickSnap) : false;
   const ic = !why && known && e.iconFor ? e.iconFor(quickSnap) : e.icon;
   let attrs = '';
-  if (e.kind === 'toggle' && !why) {
+  if (e.kind === 'toggle' && known && !why) {
     attrs += ` aria-pressed="${active}"`;
     if (known) attrs += ` aria-label="${esc(e.title + ' ' + state.toLowerCase())}"`;
   }
@@ -277,6 +277,10 @@ function shellPcChanged() {
   shellControl = null;
   quickSnap = null;
   quickStatus = 'loading';
+  capJson = '';
+  capLastCheck = 0;
+  capUnavailable = false;
+  $('#capList').innerHTML = '';
   pinEditing = false;
   loadPinsFor(current);
   renderShell();

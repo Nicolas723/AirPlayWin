@@ -46,3 +46,7 @@ test('movePin mueve y en los extremos no cambia nada', () => {
   assert.deepEqual(movePin(['a', 'b', 'c'], 'b', 1), ['a', 'c', 'b']);
   assert.deepEqual(movePin(['a', 'b'], 'zz', 1), ['a', 'b']);
 });
+
+test('savePins tolera localStorage inaccesible', () => {
+  assert.equal(savePins({ setItem() { throw new Error('quota'); } }, 'pc', ['sound']), false);
+});
