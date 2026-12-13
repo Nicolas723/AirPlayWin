@@ -33,8 +33,8 @@ android {
         applicationId = "com.nicolas723.airplaywin"
         minSdk = 24
         targetSdk = 36
-        versionCode = 10402
-        versionName = "1.4.2"
+        versionCode = 10500
+        versionName = "1.5.0"
 
         externalNativeBuild {
             cmake {

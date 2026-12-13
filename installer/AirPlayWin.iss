@@ -2,7 +2,7 @@
 ;   ISCC /DAppVersion=x.y.z /DSourceDir=<dist\AirPlayWin> /DOutputDir=<dist> installer\AirPlayWin.iss
 
 #ifndef AppVersion
-  #define AppVersion "1.4.2"
+  #define AppVersion "1.5.0"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\dist\AirPlayWin"

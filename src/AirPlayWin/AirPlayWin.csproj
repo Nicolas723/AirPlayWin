@@ -15,7 +15,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>AirPlayWin</AssemblyName>
     <Product>AirPlayWin</Product>
-    <Version>1.4.2</Version>
+    <Version>1.5.0</Version>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- The explicit PerMonitorV2 manifest below is intentional; WinForms' analyzer suggests replacing it with an API. -->
