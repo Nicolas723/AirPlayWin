@@ -17,6 +17,9 @@
     <Product>AirPlayWin</Product>
     <Version>1.4.2</Version>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- The explicit PerMonitorV2 manifest below is intentional; WinForms' analyzer suggests replacing it with an API. -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

@@ -115,7 +115,7 @@
 
 **Files:** Create `src/AirPlayWin/app.manifest`; Modify `AirPlayWin.csproj` (`ApplicationManifest`), `docs/AYUDA.md`, `docs/HELP.md`
 
-- [ ] **Step 1:** Manifiesto con `<dpiAwareness>PerMonitorV2</dpiAwareness>`.
-- [ ] **Step 2:** Comprobar: captura de pantalla del PC (`/api/screen`) sigue igual de nítida, `BringToFront` dentro de monitores, ajuste de ventana al iPhone; `dotnet test` PASS (incluidas las pruebas de instancia única del arnés si existen).
-- [ ] **Step 3:** Documentar Ctrl+K, barra rápida, Ctrl+Alt+M, F6 y el panel de ajustes.
-- [ ] **Step 4:** Commit.
+- [x] **Step 1:** Manifiesto con `<dpiAwareness>PerMonitorV2</dpiAwareness>`.
+- [x] **Step 2:** Comprobar: captura de pantalla del PC (`/api/screen`) sigue igual de nítida, `BringToFront` dentro de monitores, ajuste de ventana al iPhone; `dotnet test` PASS (incluidas las pruebas de instancia única del arnés si existen).
+- [x] **Step 3:** Documentar Ctrl+K, barra rápida, Ctrl+Alt+M, F6 y el panel de ajustes. (Ya documentado y revisado en la ronda de docs; no se repite.)
+- [x] **Step 4:** Commit.
