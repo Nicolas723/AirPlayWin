@@ -185,7 +185,8 @@ public sealed class FileShareServer : IAsyncDisposable
                 ctx.Response.Headers["Access-Control-Max-Age"] = "600";
                 if (HttpMethods.IsOptions(ctx.Request.Method)) { ctx.Response.StatusCode = 204; return; }
             }
-            bool isPublic = path is "/" or "/manifest.webmanifest" or "/icon-180.png" or "/icon-512.png" or "/sw.js" or "/api/info" or "/api/pair";
+            bool isPublic = path is "/" or "/manifest.webmanifest" or "/icon-180.png" or "/icon-512.png" or "/sw.js" or "/api/info" or "/api/pair"
+                            || path.StartsWith("/app/", StringComparison.Ordinal);
             if (!isPublic)
             {
                 string? token = ctx.Request.Headers["X-Token"].FirstOrDefault() ?? ctx.Request.Query["t"].FirstOrDefault();
@@ -202,6 +203,13 @@ public sealed class FileShareServer : IAsyncDisposable
         });
 
         app.MapGet("/", () => Results.Content(IndexHtml.Value, "text/html; charset=utf-8"));
+        // the web app's own files (FileShare\web\...): styles and classic scripts, public like the page itself
+        app.MapGet("/app/{**path}", (string? path) =>
+        {
+            var asset = WebAsset(path);
+            byte[]? data = asset is null ? null : TryResource(asset.Value.Resource);
+            return data is null ? Results.NotFound() : Results.File(data, asset!.Value.ContentType);
+        });
 
         app.MapGet("/manifest.webmanifest", (HttpContext ctx) =>
         {
@@ -978,19 +986,41 @@ public sealed class FileShareServer : IAsyncDisposable
 
     private sealed record PairRequest(string? Key, string? Code, string? Device);
 
-    private static byte[] Resource(string name)
+    private static byte[] Resource(string name) => TryResource(name) ?? throw new InvalidOperationException(name + " resource missing");
+
+    private static byte[]? TryResource(string name)
     {
-        using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("AirPlayWin.FileShare." + name)
-                      ?? throw new InvalidOperationException(name + " resource missing");
+        using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("AirPlayWin.FileShare." + name);
+        if (s is null) return null;
         using var ms = new MemoryStream();
         s.CopyTo(ms);
         return ms.ToArray();
     }
 
+    /// <summary>
+    /// Maps a path under /app/ ("js/features/media.js") to its embedded resource ("web.js.features.media.js",
+    /// relative to AirPlayWin.FileShare.) and content type. Null for "..", backslashes or an unknown file type.
+    /// </summary>
+    public static (string Resource, string ContentType)? WebAsset(string? path)
+    {
+        if (string.IsNullOrEmpty(path) || path.Contains("..") || path.Contains('\\') || path.StartsWith('/')) return null;
+        string? type = Path.GetExtension(path).ToLowerInvariant() switch
+        {
+            ".html" => "text/html; charset=utf-8",
+            ".css" => "text/css; charset=utf-8",
+            ".js" => "text/javascript; charset=utf-8",
+            ".svg" => "image/svg+xml",
+            ".png" => "image/png",
+            ".json" => "application/json; charset=utf-8",
+            _ => null,
+        };
+        return type is null ? null : ("web." + path.Replace('/', '.'), type);
+    }
+
     private static readonly Lazy<string> IndexHtml = new(() =>
     {
-        using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("AirPlayWin.FileShare.index.html")
-                      ?? throw new InvalidOperationException("index.html resource missing");
+        using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("AirPlayWin.FileShare.web.index.html")
+                      ?? throw new InvalidOperationException("web/index.html resource missing");
         using var r = new StreamReader(s);
         return r.ReadToEnd();
     });

@@ -1,0 +1,121 @@
+// Classic script: shares the global scope with the other /app/js files; load order is set in index.html.
+
+// ---------- action pad (Stream Deck style) ----------
+let actions = [], actionsEditing = false, editIndex = -1, startApps = null;
+const KIND_UI = {
+  app: ['App', 'Elige una app de la lista o escribe la ruta de un .exe', '🚀'],
+  url: ['Dirección web', 'https://… (también ms-settings: para la Configuración de Windows)', '🌐'],
+  folder: ['Carpeta', 'Ruta, por ejemplo C:\\Users\\tú\\Documents o %USERPROFILE%\\Desktop', '📁'],
+  keys: ['Atajo', 'Teclas con +, por ejemplo ctrl+shift+s, win+d, alt+f4, f5', '⌨️'],
+  text: ['Texto', 'Se escribe donde esté el cursor en el PC', '💬'],
+  command: ['Comando', 'Se ejecuta con cmd /c en el PC (avanzado)', '⚡'],
+};
+async function loadActions() {
+  if (!current?.token) return;
+  const pc = current;
+  try {
+    const r = await api('/api/actions');
+    if (!r.ok) throw new Error(r.status);
+    const list = await r.json();
+    if (pc !== current) return;
+    actions = list;
+    $('#actionsCard').hidden = false;
+    renderActions();
+  } catch (e) { if (e?.message !== 'unauthorized') $('#actionsCard').hidden = true; }
+}
+function renderActions() {
+  const g = $('#actionsGrid');
+  g.classList.toggle('editing', actionsEditing);
+  g.innerHTML = '';
+  actions.forEach((a, i) => {
+    const b = el(`<button class="act" type="button"><span class="em">${esc(a.icon || KIND_UI[a.kind]?.[2] || '⭐')}</span><span class="nm">${esc(a.name)}</span></button>`);
+    b.onclick = () => actionsEditing ? openEditor(i) : runAction(a, b);
+    g.appendChild(b);
+  });
+  const add = el(`<button class="act add" type="button"><span class="em">＋</span><span class="nm">Añadir</span></button>`);
+  add.onclick = () => openEditor(-1);
+  g.appendChild(add);
+  $('#actionsEdit').textContent = actionsEditing ? 'Listo' : 'Editar';
+}
+async function runAction(a, btn) {
+  buzz();
+  btn.classList.add('ran'); setTimeout(() => btn.classList.remove('ran'), 400);
+  try {
+    const r = await api('/api/actions/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: a.id }) });
+    if (r.status === 403) toast('El control del PC está desactivado en los ajustes del PC');
+    else if (!r.ok) { const e = await r.json().catch(() => ({})); toast(e.error || 'No se pudo ejecutar'); }
+  } catch (e) { if (e?.message !== 'unauthorized') toast('No se pudo ejecutar'); }
+}
+async function saveActions() {
+  const r = await api('/api/actions', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(actions) });
+  if (!r.ok) throw new Error(r.status);
+  actions = await r.json();
+  renderActions();
+}
+function updateKindUi() {
+  const k = $('#edKind').value, [label, hint] = KIND_UI[k];
+  $('#edTargetLabel').textContent = label;
+  $('#edHint').textContent = hint;
+  $('#edApps').hidden = k !== 'app';
+  if (k === 'app') loadStartApps();
+}
+async function loadStartApps() {
+  if (!startApps) {
+    $('#edAppList').innerHTML = '<div class="skeleton" style="margin:8px"></div>';
+    try { startApps = await (await api('/api/actions/apps')).json(); } catch { startApps = []; }
+  }
+  renderStartApps();
+}
+function renderStartApps() {
+  const q = $('#edAppSearch').value.trim().toLowerCase();
+  const list = (startApps || []).filter(a => !q || a.name.toLowerCase().includes(q)).slice(0, 60);
+  const box = $('#edAppList');
+  box.innerHTML = '';
+  for (const a of list) {
+    const b = el(`<button type="button">${esc(a.name)}</button>`);
+    b.onclick = () => { $('#edTarget').value = a.path; if (!$('#edName').value.trim()) $('#edName').value = a.name; };
+    box.appendChild(b);
+  }
+  if (!list.length) box.innerHTML = '<p class="hint" style="padding:10px 12px;margin:0">Sin resultados</p>';
+}
+$('#edAppSearch').oninput = renderStartApps;
+$('#edKind').onchange = updateKindUi;
+function openEditor(i) {
+  editIndex = i;
+  const a = i >= 0 ? actions[i] : { name: '', icon: '', kind: 'app', target: '' };
+  $('#edTitle').textContent = i >= 0 ? 'Editar acción' : 'Nueva acción';
+  $('#edName').value = a.name; $('#edIcon').value = a.icon; $('#edKind').value = a.kind; $('#edTarget').value = a.target;
+  $('#edAppSearch').value = '';
+  $('#edMove').hidden = i < 0;
+  updateKindUi();
+  $('#actionSheet').hidden = false;
+}
+function closeEditor() { $('#actionSheet').hidden = true; }
+$('#edCancel').onclick = closeEditor;
+$('#actionSheet').onclick = e => { if (e.target.id === 'actionSheet') closeEditor(); };
+$('#actionForm').onsubmit = async e => {
+  e.preventDefault();
+  const a = { id: editIndex >= 0 ? actions[editIndex].id : '', name: $('#edName').value.trim(), icon: $('#edIcon').value.trim(),
+              kind: $('#edKind').value, target: $('#edTarget').value.trim() };
+  if (!a.name || !a.target) { toast('Falta el nombre o el destino'); return; }
+  const backup = actions.slice();
+  if (editIndex >= 0) actions[editIndex] = a; else actions.push(a);
+  try { await saveActions(); closeEditor(); toast('Acción guardada'); }
+  catch { actions = backup; toast('No se pudo guardar'); }
+};
+async function moveAction(delta) {
+  const j = editIndex + delta;
+  if (j < 0 || j >= actions.length) return;
+  [actions[editIndex], actions[j]] = [actions[j], actions[editIndex]];
+  editIndex = j;
+  try { await saveActions(); } catch { toast('No se pudo guardar'); }
+}
+$('#edLeft').onclick = () => moveAction(-1);
+$('#edRight').onclick = () => moveAction(1);
+$('#edDelete').onclick = async () => {
+  if (!confirm('¿Borrar «' + actions[editIndex].name + '»?')) return;
+  const backup = actions.slice();
+  actions.splice(editIndex, 1);
+  try { await saveActions(); closeEditor(); } catch { actions = backup; toast('No se pudo borrar'); }
+};
+$('#actionsEdit').onclick = () => { actionsEditing = !actionsEditing; renderActions(); };

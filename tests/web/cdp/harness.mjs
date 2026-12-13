@@ -13,8 +13,6 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const FILESHARE_DIR = path.resolve(HERE, '../../../src/AirPlayWin/FileShare');
 export const WEB_DIR = path.join(FILESHARE_DIR, 'web');
-// the single-file page from before the split, so the same tests can describe the old behaviour
-const LEGACY_INDEX = path.join(FILESHARE_DIR, 'index.html');
 export const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 export const TOKEN = 'tok';
 
@@ -66,10 +64,7 @@ export async function startMock(opts) {
       if (down) return;   // hang: the request stays open until the client gives up or the server stops
     }
 
-    if (p === '/') {
-      const index = path.join(WEB_DIR, 'index.html');
-      return sendFile(res, fs.existsSync(index) ? index : LEGACY_INDEX);
-    }
+    if (p === '/') return sendFile(res, path.join(WEB_DIR, 'index.html'));
     if (p.startsWith('/app/')) {
       const rel = decodeURIComponent(p.slice('/app/'.length));
       if (!rel || rel.includes('..') || rel.includes('\\')) return send(res, 404, { error: 'not found' });
