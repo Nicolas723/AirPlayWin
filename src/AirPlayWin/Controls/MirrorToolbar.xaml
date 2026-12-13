@@ -1,0 +1,56 @@
+<Window x:Class="AirPlayWin.Controls.MirrorToolbar"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Controles del vídeo" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" SizeToContent="WidthAndHeight" ShowInTaskbar="False" ShowActivated="False"
+        WindowStartupLocation="Manual" PreviewKeyDown="Window_PreviewKeyDown"
+        AutomationProperties.Name="Controles del vídeo">
+    <!-- Floating bar over the mirrored video: its own window, because nothing WPF can be drawn over the native video HWND
+         (airspace). The owner (MainWindow) places it over the bottom of the video, shows it on pointer movement or F6 and
+         hides it after 3 s without use. Tab / Shift+Tab move between the buttons, Enter or Space press one, Esc hides it
+         and F6 goes back to the window. Each button: Segoe Fluent glyph + accessible name + tooltip, 48x48; an "on" state
+         changes the glyph and adds an outline (+ a ✓ badge or the recording time), never colour alone. -->
+    <Border Background="{StaticResource FloatingBar}" BorderBrush="{StaticResource StrokeStrong}" BorderThickness="1"
+            CornerRadius="16" Padding="6">
+        <StackPanel Orientation="Horizontal" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle">
+            <Button x:Name="ScreenshotButton" Style="{StaticResource FloatingBarButton}" Click="Screenshot_Click"
+                    ToolTip="Captura de pantalla (Ctrl+S)" AutomationProperties.Name="Captura de pantalla">
+                <TextBlock Style="{StaticResource Icon}" Text="&#xE722;" FontSize="18"/>
+            </Button>
+
+            <ToggleButton x:Name="RecordButton" Style="{StaticResource FloatingBarButton}" Click="Record_Click" Margin="4,0,0,0"
+                          ToolTip="Grabar (Ctrl+R)" AutomationProperties.Name="Grabar la pantalla">
+                <StackPanel Orientation="Horizontal">
+                    <!-- ring = ready to record; ring + dot + time = recording -->
+                    <Grid Width="16" Height="16" VerticalAlignment="Center">
+                        <Ellipse Stroke="{StaticResource Accent}" StrokeThickness="2"/>
+                        <Ellipse x:Name="RecordDot" Fill="{StaticResource Accent}" Margin="4" Visibility="Collapsed"/>
+                    </Grid>
+                    <TextBlock x:Name="RecordTime" FontSize="13" FontFamily="Cascadia Mono, Consolas" FontWeight="SemiBold"
+                               Foreground="{StaticResource AccentText}" VerticalAlignment="Center" Margin="8,0,0,0" Visibility="Collapsed"/>
+                </StackPanel>
+            </ToggleButton>
+
+            <ToggleButton x:Name="TopmostButton" Style="{StaticResource FloatingBarButton}" Click="Topmost_Click" Margin="4,0,0,0"
+                          ToolTip="Mantener siempre encima" AutomationProperties.Name="Mantener la ventana siempre encima">
+                <Grid Width="22">
+                    <TextBlock x:Name="TopmostIcon" Style="{StaticResource Icon}" Text="&#xE718;" FontSize="18"/>
+                    <Border x:Name="TopmostBadge" Width="13" Height="13" CornerRadius="6.5" HorizontalAlignment="Right" VerticalAlignment="Top"
+                            Margin="0,-6,-7,0" Background="{StaticResource Fg}" BorderBrush="{StaticResource Surface3}" BorderThickness="1.5"
+                            Visibility="Collapsed">
+                        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE73E;" FontSize="7" FontWeight="Bold"
+                                   Foreground="{StaticResource Bg}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                </Grid>
+            </ToggleButton>
+
+            <Rectangle Width="1" Height="24" Fill="{StaticResource Stroke}" Margin="6,0,2,0" VerticalAlignment="Center"/>
+
+            <!-- enters full screen; in full screen it is «Salir de pantalla completa» (glyph, name and tooltip change) -->
+            <ToggleButton x:Name="FullscreenButton" Style="{StaticResource FloatingBarButton}" Click="Fullscreen_Click" Margin="4,0,0,0"
+                          ToolTip="Pantalla completa (F11)" AutomationProperties.Name="Pantalla completa">
+                <TextBlock x:Name="FullscreenIcon" Style="{StaticResource Icon}" Text="&#xE740;" FontSize="18"/>
+            </ToggleButton>
+        </StackPanel>
+    </Border>
+</Window>

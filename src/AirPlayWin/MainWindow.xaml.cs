@@ -107,7 +107,11 @@ public partial class MainWindow : Window
         _receiver.RecordingChanged += (on, path) => Ui(() => OnRecordingChanged(on, path));
         _receiver.VideoPlayStarted += url => Ui(() => OnVideoPlayStarted(url));
         _receiver.VideoPlayStopped += () => Ui(OnMirrorStopped);
-        _recordTimer.Tick += (_, _) => RecordTime.Text = "REC " + FormatTime((DateTime.UtcNow - _recordingSince).TotalSeconds);
+        _recordTimer.Tick += (_, _) =>
+        {
+            RecordTime.Text = "REC " + FormatTime((DateTime.UtcNow - _recordingSince).TotalSeconds);
+            RefreshToolbar();
+        };
         try
         {
             _media = new MediaControls();
@@ -124,6 +128,7 @@ public partial class MainWindow : Window
         Video.DoubleClicked += () => Ui(ToggleFullscreen);
         SetUpCommands();
         SetUpSettingsPanel();
+        SetUpMirrorToolbar();
         SizeChanged += (_, _) => FitToolbar();
         Loaded += OnLoaded;
         SourceInitialized += (_, _) =>
@@ -189,7 +194,13 @@ public partial class MainWindow : Window
         }
         ShowShareStartup();
         _ = CheckForUpdatesAsync();
+        // test only: show the video area (the native window's plain grey placeholder) as if a phone were mirroring, so the
+        // floating bar can be checked without an iPhone. Normal runs never pass this flag.
+        if (Environment.GetCommandLineArgs().Contains(TestMirrorUiArg))
+            Dispatcher.BeginInvoke(() => OnMirrorStarted(new MirrorInfo(1170, 2532, "test")), System.Windows.Threading.DispatcherPriority.Loaded);
     }
+
+    private const string TestMirrorUiArg = "--test-mirror-ui";
 
     private PushTriggers? _pushTriggers;
 
@@ -478,6 +489,7 @@ public partial class MainWindow : Window
         FullscreenButton.Visibility = Visibility.Visible;
         SetStatus($"Duplicando pantalla{(_client is null ? "" : " de " + _client.Name)}  ·  {m.Width}×{m.Height}", "#3B82F6");
         if (_settings.ShowOnMirror) BringToFront();
+        ShowToolbarOnce();
     }
 
     private void OnMirrorStopped()
@@ -729,6 +741,7 @@ public partial class MainWindow : Window
         AudioPanel.Visibility = !video && _audioOnly && _client is not null ? Visibility.Visible : Visibility.Collapsed;
         IdlePanel.Visibility = !video && AudioPanel.Visibility != Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
         LayOutSettings();
+        UpdateToolbarAvailability();
         // the focused element may have just collapsed (a quick bar button): keep Ctrl+K / F11 alive on the window
         if (hadFocus && Keyboard.FocusedElement is not UIElement { IsVisible: true }) Focus();
     }
@@ -813,9 +826,19 @@ public partial class MainWindow : Window
     private static class NativeWin
     {
         public const int SW_RESTORE = 9;
-        public const uint MONITOR_DEFAULTTONEAREST = 2, SWP_NOZORDER = 0x0004, SWP_NOACTIVATE = 0x0010;
+        public const uint MONITOR_DEFAULTTONEAREST = 2, SWP_NOSIZE = 0x0001, SWP_NOZORDER = 0x0004, SWP_NOACTIVATE = 0x0010;
+        public const uint WDA_NONE = 0, WDA_EXCLUDEFROMCAPTURE = 0x11;
         [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
         public struct RECT { public int Left, Top, Right, Bottom; }
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        public struct POINT { public int X, Y; }
+        [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT p);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(POINT p);
+        public const uint GA_ROOT = 2;
+        [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr h, uint flags);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr h);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool SetWindowDisplayAffinity(IntPtr h, uint affinity);
+        [System.Runtime.InteropServices.DllImport("dwmapi.dll")] public static extern int DwmFlush();
         [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
         public struct MONITORINFO { public int cbSize; public RECT rcMonitor, rcWork; public uint dwFlags; }
         [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
@@ -828,6 +851,7 @@ public partial class MainWindow : Window
         [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);
         [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
         [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern IntPtr MonitorFromRect(ref RECT r, uint flags);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern IntPtr MonitorFromWindow(IntPtr h, uint flags);
         [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool GetMonitorInfo(IntPtr mon, ref MONITORINFO info);
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
@@ -853,6 +877,7 @@ public partial class MainWindow : Window
             TopBar.Visibility = Visibility.Visible;
         }
         UpdateChromeForState();
+        RefreshToolbar();
     }
 
     // ---------- custom title bar ----------
@@ -866,6 +891,7 @@ public partial class MainWindow : Window
     {
         UpdateChromeForState();
         LayOutSettings();   // back to Normal: grow for / give back the settings column now
+        UpdateToolbarAvailability();   // minimized: the bar goes too
     }
 
     private void UpdateChromeForState()
@@ -906,9 +932,14 @@ public partial class MainWindow : Window
                 ((App)Application.Current).Restart();
                 return;
             }
-            // the receiver still announces the name it started with: show that one, and say when the new one applies
-            if (_settings.ReceiverName != ReceiverNameText.Text)
-                SetStatus($"El nombre «{_settings.ReceiverName}» se usará al reiniciar", "#F59E0B");
+            // the receiver still announces the name it started with: show that one, and say when the new one applies,
+            // without hiding the live state (connected, mirroring, an error): a note in «Actividad» and on the status, and
+            // the status line itself only while nothing else is going on
+            if (_settings.ReceiverName == ReceiverNameText.Text) { StatusPill.ToolTip = null; return; }
+            string note = $"El nombre «{_settings.ReceiverName}» se usará al reiniciar";
+            LogActivity("\uE8AC", "Nombre nuevo al reiniciar", $"«{_settings.ReceiverName}» se usará al reiniciar el receptor");
+            StatusPill.ToolTip = note;
+            if (_client is null && !_mirroring && !_recording) SetStatus(note, "#F59E0B");   // idle: nothing live to hide
         };
     }
 
@@ -1030,6 +1061,7 @@ public partial class MainWindow : Window
     private void OpenPalette()
     {
         if (!IsVisible || WindowState == WindowState.Minimized) return;
+        HideToolbar();   // the palette goes over the video: the floating bar would sit on top of it
         // under the quick bar when it shows, so pinning / unpinning is seen there at once
         double top = CommandBar.IsVisible ? CommandBar.TranslatePoint(new Point(0, CommandBar.ActualHeight), RootGrid).Y + 12 : double.NaN;
         Palette.Open(RootGrid, top);
@@ -1182,6 +1214,7 @@ public partial class MainWindow : Window
     {
         _recording = on;
         QuickBar.Refresh();
+        RefreshToolbar();
         RecordDot.Opacity = on ? 1 : 0;
         RecordTime.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
         RecordButton.ToolTip = on ? "Detener grabación (Ctrl+R)" : "Grabar (Ctrl+R)";
@@ -1227,6 +1260,7 @@ public partial class MainWindow : Window
             Point tl = Video.PointToScreen(new Point(0, 0));
             int w = (int)(Video.ActualWidth * dpi.DpiScaleX), h = (int)(Video.ActualHeight * dpi.DpiScaleY);
             using var bmp = new System.Drawing.Bitmap(w, h);
+            using (ExcludeToolbarFromCapture())
             using (var g = System.Drawing.Graphics.FromImage(bmp))
                 g.CopyFromScreen((int)tl.X, (int)tl.Y, 0, 0, new System.Drawing.Size(w, h));
             Directory.CreateDirectory(AppSettings.ScreenshotsFolder);
@@ -1248,6 +1282,7 @@ public partial class MainWindow : Window
         TopmostIcon.Text = Topmost ? "\uE77A" : "\uE718";
         TopmostButton.ToolTip = Topmost ? "Dejar de mantener encima" : "Mantener siempre encima";
         TopmostButton.Foreground = Topmost ? (Brush)FindResource("Accent") : (Brush)FindResource("Muted");
+        RefreshToolbar();
     }
 
     private void SetMirrorTools(bool visible, bool canRecord)
@@ -1255,6 +1290,7 @@ public partial class MainWindow : Window
         ScreenshotButton.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         RecordButton.Visibility = visible && canRecord ? Visibility.Visible : Visibility.Collapsed;
         TopmostButton.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        RefreshToolbar();
     }
 
     /// <summary>Shapes the window like the iPhone screen (portrait / landscape) while mirroring.</summary>
@@ -1287,6 +1323,197 @@ public partial class MainWindow : Window
         _widenedForSettings = _shiftedForSettings = 0;   // the pre-fit bounds are the size without the video and its settings column
     }
 
+    // ---------- floating bar over the video ----------
+    // Review focus 1 (airspace): nothing WPF can be drawn over the native video HWND, so the bar is its own borderless
+    // window owned by this one (Controls/MirrorToolbar), placed in physical pixels over the bottom of the video only (never
+    // over the settings column) and moved again whenever the window moves, resizes, changes DPI or goes full screen.
+    // The video HWND swallows the mouse, so a cheap poll of the cursor runs only while the video shows: a move over the
+    // video shows the bar, 3 s without use hide it (not while it has the keyboard or the pointer). F6 gives it the keyboard.
+
+    private Controls.MirrorToolbar? _toolbar;
+    private readonly Controls.ToolbarAutoHide _toolbarIdle = new(TimeSpan.FromSeconds(3));
+    // Input priority: at the default (Background) other UI work can hold a tick back for most of a second
+    private readonly System.Windows.Threading.DispatcherTimer _toolbarPoll = new(System.Windows.Threading.DispatcherPriority.Input)
+        { Interval = TimeSpan.FromMilliseconds(120) };
+    private NativeWin.POINT _lastCursor;
+
+    private void SetUpMirrorToolbar()
+    {
+        _toolbarPoll.Tick += (_, _) => ToolbarTick();
+        LocationChanged += (_, _) => PlaceToolbar();
+        DpiChanged += (_, _) => PlaceToolbar();
+        Video.SizeChanged += (_, _) => PlaceToolbar();   // also when the settings column opens next to the video
+        IsVisibleChanged += (_, _) => UpdateToolbarAvailability();   // to the tray: the bar goes too
+        Closed += (_, _) => { _toolbarPoll.Stop(); _toolbar?.Close(); _toolbar = null; };
+    }
+
+    /// <summary>The video shows in a visible, not minimized window: watch the pointer; otherwise hide the bar.</summary>
+    private void UpdateToolbarAvailability()
+    {
+        if (Video.Visibility == Visibility.Visible && IsVisible && WindowState != WindowState.Minimized)
+        {
+            if (_toolbarPoll.IsEnabled) return;
+            NativeWin.GetCursorPos(out _lastCursor);   // only a real move from here on shows the bar
+            _toolbarPoll.Start();
+        }
+        else
+        {
+            _toolbarPoll.Stop();
+            HideToolbar();
+        }
+    }
+
+    /// <summary>Not over the palette, nor while a message box has disabled the window.</summary>
+    private bool ToolbarBlocked => Palette.IsOpen || !NativeWin.IsWindowEnabled(new WindowInteropHelper(this).Handle);
+
+    private Controls.MirrorToolbar EnsureToolbar()
+    {
+        if (_toolbar is not null) return _toolbar;
+        var t = new Controls.MirrorToolbar { Owner = this };
+        // the window's own handlers: the bar only asks
+        t.ScreenshotRequested += TakeScreenshot;
+        t.RecordRequested += () => { if (_recording || RecordButton.Visibility == Visibility.Visible) ToggleRecording(); };
+        t.TopmostRequested += () => TopmostButton_Click(this, new RoutedEventArgs());
+        t.FullscreenRequested += () =>
+        {
+            if (!_mirroring) return;
+            bool keyboard = t.HasKeyboard;
+            ToggleFullscreen();   // the state change activates this window: give the keyboard back to the bar
+            if (keyboard) Dispatcher.BeginInvoke(() => { if (t.IsVisible) t.FocusFullscreenButton(); },
+                                                 System.Windows.Threading.DispatcherPriority.Input);
+        };
+        t.Used += () => _toolbarIdle.Poke(DateTime.UtcNow);
+        t.LeaveRequested += hide =>
+        {
+            if (hide) HideToolbar();
+            Activate();
+            if (!IsKeyboardFocusWithin) Focus();
+        };
+        t.SizeChanged += (_, _) => PlaceToolbar();   // recording time shown / hidden, or its own DPI changed
+        _toolbar = t;
+        RefreshToolbar();
+        return t;
+    }
+
+    private void RefreshToolbar()
+    {
+        if (_toolbar is null) return;
+        _toolbar.SetState(new Controls.MirrorToolbarState(
+            CanRecord: _recording || RecordButton.Visibility == Visibility.Visible,   // same rule as the title bar button
+            Recording: _recording,
+            RecordTime: _recording ? FormatTime((DateTime.UtcNow - _recordingSince).TotalSeconds) : "",
+            Topmost: Topmost,
+            Fullscreen: _fullscreen));
+        // above its owner when that is on top; in full screen too: once the bar has the keyboard (F6) the foreground window
+        // is no longer full screen, so the taskbar comes back over the video and would cover the bar
+        bool top = Topmost || _fullscreen;
+        if (_toolbar.Topmost != top) _toolbar.Topmost = top;
+    }
+
+    private void ShowToolbar()
+    {
+        if (Video.Visibility != Visibility.Visible || !IsVisible || WindowState == WindowState.Minimized || ToolbarBlocked) return;
+        var t = EnsureToolbar();
+        _toolbarIdle.Poke(DateTime.UtcNow);
+        if (t.IsVisible) return;
+        RefreshToolbar();
+        _ = t.Handle;       // created and measured, so it can be placed before it appears
+        PlaceToolbar(force: true);
+        t.Show();
+        PlaceToolbar();
+    }
+
+    /// <summary>Mirroring / a video just started: show the bar for a moment so it's discovered (after the window is fitted).</summary>
+    private void ShowToolbarOnce() =>
+        Dispatcher.BeginInvoke(ShowToolbar, System.Windows.Threading.DispatcherPriority.Loaded);
+
+    private void HideToolbar()
+    {
+        // Visibility, not IsVisible: when this window is minimized Windows has already hidden the bar (IsVisible false) and
+        // would show it again on restore unless it is hidden for real
+        if (_toolbar is not { Visibility: Visibility.Visible } t) return;
+        bool hadKeyboard = t.IsActive;
+        t.Hide();
+        if (hadKeyboard && IsVisible) Activate();   // the keyboard comes back here, not to whatever window is behind
+    }
+
+    /// <summary>F6: show the bar and give it the keyboard.</summary>
+    private void FocusToolbar()
+    {
+        ShowToolbar();
+        if (_toolbar is { IsVisible: true } t) t.FocusFirst();
+    }
+
+    /// <summary>Over the bottom of the video (the WPF layout, in physical pixels: current even mid-resize).</summary>
+    private void PlaceToolbar(bool force = false)
+    {
+        if (_toolbar is not { } t || (!t.IsVisible && !force)) return;
+        if (Video.Visibility != Visibility.Visible || Video.ActualWidth <= 0 || PresentationSource.FromVisual(Video) is null) return;
+        Point tl = Video.PointToScreen(new Point(0, 0));
+        Point br = Video.PointToScreen(new Point(Video.ActualWidth, Video.ActualHeight));
+        double scale = VisualTreeHelper.GetDpi(Video).DpiScaleX;
+        // the bar's size at the video's scale: if the bar is still on another monitor it gets there and rescales itself
+        // (WM_DPICHANGED), and its SizeChanged places it again
+        double w = t.ActualWidth > 0 ? t.ActualWidth : t.DesiredSize.Width, h = t.ActualHeight > 0 ? t.ActualHeight : t.DesiredSize.Height;
+        if (w <= 0 || h <= 0) return;
+        var video = new Controls.PixelRect((int)Math.Round(tl.X), (int)Math.Round(tl.Y), (int)Math.Round(br.X), (int)Math.Round(br.Y));
+        var screen = video;   // the monitor (full screen) or its work area: the part of the video that is really seen
+        IntPtr mon = NativeWin.MonitorFromWindow(new WindowInteropHelper(this).Handle, NativeWin.MONITOR_DEFAULTTONEAREST);
+        var info = new NativeWin.MONITORINFO { cbSize = System.Runtime.InteropServices.Marshal.SizeOf<NativeWin.MONITORINFO>() };
+        if (NativeWin.GetMonitorInfo(mon, ref info))
+        {
+            var m = _fullscreen ? info.rcMonitor : info.rcWork;
+            screen = new Controls.PixelRect(m.Left, m.Top, m.Right, m.Bottom);
+        }
+        var (x, y) = Controls.MirrorToolbarPlacement.Place(video, screen, Controls.MirrorToolbarPlacement.ToPixels(w, scale),
+                                                            Controls.MirrorToolbarPlacement.ToPixels(h, scale), scale);
+        IntPtr hwnd = t.Handle;
+        if (NativeWin.GetWindowRect(hwnd, out var r) && r.Left == x && r.Top == y) return;
+        NativeWin.SetWindowPos(hwnd, IntPtr.Zero, x, y, 0, 0, NativeWin.SWP_NOSIZE | NativeWin.SWP_NOZORDER | NativeWin.SWP_NOACTIVATE);
+    }
+
+    private void ToolbarTick()
+    {
+        if (Video.Visibility != Visibility.Visible || !IsVisible || WindowState == WindowState.Minimized) { UpdateToolbarAvailability(); return; }
+        if (ToolbarBlocked) { HideToolbar(); return; }
+        NativeWin.GetCursorPos(out var p);
+        bool moved = p.X != _lastCursor.X || p.Y != _lastCursor.Y;
+        _lastCursor = p;
+        bool shown = _toolbar is { IsVisible: true };
+        bool overBar = shown && NativeWin.GetWindowRect(_toolbar!.Handle, out var r) && new Controls.PixelRect(r.Left, r.Top, r.Right, r.Bottom).Contains(p.X, p.Y);
+        if (moved && !overBar && PointerOnVideo(p)) { ShowToolbar(); return; }
+        if (!shown) return;
+        PlaceToolbar();   // catches anything the events missed (e.g. a monitor's scale changed under the window)
+        if (_toolbarIdle.ShouldHide(DateTime.UtcNow, focused: _toolbar!.HasKeyboard, hovered: overBar)) HideToolbar();
+    }
+
+    /// <summary>The pointer is on the video and no other window is in front of it there. The hit window is this one, the
+    /// video HWND or a child of it (the sink may draw into its own child window); a plain STATIC answers HTTRANSPARENT,
+    /// so the hit test usually lands on this window itself, hence the rectangle check.</summary>
+    private bool PointerOnVideo(NativeWin.POINT p)
+    {
+        IntPtr video = Video.VideoHandle;
+        if (video == IntPtr.Zero || !NativeWin.GetWindowRect(video, out var r) || !new Controls.PixelRect(r.Left, r.Top, r.Right, r.Bottom).Contains(p.X, p.Y))
+            return false;
+        return NativeWin.GetAncestor(NativeWin.WindowFromPoint(p), NativeWin.GA_ROOT) == new WindowInteropHelper(this).Handle;
+    }
+
+    /// <summary>While a screenshot of the video is copied from the screen, the bar on top of it is left out (it stays on
+    /// screen and keeps the keyboard). Windows 10 2004+; older systems just capture it.</summary>
+    private IDisposable? ExcludeToolbarFromCapture()
+    {
+        if (_toolbar is not { IsVisible: true } t) return null;
+        IntPtr h = t.Handle;
+        if (!NativeWin.SetWindowDisplayAffinity(h, NativeWin.WDA_EXCLUDEFROMCAPTURE)) return null;
+        NativeWin.DwmFlush();   // let the compositor draw a frame without it
+        return new Restore(() => NativeWin.SetWindowDisplayAffinity(h, NativeWin.WDA_NONE));
+    }
+
+    private sealed class Restore(Action undo) : IDisposable
+    {
+        public void Dispose() => undo();
+    }
+
     // ---------- PIN ----------
 
     private void ShowPin(string pin)
@@ -1317,6 +1544,7 @@ public partial class MainWindow : Window
         LogActivity("\uE714", "Reproduciendo vídeo", "Calidad completa", FeedTone.Live);
         FitWindowTo(16, 9);
         if (_settings.ShowOnMirror) BringToFront();
+        ShowToolbarOnce();
     }
 
     // ---------- updates ----------
@@ -1411,6 +1639,7 @@ public partial class MainWindow : Window
         // Esc closes the settings panel; inside it the panel handles Esc itself (after an open list closes)
         if (e.Key == Key.Escape && Settings.IsOpen && !Settings.IsKeyboardFocusWithin) { CloseSettings(); e.Handled = true; return; }
         if (e.Key == Key.F11 && _mirroring) { ToggleFullscreen(); e.Handled = true; }
+        else if (e.Key == Key.F6 && Keyboard.Modifiers == ModifierKeys.None && Video.Visibility == Visibility.Visible) { FocusToolbar(); e.Handled = true; }
         else if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control && _mirroring) { TakeScreenshot(); e.Handled = true; }
         else if (e.Key == Key.R && Keyboard.Modifiers == ModifierKeys.Control && RecordButton.Visibility == Visibility.Visible) { ToggleRecording(); e.Handled = true; }
         else if (e.Key == Key.Escape && _fullscreen) { ToggleFullscreen(); e.Handled = true; }
