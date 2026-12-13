@@ -13,6 +13,10 @@ public class GlobalHotkeysTests
     private const uint VkF13 = 0x7C;   // unlikely to be taken by a real app
 
     [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr hwnd, int msg, IntPtr w, IntPtr l);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern IntPtr CreateWindowEx(int exStyle, string cls, string? name, int style, int x, int y, int w, int h,
+                                                IntPtr parent, IntPtr menu, IntPtr instance, IntPtr param);
+    [DllImport("user32.dll")] private static extern bool DestroyWindow(IntPtr hwnd);
 
     /// <summary>Runs the body on an STA thread with a hidden message window.</summary>
     private static void OnHiddenWindow(Action<IntPtr> body)
@@ -68,5 +72,22 @@ public class GlobalHotkeysTests
             first.Dispose();
             using var second = new GlobalHotkeys();
             Assert.True(second.Register(hwnd, 1, ModCtrl | ModAlt | ModShift, VkF13));
+        });
+
+    [Fact]
+    public void A_window_without_HwndSource_is_refused_and_the_hotkey_is_left_free()
+        => OnHiddenWindow(hwnd =>
+        {
+            // a plain Win32 window: RegisterHotKey works on it, but WPF can never deliver its WM_HOTKEY
+            IntPtr bare = CreateWindowEx(0, "STATIC", null, 0, 0, 0, 0, 0, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+            Assert.NotEqual(IntPtr.Zero, bare);
+            try
+            {
+                using var keys = new GlobalHotkeys();
+                Assert.False(keys.Register(bare, 1, ModCtrl | ModAlt | ModShift, VkF13));
+                using var other = new GlobalHotkeys();
+                Assert.True(other.Register(hwnd, 1, ModCtrl | ModAlt | ModShift, VkF13));   // not left registered on the bare window
+            }
+            finally { DestroyWindow(bare); }
         });
 }

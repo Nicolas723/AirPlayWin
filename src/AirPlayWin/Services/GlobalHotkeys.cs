@@ -30,13 +30,21 @@ public sealed class GlobalHotkeys : IDisposable
         {
             if (!RegisterHotKey(hwnd, id, modifiers, vk))
             {
-                AppLog.Write($"global hotkey {id} not registered (probably in use by another app): error {Marshal.GetLastWin32Error()}");
+                int error = Marshal.GetLastWin32Error();   // read before anything else can overwrite it
+                AppLog.Write($"global hotkey {id} not registered (probably in use by another app): error {error}");
                 return false;
             }
             if (_source is null)
             {
+                // WM_HOTKEY only reaches us through the window's HwndSource: without it the hotkey would never be delivered
                 _source = HwndSource.FromHwnd(hwnd);
-                _source?.AddHook(WndProc);
+                if (_source is null)
+                {
+                    UnregisterHotKey(hwnd, id);
+                    AppLog.Write($"global hotkey {id} not registered: the window has no HwndSource");
+                    return false;
+                }
+                _source.AddHook(WndProc);
             }
             _registered.Add((hwnd, id));
             return true;
